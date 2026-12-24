@@ -12,7 +12,15 @@ async function input() {
   catch {reject('INVALID_JSON')}
 }
 async function main([command,...args]) {
-  if(command==='search') return search(args.join(' '))
+  if(command==='search') {
+    const query=[]
+    let inputContract
+    for(let i=0;i<args.length;i++) {
+      if(args[i]==='--input-contract' && inputContract===undefined && args[i+1]) inputContract=args[++i]
+      else query.push(args[i])
+    }
+    return search(query.join(' '),{inputContract})
+  }
   if(command==='describe' && args.length===1) return describe(args[0])
   if(command==='resolve') return plan(args)
   if(command==='run') { plan(args); return run(args,await input()) }

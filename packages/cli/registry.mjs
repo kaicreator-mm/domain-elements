@@ -1,7 +1,7 @@
 import {isDeepStrictEqual} from 'node:util'
 import catalog from './catalog.json' with {type:'json'}
 import {bindings} from './bindings.mjs'
-import {assertContract} from './contracts.mjs'
+import {assertContract,CONTRACTS} from './contracts.mjs'
 const records = new Map(catalog.entries.map(e=>[e.id,e]))
 export function reject(code) { throw Object.assign(new Error(code),{code}) }
 export function describe(id) {
@@ -23,8 +23,10 @@ const MISSELECT_CUES = [
   [/semantic|fuzzy|similarity|相似|语义|模糊|近似/u, ['data.text.dedup','data.pairs.dedup']],
   [PAIR_CUE, ['data.text.dedup']]
 ]
-export function search(query) {
+export function search(query,options = {}) {
   if(typeof query!=='string'||!query.trim()||query.length>512) reject('INVALID_QUERY')
+  const inputContract=typeof options==='string' ? options : options?.inputContract
+  if(inputContract!==undefined && !CONTRACTS[inputContract]) reject('UNKNOWN_CONTRACT')
   const q=query.toLowerCase().trim()
   const exactId=records.has(q) ? q : null
   const pairIntent=PAIR_CUE.test(q)
@@ -33,7 +35,8 @@ export function search(query) {
   const blocked=new Set()
   for(const [pattern,ids] of MISSELECT_CUES)
     if(pattern.test(q)) for(const id of ids) blocked.add(id)
-  return catalog.entries.map(({id,summary,terms,avoid})=>{
+  return catalog.entries.map(({id,summary,terms,avoid,capabilities,inputContract:entryInput,outputContract})=>{
+    if(inputContract && entryInput!==inputContract) return {id,summary,avoid,score:0}
     const tags=new Map()
     const add=(tag,src)=>{
       if(STOP.has(tag)) return
@@ -43,11 +46,16 @@ export function search(query) {
     for(const tag of tokens(id)) add(tag,'id')
     for(const tag of tokens(summary)) add(tag,'summary')
     for(const tag of terms) add(tag,'terms')
+    for(const tag of capabilities ?? []) add(tag,'capabilities')
+    // Generic schema fragments such as "lines" and "v1" are not task intent;
+    // domain-specific contract words remain searchable.
+    for(const tag of tokens(entryInput).filter(tag=>!['v1','lines'].includes(tag))) add(tag,'contract')
+    for(const tag of tokens(outputContract ?? entryInput).filter(tag=>!['v1','lines'].includes(tag))) add(tag,'contract')
     let score=id===q?1000:0
     const matched=[]
     for(const [tag,src] of tags)
       if(words.has(tag) || (/\p{Script=Han}/u.test(tag) && q.includes(tag)))
-        matched.push({tag,curated:src.has('id')||src.has('terms')})
+        matched.push({tag,curated:src.has('id')||src.has('terms')||src.has('capabilities')||src.has('contract')})
     if(score<1000) {
       // A lone match from free summary prose is not evidence of intent.
       if(matched.length===1 && !matched[0].curated) matched.length=0
