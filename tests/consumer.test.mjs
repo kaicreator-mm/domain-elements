@@ -10,12 +10,12 @@ test('clean offline consumers: core only, then CLI plus core',t=>{
   t.after(()=>rmSync(tmp,{recursive:true,force:true}))
   const npm=(cwd,...args)=>execFileSync(process.execPath,[npmCli(),...args,
     '--offline','--ignore-scripts','--no-audit','--no-fund','--loglevel=error'],{cwd,encoding:'utf8'})
-  const files=['data','engineering','cli'].map(name=>JSON.parse(npm(tmp,'pack',resolve('packages',name),'--json'))[0].filename)
+  const files=['data','engineering','agent','core','ui','cli'].map(name=>JSON.parse(npm(tmp,'pack',resolve('packages',name),'--json'))[0].filename)
   for(const name of ['core','agent']) {
     const cwd=join(tmp,name)
     mkdirSync(cwd)
     writeFileSync(join(cwd,'package.json'),'{"private":true,"type":"module"}')
-    npm(cwd,'install',...files.slice(0,name==='core'?1:3).map(file=>join(tmp,file)))
+    npm(cwd,'install',...files.slice(0,name==='core'?1:6).map(file=>join(tmp,file)))
     const node=(args,input='')=>JSON.parse(execFileSync(process.execPath,args,{cwd,input,encoding:'utf8'}))
     if(name==='core') {
       assert.deepEqual(node(['--input-type=module','-e',
@@ -25,7 +25,7 @@ test('clean offline consumers: core only, then CLI plus core',t=>{
       const id=node([bin,'search','去重']).result[0].id
       assert.equal(node([bin,'describe',id]).result.symbol,'deduplicate')
       assert.deepEqual(node([bin,'run',id],'["a","a"]'),{ok:true,result:['a']})
-      assert.equal(node([bin,'verify']).result.length,6)
+      assert.equal(node([bin,'verify']).result.length,14)
     }
   }
 })

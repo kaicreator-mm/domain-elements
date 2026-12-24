@@ -16,7 +16,7 @@ const cli=(cwd,args,input='')=>{const result=spawnSync(process.execPath,[join(cw
 const install=(cwd,files)=>execFileSync(process.execPath,[npmCli(),'install',...files,...FLAGS],{cwd,encoding:'utf8'})
 const ids=result=>result.body.result.map(entry=>entry.id)
 
-test('seventh derived element is registered only in an isolated copy and reused by a new consumer',t=>{
+test('additional derived element is registered only in an isolated copy and reused by a new consumer',t=>{
   const tmp=mkdtempSync(join(tmpdir(),'de-accumulation-'));t.after(()=>rmSync(tmp,{recursive:true,force:true}))
   const productionBefore=readFileSync(join(ROOT,'packages/cli/catalog.json'),'utf8')
   assert.equal(cli(ROOT,['search','data.text.trimmed']).body.result.length,0)
@@ -51,16 +51,17 @@ test('seventh derived element is registered only in an isolated copy and reused 
   const packageSourcesPath=join(copy,'tools/packages.mjs')
   writeFileSync(packageSourcesPath,readFileSync(packageSourcesPath,'utf8').replace("'deduplicatePairs']","'deduplicatePairs','trimmed']"))
   for(const file of ['package.json','packages/data/package.json','packages/engineering/package.json','packages/cli/package.json']){
-    const path=join(copy,file),pkg=JSON.parse(readFileSync(path,'utf8'));pkg.version='0.1.0-alpha.3'
-    if(pkg.dependencies){pkg.dependencies['@kaicreator/de-data']='0.1.0-alpha.3';pkg.dependencies['@kaicreator/de-engineering']='0.1.0-alpha.3'}
+    const path=join(copy,file),pkg=JSON.parse(readFileSync(path,'utf8'));pkg.version='0.1.0-alpha.5'
+    if(pkg.dependencies){pkg.dependencies['@kaicreator/de-data']='0.1.0-alpha.5';pkg.dependencies['@kaicreator/de-engineering']='0.1.0-alpha.5'}
     writeFileSync(path,JSON.stringify(pkg,null,2)+'\n')
   }
   execFileSync(process.execPath,[npmCli(),'install',...FLAGS],{cwd:copy,encoding:'utf8'})
   execFileSync(process.execPath,[npmCli(),'run','catalog'],{cwd:copy,encoding:'utf8'})
   const copiedVerify=cli(copy,['verify'])
   assert.equal(copiedVerify.status,0,copiedVerify.stderr)
-  assert.deepEqual(copiedVerify.body.result,['data.pairs.dedup','data.text.dedup','data.text.nonempty','data.text.normalize',
-    'data.text.trimmed','engineering.testing.boundaries','engineering.testing.counterexamples'])
+  assert.deepEqual(copiedVerify.body.result,['agent.context.window','agent.llm.fields','agent.llm.route','core.draft.sync','core.json.canonical',
+    'data.pairs.dedup','data.text.dedup','data.text.nonempty','data.text.normalize',
+    'data.text.trimmed','engineering.testing.boundaries','engineering.testing.counterexamples','ui.chat.page','ui.dag.page','ui.list.page'])
 
   const oldSuite=join(tmp,'old-suite'),newSuite=join(tmp,'new-suite');mkdirSync(oldSuite);mkdirSync(newSuite)
   const oldBundle=exportBundle(oldSuite)
@@ -82,26 +83,26 @@ test('seventh derived element is registered only in an isolated copy and reused 
   const input=['  first ','','second','first']
   assert.deepEqual(de(['run','data.text.trimmed'],JSON.stringify(input)).body,{ok:true,result:['first','second','first']})
   assert.deepEqual(de(['run','data.text.nonempty'],JSON.stringify(input)).body,{ok:true,result:['  first ','second','first']})
-  assert.equal(de(['verify']).body.result.length,7)
-  assert.deepEqual(de(['feedback','record'],JSON.stringify({id:'data.text.trimmed',version:'0.1.0-alpha.3',result:'ok',ms:1})).status,0)
-  assert.deepEqual(de(['feedback','record'],JSON.stringify({id:'data.text.nonempty',version:'0.1.0-alpha.3',result:'ok',ms:1})).status,0)
+  assert.equal(de(['verify']).body.result.length,15)
+  assert.deepEqual(de(['feedback','record'],JSON.stringify({id:'data.text.trimmed',version:'0.1.0-alpha.5',result:'ok',ms:1})).status,0)
+  assert.deepEqual(de(['feedback','record'],JSON.stringify({id:'data.text.nonempty',version:'0.1.0-alpha.5',result:'ok',ms:1})).status,0)
 
-  // The old suite has no derived id; restoring it removes the seventh element.
+  // The old suite has no derived id; restoring it removes the derived element.
   rmSync(join(consumer,'node_modules'),{recursive:true,force:true})
   install(consumer,oldBundle.files.map(file=>join(oldSuite,file)))
   assert.deepEqual(de(['search','trimmed']).body.result,[])
-  assert.equal(de(['verify']).body.result.length,6)
+  assert.equal(de(['verify']).body.result.length,14)
   assert.deepEqual(de(['run','data.text.nonempty'],JSON.stringify(input)).body,{ok:true,result:['  first ','second','first']})
   assert.deepEqual(de(['feedback','record'],JSON.stringify({id:'data.text.nonempty',version:'0.1.0-alpha.2',result:'ok',ms:1})).status,0)
   const restoredStats=de(['feedback','stats'])
   assert.equal(restoredStats.status,0,restoredStats.stdout)
-  assert.equal(restoredStats.body.result.byElement['data.text.trimmed']['0.1.0-alpha.3'].ok,1)
-  assert.equal(restoredStats.body.result.byElement['data.text.nonempty']['0.1.0-alpha.3'].ok,1)
+  assert.equal(restoredStats.body.result.byElement['data.text.trimmed']['0.1.0-alpha.5'].ok,1)
+  assert.equal(restoredStats.body.result.byElement['data.text.nonempty']['0.1.0-alpha.5'].ok,1)
   assert.equal(restoredStats.body.result.byElement['data.text.nonempty']['0.1.0-alpha.2'].ok,1)
   const beforeRejectedWrite=readFileSync(join(consumer,'.local','feedback.jsonl'),'utf8')
-  const rejected=de(['feedback','record'],JSON.stringify({id:'data.text.trimmed',version:'0.1.0-alpha.3',result:'ok',ms:1}))
+  const rejected=de(['feedback','record'],JSON.stringify({id:'data.text.trimmed',version:'0.1.0-alpha.5',result:'ok',ms:1}))
   assert.equal(rejected.status,2);assert.equal(rejected.body.error.code,'UNKNOWN_ELEMENT')
   assert.equal(readFileSync(join(consumer,'.local','feedback.jsonl'),'utf8'),beforeRejectedWrite)
   assert.equal(readFileSync(join(ROOT,'packages/cli/catalog.json'),'utf8'),productionBefore)
-  assert.equal(cli(ROOT,['verify']).body.result.length,6)
+  assert.equal(cli(ROOT,['verify']).body.result.length,14)
 })

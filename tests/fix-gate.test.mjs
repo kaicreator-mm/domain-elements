@@ -18,7 +18,7 @@ test('fix gate: direct bundle, clean install and installed feedback without npm_
     assert.equal(result.status,0,result.stderr+result.stdout)
   }
   const names=readFileSync(join(out,'SHA256SUMS'),'utf8').trim().split('\n').map(line=>line.slice(66)).filter(name=>name.endsWith('.tgz'))
-  assert.equal(names.length,3)
+  assert.equal(names.length,6)
   const cwd=join(tmp,'consumer');mkdirSync(cwd)
   writeFileSync(join(cwd,'package.json'),'{"private":true,"type":"module"}')
   const install=run([npmCli(),'install',...names.map(name=>join(out,name)),

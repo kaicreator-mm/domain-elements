@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Domain Elements · 验收工作台</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f7f8;color:#16383b;font:14px/1.6 system-ui,sans-serif}
+nav{background:#103d41;color:white}nav div,.wrap{margin:auto;max-width:1280px;padding:0 28px}
+nav div{display:flex;align-items:center;height:64px;gap:12px}nav b{font-size:17px;letter-spacing:.2px}nav span{margin-left:auto;font-size:12px;color:#c3e2dd}
+h1{margin:24px 0 0;font-size:26px}p{margin:4px 0 19px;color:#51696d}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(330px,34%);gap:18px;align-items:start}
+#dag,#list,#chat{min-width:0}#chat{grid-row:1 / span 2;grid-column:2;--de-height:490px}
+#list{grid-column:1}.wrap{padding-bottom:24px}
+@media(max-width:960px){.grid{display:flex;flex-direction:column;align-items:stretch}nav div,.wrap{padding-inline:14px}nav span{font-size:11px}nav b{font-size:14px}}
+</style></head><body>
+<nav><div><svg width="27" height="27" viewBox="0 0 30 30" aria-hidden="true"><path fill="#70ddc9" d="M1 8 15 1 29 8 15 15zM1 13l14 7 14-7v5l-14 7-14-7z"/></svg><b>Domain Elements</b><span>R3　/　离线示例</span></div></nav>
+<div class="wrap"><h1>双语数据集验收</h1>
+<p>选择任务查看详情。在对话里输入「进度」「下一步」或任务编号。所有回复来自本地规则。</p>
+<div class="grid"><div id="dag"></div><div id="chat"></div><div id="list"></div></div></div>
+<script type="module">
+import {mountChat,mountDag,mountList} from '../../packages/ui/browser.mjs'
+import {dagPage} from '../../packages/ui/index.mjs'
+const tasks=[
+ ['A01','导入句对','done',[]],['B01','检查对齐','done',['A01']],
+ ['B02','精确去重','done',['A01']],['C01','复核差异','pending',['B01','B02']],
+ ['C02','抽样检查','running',['B01','B02']],['D01','生成报告','pending',['C01','C02']]
+].map(([id,label,status,dependsOn])=>({id,label,status,dependsOn}))
+const state={done:'已完成',running:'执行中',pending:'待处理'}
+const progress=()=>tasks.filter(t=>t.status==='done').length+' / '+tasks.length+' 项已完成。'
+const next=()=>dagPage(tasks).ready.map(id=>id+' '+tasks.find(t=>t.id===id).label).join('、')+' 可以开始。'
+const explain=t=>t.id+' '+t.label+' · '+state[t.status]+'\n前置任务：'+(t.dependsOn.join('、')||'无')
+let seq=0
+const message=(role,text)=>({id:String(++seq),role,text})
+const messages=[message('assistant','对齐与去重均已完成。选择左侧任务可以查看它的依赖。'),message('user','下一步'),message('assistant',next())]
+const chat=mountChat(document.querySelector('#chat'),{title:'工作对话',messages,onSend:async text=>{
+ const task=tasks.find(t=>t.id===text.toUpperCase())
+ const answer=task?explain(task):text.includes('进度')?progress():text.includes('下一步')?next():'支持查询进度、下一步和任务编号。'
+ const batch=[message('user',text),message('assistant',answer)]
+ messages.push(...batch)
+ return batch
+}})
+function inspect(id){
+ messages.push(message('system',explain(tasks.find(t=>t.id===id))))
+ chat.update(messages)
+}
+mountDag(document.querySelector('#dag'),{tasks,onSelect:inspect})
+mountList(document.querySelector('#list'),{title:'任务清单',rows:tasks.map(t=>({id:t.id,label:t.label,status:state[t.status]})),
+ columns:['id','label','status'],labels:{id:'编号',label:'任务',status:'状态'},size:4,onOpen:inspect})
+</script></body></html>

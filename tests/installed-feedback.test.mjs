@@ -10,7 +10,7 @@ const FLAGS=['--offline','--ignore-scripts','--no-audit','--no-fund','--loglevel
 
 test('installed de records bounded feedback independently in two clean consumers',t=>{
   const tmp=mkdtempSync(join(tmpdir(),'de-installed-feedback-'));t.after(()=>rmSync(tmp,{recursive:true,force:true}))
-  const files=['data','engineering','cli'].map(name=>JSON.parse(execFileSync(process.execPath,
+  const files=['data','engineering','agent','core','ui','cli'].map(name=>JSON.parse(execFileSync(process.execPath,
     [npmCli(),'pack',resolve('packages',name),'--json','--pack-destination',tmp,...FLAGS],{encoding:'utf8'}))[0].filename)
   const make=name=>{
     const cwd=join(tmp,name);mkdirSync(cwd)

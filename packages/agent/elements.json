@@ -1,0 +1,125 @@
+[
+  {
+    "id": "agent.llm.route",
+    "symbol": "selectModel",
+    "inputContract": "policy-v1",
+    "outputContract": "selection-v1",
+    "summary": "模型选择 / LLM capability routing",
+    "terms": [
+      "路由",
+      "模型选择",
+      "选模型",
+      "policy",
+      "routing",
+      "llm"
+    ],
+    "avoid": "Host authorization, automatic requests or silent pin fallback",
+    "capabilities": [
+      "llm-route"
+    ],
+    "origin": {
+      "kind": "adapted",
+      "sourceRef": "kaicreator-mm/tally@44908465a8a9662380d40bfca7d03e42908d86ba:apps/tally-host/src/model-policy/decide.ts#decide"
+    },
+    "example": {
+      "mode": "inherit",
+      "pin": "",
+      "profiles": [
+        {
+          "id": "local",
+          "enabled": true,
+          "approved": true,
+          "available": true,
+          "tools": false,
+          "limit": 100
+        }
+      ],
+      "inputTokens": 50,
+      "tools": false
+    },
+    "expected": {
+      "id": "local",
+      "reason": "MATCH"
+    }
+  },
+  {
+    "id": "agent.llm.fields",
+    "symbol": "parseReply",
+    "inputContract": "reply-v1",
+    "outputContract": "string-fields-v1",
+    "summary": "模型输出解析 / Strict JSON reply fields",
+    "terms": [
+      "输出解析",
+      "结构化输出",
+      "回答解析",
+      "reply",
+      "parse"
+    ],
+    "avoid": "Nested fields, tool execution, partial streaming",
+    "capabilities": [
+      "llm-fields"
+    ],
+    "origin": {
+      "kind": "adapted",
+      "sourceRef": "kaicreator-mm/tally@44908465a8a9662380d40bfca7d03e42908d86ba:packages/tally-engineering-business/src/compact-agent.ts#parse"
+    },
+    "example": {
+      "raw": "{\"answer\":\"ok\"}",
+      "fields": [
+        "answer"
+      ]
+    },
+    "expected": {
+      "answer": "ok"
+    }
+  },
+  {
+    "id": "agent.context.window",
+    "symbol": "fitHistory",
+    "inputContract": "history-budget-v1",
+    "outputContract": "recent-turns-v1",
+    "summary": "上下文预算 整轮保留 / Context window budget",
+    "terms": [
+      "上下文",
+      "历史裁剪",
+      "token",
+      "budget",
+      "history"
+    ],
+    "avoid": "Estimating tokenizer costs or trimming system instructions",
+    "capabilities": [
+      "context-window"
+    ],
+    "origin": {
+      "kind": "inspired",
+      "sourceRef": "kaicreator-mm/tally@44908465a8a9662380d40bfca7d03e42908d86ba:apps/tally-web/src/features/settings/model.ts#validateTokenBudget"
+    },
+    "example": {
+      "turns": [
+        {
+          "user": "A",
+          "assistant": "B",
+          "cost": 8
+        },
+        {
+          "user": "C",
+          "assistant": "D",
+          "cost": 4
+        }
+      ],
+      "budget": 10,
+      "reserved": 3
+    },
+    "expected": {
+      "turns": [
+        {
+          "user": "C",
+          "assistant": "D",
+          "cost": 4
+        }
+      ],
+      "used": 7,
+      "dropped": 1
+    }
+  }
+]

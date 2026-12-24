@@ -6,6 +6,9 @@ import {validateManifest,CONTRACTS,manifestContracts} from './validate.mjs'
 import {PACKAGE_SOURCES} from './packages.mjs'
 import {pathToFileURL} from 'node:url'
 
+import * as mounts from '../packages/ui/browser.mjs'
+const renderers={chatPage:'mountChat',listPage:'mountList',dagPage:'mountDag'}
+
 export function buildCatalog(sources,allBindings) {
   const ids = new Set()
   const entries = []
@@ -24,7 +27,9 @@ export function buildCatalog(sources,allBindings) {
       if (item.id.split('.')[0]!==source.domain)
         throw Object.assign(new Error('PACKAGE_DOMAIN'),{code:'PACKAGE_DOMAIN'})
       const {inputContract,outputContract} = manifestContracts(item)
-      entries.push({...item,package:pkg.name,version:pkg.version,inputContract,outputContract,
+      const symbol=renderers[item.symbol]
+      if(source.domain==='ui')assert.equal(typeof mounts[symbol],'function')
+      entries.push({...item,...(source.domain==='ui'?{browser:{entry:pkg.name+'/browser',symbol}}:{}),package:pkg.name,version:pkg.version,inputContract,outputContract,
         input:CONTRACTS[inputContract].input,output:CONTRACTS[outputContract].output,
         runtime:'node>=24',effects:[],maturity:'experimental',skill:pkg.name+'/SKILL.md'})
     }

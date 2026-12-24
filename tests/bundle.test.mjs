@@ -9,12 +9,12 @@ import {exportBundle,verifyBundle,npmCli} from '../tools/bundle.mjs'
 const fresh=t=>{const tmp=mkdtempSync(join(tmpdir(),'de-bundle-'));t.after(()=>rmSync(tmp,{recursive:true,force:true}))
   const out=join(tmp,'bundle');mkdirSync(out);return {tmp,out}}
 
-test('export fills an empty dir with three packages, metadata and covered SHA256SUMS',t=>{
+test('export fills an empty dir with six packages, metadata and covered SHA256SUMS',t=>{
   const {out}=fresh(t);const b=exportBundle(out)
-  assert.equal(b.version,'0.1.0-alpha.2');assert.equal(b.format,2);assert.equal(b.files.length,3)
+  assert.equal(b.version,'0.1.0-alpha.4');assert.equal(b.format,2);assert.equal(b.files.length,6)
   const sums=readFileSync(join(out,'SHA256SUMS'),'utf8')
   for(const file of [...b.files,'VERSION','packages.json'])assert.match(sums,new RegExp(`^([0-9a-f]{64})  ${file}$`,'m'))
-  assert.equal(JSON.parse(readFileSync(join(out,'packages.json'),'utf8')).packages.length,3)
+  assert.equal(JSON.parse(readFileSync(join(out,'packages.json'),'utf8')).packages.length,6)
   assert.equal(verifyBundle(out).format,2)
 })
 
@@ -60,8 +60,9 @@ test('verified bundle installs offline into a clean consumer and verifies six ex
     '--loglevel=error',...b.files.map(f=>join(out,f))],{cwd,encoding:'utf8'})
   const bin='node_modules/@kaicreator/domain-elements-cli/de.mjs'
   const run=(args,input='')=>JSON.parse(execFileSync(process.execPath,[bin,...args],{cwd,input,encoding:'utf8'}))
-  assert.deepEqual(run(['verify']).result,['data.pairs.dedup','data.text.dedup','data.text.nonempty','data.text.normalize',
-    'engineering.testing.boundaries','engineering.testing.counterexamples'])
+  assert.deepEqual(run(['verify']).result,['agent.context.window','agent.llm.fields','agent.llm.route','core.draft.sync','core.json.canonical',
+    'data.pairs.dedup','data.text.dedup','data.text.nonempty','data.text.normalize',
+    'engineering.testing.boundaries','engineering.testing.counterexamples','ui.chat.page','ui.dag.page','ui.list.page'])
   assert.deepEqual(run(['run','data.text.dedup'],'["a","a","b"]'),{ok:true,result:['a','b']})
 })
 

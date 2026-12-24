@@ -116,18 +116,21 @@ function verifyV2(dir) {
   let manifest
   try { manifest=JSON.parse(readFileSync(join(dir,'packages.json'),'utf8')) } catch { reject('PACKAGE_METADATA') }
   if (manifest.format!==2||!Array.isArray(manifest.packages)) reject('PACKAGE_METADATA')
+  const expectedNames=manifest.suiteVersion==='0.1.0-alpha.2'
+    ? new Set(['@kaicreator/de-data','@kaicreator/de-engineering','@kaicreator/domain-elements-cli'])
+    : EXPECTED_PACKAGES
   if (readFileSync(join(dir,'VERSION'),'utf8').trim()!==manifest.suiteVersion) reject('VERSION_MISMATCH')
   const names=new Set(),files=new Set()
   for (const pkg of manifest.packages) {
     if (!pkg||typeof pkg.name!=='string'||typeof pkg.version!=='string'||!SAFE_NAME.test(pkg.file??'')) reject('PACKAGE_METADATA')
     if (names.has(pkg.name)||files.has(pkg.file)) reject('DUPLICATE_PACKAGE')
     names.add(pkg.name);files.add(pkg.file)
-    if (!EXPECTED_PACKAGES.has(pkg.name)) reject('EXTRA_PACKAGE')
+    if (!expectedNames.has(pkg.name)) reject('EXTRA_PACKAGE')
     const actual=tarManifest(join(dir,pkg.file))
     if (actual.name!==pkg.name||actual.version!==pkg.version) reject('PACKAGE_METADATA')
     if (!isDeepStrictEqual(actual.dependencies??{},pkg.dependencies??{})) reject('DEPENDENCY_NOT_CLOSED')
   }
-  for (const name of EXPECTED_PACKAGES) if (!names.has(name)) reject('MISSING_PACKAGE')
+  for (const name of expectedNames) if (!names.has(name)) reject('MISSING_PACKAGE')
   for (const file of readdirSync(dir).filter(file=>file.endsWith('.tgz'))) if (!files.has(file)) reject('EXTRA_PACKAGE')
   const expectedSums=new Set(['packages.json','VERSION',...files])
   if (sums.size!==expectedSums.size||[...sums.keys()].some(file=>!expectedSums.has(file))) reject('EXTRA_PACKAGE')

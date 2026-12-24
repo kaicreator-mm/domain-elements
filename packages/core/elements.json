@@ -1,0 +1,70 @@
+[
+  {
+    "id": "core.json.canonical",
+    "symbol": "canonicalRowJson",
+    "inputContract": "flat-row-v1",
+    "outputContract": "string-v1",
+    "summary": "扁平记录稳定序列化 / Canonical flat JSON",
+    "terms": [
+      "序列化",
+      "规范化记录",
+      "canonical",
+      "serialize"
+    ],
+    "avoid": "Nested JSON, signatures or numeric fractions",
+    "capabilities": [
+      "json-canonical"
+    ],
+    "origin": {
+      "kind": "adapted",
+      "sourceRef": "kaicreator-mm/tally@44908465a8a9662380d40bfca7d03e42908d86ba:packages/tally-contracts/src/teams/graph.ts#canonicalJson"
+    },
+    "example": {
+      "z": 1,
+      "a": true
+    },
+    "expected": "{\"a\":true,\"z\":1}"
+  },
+  {
+    "id": "core.draft.sync",
+    "symbol": "reconcileDraft",
+    "inputContract": "draft-v1",
+    "outputContract": "draft-sync-v1",
+    "summary": "草稿字段同步 / Reconcile draft after schema change",
+    "terms": [
+      "草稿",
+      "字段同步",
+      "draft",
+      "reconcile"
+    ],
+    "avoid": "Persisting form data",
+    "capabilities": [
+      "draft-sync"
+    ],
+    "origin": {
+      "kind": "adapted",
+      "sourceRef": "kaicreator-mm/tally@44908465a8a9662380d40bfca7d03e42908d86ba:apps/tally-web/src/features/v220/conversations/index.ts#syncDraftContext"
+    },
+    "example": {
+      "text": "Note",
+      "form": {
+        "title": "Demo",
+        "old": "x"
+      },
+      "fields": [
+        "title"
+      ],
+      "revision": 2
+    },
+    "expected": {
+      "text": "Note",
+      "revision": 2,
+      "form": {
+        "title": "Demo"
+      },
+      "pruned": [
+        "old"
+      ]
+    }
+  }
+]

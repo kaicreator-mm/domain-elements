@@ -19,7 +19,7 @@ test('D01 incomplete v2 cannot be accepted as a legacy bundle',t=>{
   const dir=temporary(t),out=join(dir,'partial')
   const bundle=exportBundle(dir)
   mkdirSync(out)
-  const files=bundle.files.filter(f=>!f.includes('de-engineering'))
+  const files=bundle.files.filter(f=>/kaicreator-(de-data|domain-elements-cli)-/.test(f))
   assert.equal(files.length,2)
   for(const file of [...files,'VERSION']) copyFileSync(join(dir,file),join(out,file))
   const digest=file=>createHash('sha256').update(readFileSync(join(out,file))).digest('hex')

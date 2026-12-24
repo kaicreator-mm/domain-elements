@@ -14,5 +14,8 @@ export const PACKAGE_SOURCES = [
     domain:'engineering',
     manifest:'elements.json',
     exports:['selectCounterexamples','selectBoundaries']
-  }
+  },
+  {"directory":"ui","package":"@kaicreator/de-ui","domain":"ui","manifest":"elements.json","exports":["chatPage","dagPage","listPage"]},
+  {"directory":"core","package":"@kaicreator/de-core","domain":"core","manifest":"elements.json","exports":["canonicalRowJson","reconcileDraft"]},
+  {"directory":"agent","package":"@kaicreator/de-agent","domain":"agent","manifest":"elements.json","exports":["selectModel","parseReply","fitHistory"]}
 ]

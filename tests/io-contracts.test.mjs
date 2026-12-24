@@ -62,5 +62,8 @@ test('contract module loads without repository tools or element bindings',async(
   const module=await import('../packages/cli/contracts.mjs')
   assert.equal(typeof module.assertContract,'function')
   assert.deepEqual(Object.keys(module.CONTRACTS).sort(),
-    ['boundary-pairs-v1','decisions-v1','observations-v1','parallel-pairs-v1','text-lines-v1'])
+    ['boundary-pairs-v1','chat-query-v1','chat-view-v1','dag-view-v1','decisions-v1','draft-sync-v1',
+    'draft-v1','flat-row-v1','history-budget-v1','list-query-v1','list-view-v1','observations-v1',
+    'parallel-pairs-v1','policy-v1','recent-turns-v1','reply-v1','selection-v1','string-fields-v1',
+    'string-v1','task-graph-v1','text-lines-v1'])
 })

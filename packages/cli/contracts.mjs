@@ -15,7 +15,32 @@ const BOUNDARY = {type:'object',properties:{field:{type:'string'},left:DECISION,
 const arrayOf = (items,maxItems) => ({type:'array',items,maxItems})
 const both = schema => ({input:schema,output:schema})
 
+const string={type:'string'},bool={type:'boolean'},integer={type:'integer'}
+const record=properties=>({type:'object',properties,required:Object.keys(properties),additionalProperties:false})
+const strings=arrayOf(string,128)
+const fields={type:'row',minKeys:0,maxKeys:128,values:string}
+const row={type:'row',minKeys:1,maxKeys:64,values:SCALAR}
+const messages=arrayOf(record({id:string,role:{enum:['user','assistant','system']},text:string}),5000)
+const tasks=arrayOf(record({id:string,label:string,dependsOn:strings,status:{enum:['pending','running','done','failed']}}),1000)
+const profiles=arrayOf(record({id:string,enabled:bool,approved:bool,available:bool,tools:bool,limit:integer}),128)
+const turns=arrayOf(record({user:string,assistant:string,cost:integer}),2048)
 export const CONTRACTS = {
+  'chat-query-v1':both(record({messages,query:string})),
+  'chat-view-v1':both(record({visible:messages,total:integer})),
+  'task-graph-v1':both(tasks),
+  'dag-view-v1':both(record({layers:arrayOf(arrayOf(string,1000),1000),ready:arrayOf(string,1000),blocked:arrayOf(string,1000)})),
+  'list-query-v1':both(record({rows:arrayOf(row,50000),columns:strings,query:string,sort:string,descending:bool,page:integer,size:integer})),
+  'list-view-v1':both(record({visible:arrayOf(row,200),page:integer,pages:integer,total:integer})),
+  'draft-v1':both(record({text:string,form:fields,fields:strings,revision:integer})),
+  'draft-sync-v1':both(record({text:string,form:fields,pruned:strings,revision:integer})),
+  'flat-row-v1':both(row),
+  'string-v1':both(string),
+  'policy-v1':both(record({mode:{enum:['pin','inherit','off']},pin:string,profiles,inputTokens:integer,tools:bool})),
+  'selection-v1':both(record({id:string,reason:string})),
+  'reply-v1':both(record({raw:string,fields:strings})),
+  'string-fields-v1':both(fields),
+  'history-budget-v1':both(record({turns,budget:integer,reserved:integer})),
+  'recent-turns-v1':both(record({turns,used:integer,dropped:integer})),
   'text-lines-v1': both(arrayOf({type:'string'},50000)),
   'parallel-pairs-v1': both(arrayOf(PAIR,50000)),
   'observations-v1': both(arrayOf(OBSERVATION,4096)),

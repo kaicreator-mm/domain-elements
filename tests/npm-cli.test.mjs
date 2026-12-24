@@ -50,7 +50,7 @@ test('real export and verify work without npm_execpath in a spaced directory',t=
   assert.equal(exported.status,0,exported.stderr+exported.stdout)
   const verified=run(['tools/bundle.mjs','verify',out])
   assert.equal(verified.status,0,verified.stderr+verified.stdout)
-  assert.equal(JSON.parse(verified.stdout).result.files.length,3)
+  assert.equal(JSON.parse(verified.stdout).result.files.length,6)
   assert.match(readFileSync(join(out,'SHA256SUMS'),'utf8'),/^[0-9a-f]{64}  /)
   assert.equal(typeof npmCli(),'string')
 })

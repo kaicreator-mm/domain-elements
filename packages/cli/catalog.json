@@ -2,6 +2,505 @@
   "schema": 2,
   "entries": [
     {
+      "id": "agent.context.window",
+      "symbol": "fitHistory",
+      "inputContract": "history-budget-v1",
+      "outputContract": "recent-turns-v1",
+      "summary": "上下文预算 整轮保留 / Context window budget",
+      "terms": [
+        "上下文",
+        "历史裁剪",
+        "token",
+        "budget",
+        "history"
+      ],
+      "avoid": "Estimating tokenizer costs or trimming system instructions",
+      "capabilities": [
+        "context-window"
+      ],
+      "origin": {
+        "kind": "inspired",
+        "sourceRef": "kaicreator-mm/tally@44908465a8a9662380d40bfca7d03e42908d86ba:apps/tally-web/src/features/settings/model.ts#validateTokenBudget"
+      },
+      "example": {
+        "turns": [
+          {
+            "user": "A",
+            "assistant": "B",
+            "cost": 8
+          },
+          {
+            "user": "C",
+            "assistant": "D",
+            "cost": 4
+          }
+        ],
+        "budget": 10,
+        "reserved": 3
+      },
+      "expected": {
+        "turns": [
+          {
+            "user": "C",
+            "assistant": "D",
+            "cost": 4
+          }
+        ],
+        "used": 7,
+        "dropped": 1
+      },
+      "package": "@kaicreator/de-agent",
+      "version": "0.1.0-alpha.4",
+      "input": {
+        "type": "object",
+        "properties": {
+          "turns": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "user": {
+                  "type": "string"
+                },
+                "assistant": {
+                  "type": "string"
+                },
+                "cost": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "user",
+                "assistant",
+                "cost"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 2048
+          },
+          "budget": {
+            "type": "integer"
+          },
+          "reserved": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "turns",
+          "budget",
+          "reserved"
+        ],
+        "additionalProperties": false
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "turns": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "user": {
+                  "type": "string"
+                },
+                "assistant": {
+                  "type": "string"
+                },
+                "cost": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "user",
+                "assistant",
+                "cost"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 2048
+          },
+          "used": {
+            "type": "integer"
+          },
+          "dropped": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "turns",
+          "used",
+          "dropped"
+        ],
+        "additionalProperties": false
+      },
+      "runtime": "node>=24",
+      "effects": [],
+      "maturity": "experimental",
+      "skill": "@kaicreator/de-agent/SKILL.md"
+    },
+    {
+      "id": "agent.llm.fields",
+      "symbol": "parseReply",
+      "inputContract": "reply-v1",
+      "outputContract": "string-fields-v1",
+      "summary": "模型输出解析 / Strict JSON reply fields",
+      "terms": [
+        "输出解析",
+        "结构化输出",
+        "回答解析",
+        "reply",
+        "parse"
+      ],
+      "avoid": "Nested fields, tool execution, partial streaming",
+      "capabilities": [
+        "llm-fields"
+      ],
+      "origin": {
+        "kind": "adapted",
+        "sourceRef": "kaicreator-mm/tally@44908465a8a9662380d40bfca7d03e42908d86ba:packages/tally-engineering-business/src/compact-agent.ts#parse"
+      },
+      "example": {
+        "raw": "{\"answer\":\"ok\"}",
+        "fields": [
+          "answer"
+        ]
+      },
+      "expected": {
+        "answer": "ok"
+      },
+      "package": "@kaicreator/de-agent",
+      "version": "0.1.0-alpha.4",
+      "input": {
+        "type": "object",
+        "properties": {
+          "raw": {
+            "type": "string"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 128
+          }
+        },
+        "required": [
+          "raw",
+          "fields"
+        ],
+        "additionalProperties": false
+      },
+      "output": {
+        "type": "row",
+        "minKeys": 0,
+        "maxKeys": 128,
+        "values": {
+          "type": "string"
+        }
+      },
+      "runtime": "node>=24",
+      "effects": [],
+      "maturity": "experimental",
+      "skill": "@kaicreator/de-agent/SKILL.md"
+    },
+    {
+      "id": "agent.llm.route",
+      "symbol": "selectModel",
+      "inputContract": "policy-v1",
+      "outputContract": "selection-v1",
+      "summary": "模型选择 / LLM capability routing",
+      "terms": [
+        "路由",
+        "模型选择",
+        "选模型",
+        "policy",
+        "routing",
+        "llm"
+      ],
+      "avoid": "Host authorization, automatic requests or silent pin fallback",
+      "capabilities": [
+        "llm-route"
+      ],
+      "origin": {
+        "kind": "adapted",
+        "sourceRef": "kaicreator-mm/tally@44908465a8a9662380d40bfca7d03e42908d86ba:apps/tally-host/src/model-policy/decide.ts#decide"
+      },
+      "example": {
+        "mode": "inherit",
+        "pin": "",
+        "profiles": [
+          {
+            "id": "local",
+            "enabled": true,
+            "approved": true,
+            "available": true,
+            "tools": false,
+            "limit": 100
+          }
+        ],
+        "inputTokens": 50,
+        "tools": false
+      },
+      "expected": {
+        "id": "local",
+        "reason": "MATCH"
+      },
+      "package": "@kaicreator/de-agent",
+      "version": "0.1.0-alpha.4",
+      "input": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "enum": [
+              "pin",
+              "inherit",
+              "off"
+            ]
+          },
+          "pin": {
+            "type": "string"
+          },
+          "profiles": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "enabled": {
+                  "type": "boolean"
+                },
+                "approved": {
+                  "type": "boolean"
+                },
+                "available": {
+                  "type": "boolean"
+                },
+                "tools": {
+                  "type": "boolean"
+                },
+                "limit": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "id",
+                "enabled",
+                "approved",
+                "available",
+                "tools",
+                "limit"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 128
+          },
+          "inputTokens": {
+            "type": "integer"
+          },
+          "tools": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "mode",
+          "pin",
+          "profiles",
+          "inputTokens",
+          "tools"
+        ],
+        "additionalProperties": false
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "runtime": "node>=24",
+      "effects": [],
+      "maturity": "experimental",
+      "skill": "@kaicreator/de-agent/SKILL.md"
+    },
+    {
+      "id": "core.draft.sync",
+      "symbol": "reconcileDraft",
+      "inputContract": "draft-v1",
+      "outputContract": "draft-sync-v1",
+      "summary": "草稿字段同步 / Reconcile draft after schema change",
+      "terms": [
+        "草稿",
+        "字段同步",
+        "draft",
+        "reconcile"
+      ],
+      "avoid": "Persisting form data",
+      "capabilities": [
+        "draft-sync"
+      ],
+      "origin": {
+        "kind": "adapted",
+        "sourceRef": "kaicreator-mm/tally@44908465a8a9662380d40bfca7d03e42908d86ba:apps/tally-web/src/features/v220/conversations/index.ts#syncDraftContext"
+      },
+      "example": {
+        "text": "Note",
+        "form": {
+          "title": "Demo",
+          "old": "x"
+        },
+        "fields": [
+          "title"
+        ],
+        "revision": 2
+      },
+      "expected": {
+        "text": "Note",
+        "revision": 2,
+        "form": {
+          "title": "Demo"
+        },
+        "pruned": [
+          "old"
+        ]
+      },
+      "package": "@kaicreator/de-core",
+      "version": "0.1.0-alpha.4",
+      "input": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "form": {
+            "type": "row",
+            "minKeys": 0,
+            "maxKeys": 128,
+            "values": {
+              "type": "string"
+            }
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 128
+          },
+          "revision": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "text",
+          "form",
+          "fields",
+          "revision"
+        ],
+        "additionalProperties": false
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "form": {
+            "type": "row",
+            "minKeys": 0,
+            "maxKeys": 128,
+            "values": {
+              "type": "string"
+            }
+          },
+          "pruned": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 128
+          },
+          "revision": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "text",
+          "form",
+          "pruned",
+          "revision"
+        ],
+        "additionalProperties": false
+      },
+      "runtime": "node>=24",
+      "effects": [],
+      "maturity": "experimental",
+      "skill": "@kaicreator/de-core/SKILL.md"
+    },
+    {
+      "id": "core.json.canonical",
+      "symbol": "canonicalRowJson",
+      "inputContract": "flat-row-v1",
+      "outputContract": "string-v1",
+      "summary": "扁平记录稳定序列化 / Canonical flat JSON",
+      "terms": [
+        "序列化",
+        "规范化记录",
+        "canonical",
+        "serialize"
+      ],
+      "avoid": "Nested JSON, signatures or numeric fractions",
+      "capabilities": [
+        "json-canonical"
+      ],
+      "origin": {
+        "kind": "adapted",
+        "sourceRef": "kaicreator-mm/tally@44908465a8a9662380d40bfca7d03e42908d86ba:packages/tally-contracts/src/teams/graph.ts#canonicalJson"
+      },
+      "example": {
+        "z": 1,
+        "a": true
+      },
+      "expected": "{\"a\":true,\"z\":1}",
+      "package": "@kaicreator/de-core",
+      "version": "0.1.0-alpha.4",
+      "input": {
+        "type": "row",
+        "minKeys": 1,
+        "maxKeys": 64,
+        "values": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "integer"
+            }
+          ]
+        }
+      },
+      "output": {
+        "type": "string"
+      },
+      "runtime": "node>=24",
+      "effects": [],
+      "maturity": "experimental",
+      "skill": "@kaicreator/de-core/SKILL.md"
+    },
+    {
       "id": "data.pairs.dedup",
       "symbol": "deduplicatePairs",
       "contract": "parallel-pairs-v1",
@@ -619,6 +1118,439 @@
       "effects": [],
       "maturity": "experimental",
       "skill": "@kaicreator/de-engineering/SKILL.md"
+    },
+    {
+      "id": "ui.chat.page",
+      "symbol": "chatPage",
+      "inputContract": "chat-query-v1",
+      "outputContract": "chat-view-v1",
+      "summary": "对话页面 消息检索 / Chat conversation page",
+      "terms": [
+        "聊天",
+        "对话",
+        "聊天窗口",
+        "chat",
+        "conversation",
+        "messages"
+      ],
+      "avoid": "Host transport or durable history",
+      "capabilities": [
+        "chat-page"
+      ],
+      "origin": {
+        "kind": "adapted",
+        "sourceRef": "kaicreator-mm/tally@44908465a8a9662380d40bfca7d03e42908d86ba:apps/tally-web/src/features/v220/conversations/ConversationPage.tsx#ConversationPage"
+      },
+      "example": {
+        "messages": [
+          {
+            "id": "m1",
+            "role": "user",
+            "text": "你好"
+          }
+        ],
+        "query": "你"
+      },
+      "expected": {
+        "visible": [
+          {
+            "id": "m1",
+            "role": "user",
+            "text": "你好"
+          }
+        ],
+        "total": 1
+      },
+      "browser": {
+        "entry": "@kaicreator/de-ui/browser",
+        "symbol": "mountChat"
+      },
+      "package": "@kaicreator/de-ui",
+      "version": "0.1.0-alpha.4",
+      "input": {
+        "type": "object",
+        "properties": {
+          "messages": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "role": {
+                  "enum": [
+                    "user",
+                    "assistant",
+                    "system"
+                  ]
+                },
+                "text": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "role",
+                "text"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 5000
+          },
+          "query": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "messages",
+          "query"
+        ],
+        "additionalProperties": false
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "visible": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "role": {
+                  "enum": [
+                    "user",
+                    "assistant",
+                    "system"
+                  ]
+                },
+                "text": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "role",
+                "text"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 5000
+          },
+          "total": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "visible",
+          "total"
+        ],
+        "additionalProperties": false
+      },
+      "runtime": "node>=24",
+      "effects": [],
+      "maturity": "experimental",
+      "skill": "@kaicreator/de-ui/SKILL.md"
+    },
+    {
+      "id": "ui.dag.page",
+      "symbol": "dagPage",
+      "inputContract": "task-graph-v1",
+      "outputContract": "dag-view-v1",
+      "summary": "任务依赖图 分层与就绪 / Task DAG page",
+      "terms": [
+        "任务图",
+        "任务依赖",
+        "任务编排",
+        "dag",
+        "graph",
+        "dependencies"
+      ],
+      "avoid": "Workflow execution, cycles or unknown dependencies",
+      "capabilities": [
+        "dag-page"
+      ],
+      "origin": {
+        "kind": "adapted",
+        "sourceRef": "kaicreator-mm/tally@44908465a8a9662380d40bfca7d03e42908d86ba:apps/tally-web/src/features/dag/model.ts#layerNodes"
+      },
+      "example": [
+        {
+          "id": "A",
+          "label": "分析",
+          "status": "done",
+          "dependsOn": []
+        },
+        {
+          "id": "B",
+          "label": "验证",
+          "status": "pending",
+          "dependsOn": [
+            "A"
+          ]
+        }
+      ],
+      "expected": {
+        "layers": [
+          [
+            "A"
+          ],
+          [
+            "B"
+          ]
+        ],
+        "ready": [
+          "B"
+        ],
+        "blocked": []
+      },
+      "browser": {
+        "entry": "@kaicreator/de-ui/browser",
+        "symbol": "mountDag"
+      },
+      "package": "@kaicreator/de-ui",
+      "version": "0.1.0-alpha.4",
+      "input": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "label": {
+              "type": "string"
+            },
+            "dependsOn": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 128
+            },
+            "status": {
+              "enum": [
+                "pending",
+                "running",
+                "done",
+                "failed"
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "label",
+            "dependsOn",
+            "status"
+          ],
+          "additionalProperties": false
+        },
+        "maxItems": 1000
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "layers": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 1000
+            },
+            "maxItems": 1000
+          },
+          "ready": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 1000
+          },
+          "blocked": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 1000
+          }
+        },
+        "required": [
+          "layers",
+          "ready",
+          "blocked"
+        ],
+        "additionalProperties": false
+      },
+      "runtime": "node>=24",
+      "effects": [],
+      "maturity": "experimental",
+      "skill": "@kaicreator/de-ui/SKILL.md"
+    },
+    {
+      "id": "ui.list.page",
+      "symbol": "listPage",
+      "inputContract": "list-query-v1",
+      "outputContract": "list-view-v1",
+      "summary": "列表页面 数据表格 / List page with filters and pagination",
+      "terms": [
+        "列表",
+        "表格",
+        "分页",
+        "list",
+        "table",
+        "pagination"
+      ],
+      "avoid": "Remote queries or nested records",
+      "capabilities": [
+        "list-page"
+      ],
+      "origin": {
+        "kind": "adapted",
+        "sourceRef": "kaicreator-mm/tally@44908465a8a9662380d40bfca7d03e42908d86ba:apps/tally-web/src/features/v220/list/ListPage.tsx#DataTable"
+      },
+      "example": {
+        "rows": [
+          {
+            "id": "a",
+            "name": "Alpha"
+          }
+        ],
+        "columns": [
+          "name"
+        ],
+        "query": "",
+        "sort": "",
+        "descending": false,
+        "page": 1,
+        "size": 10
+      },
+      "expected": {
+        "visible": [
+          {
+            "id": "a",
+            "name": "Alpha"
+          }
+        ],
+        "page": 1,
+        "pages": 1,
+        "total": 1
+      },
+      "browser": {
+        "entry": "@kaicreator/de-ui/browser",
+        "symbol": "mountList"
+      },
+      "package": "@kaicreator/de-ui",
+      "version": "0.1.0-alpha.4",
+      "input": {
+        "type": "object",
+        "properties": {
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "row",
+              "minKeys": 1,
+              "maxKeys": 64,
+              "values": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "integer"
+                  }
+                ]
+              }
+            },
+            "maxItems": 50000
+          },
+          "columns": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 128
+          },
+          "query": {
+            "type": "string"
+          },
+          "sort": {
+            "type": "string"
+          },
+          "descending": {
+            "type": "boolean"
+          },
+          "page": {
+            "type": "integer"
+          },
+          "size": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "rows",
+          "columns",
+          "query",
+          "sort",
+          "descending",
+          "page",
+          "size"
+        ],
+        "additionalProperties": false
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "visible": {
+            "type": "array",
+            "items": {
+              "type": "row",
+              "minKeys": 1,
+              "maxKeys": 64,
+              "values": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "integer"
+                  }
+                ]
+              }
+            },
+            "maxItems": 200
+          },
+          "page": {
+            "type": "integer"
+          },
+          "pages": {
+            "type": "integer"
+          },
+          "total": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "visible",
+          "page",
+          "pages",
+          "total"
+        ],
+        "additionalProperties": false
+      },
+      "runtime": "node>=24",
+      "effects": [],
+      "maturity": "experimental",
+      "skill": "@kaicreator/de-ui/SKILL.md"
     }
   ]
 }

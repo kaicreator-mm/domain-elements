@@ -51,6 +51,6 @@ test('real catalog is schema 2 and two renders have no drift',()=>{
   assert.equal(renderCatalog(),renderCatalog())
   const generated=JSON.parse(renderCatalog())
   assert.equal(generated.schema,2)
-  assert.equal(generated.entries.length,6)
+  assert.equal(generated.entries.length,14)
   assert.ok(generated.entries.every(entry=>entry.capabilities.length&&entry.origin.sourceRef))
 })

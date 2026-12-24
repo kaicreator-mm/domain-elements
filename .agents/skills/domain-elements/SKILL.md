@@ -1,6 +1,6 @@
 ---
 name: domain-elements
-description: Discover, compare and reuse local Domain Elements for Node projects, including text normalization, blank filtering, exact deduplication and sentence-pair deduplication.
+description: Discover, compare and reuse local Domain Elements for Node projects, including chat, task DAG, lists, model policy, reply parsing, context budgeting, drafts, data and engineering.
 ---
 
 Use de from the installed CLI, or node packages/cli/de.mjs at repository root. No model or network needed.
@@ -11,3 +11,5 @@ Use de from the installed CLI, or node packages/cli/de.mjs at repository root. N
 4. Use de verify for bundled examples. Pipe one UTF-8 JSON value to de run ID [ID ...]. Parse ok/result or error.code. Test the consumer's own invariants before adoption.
 5. If missing, report the gap and propose a local candidate. No automatic publishing or sharing data. For an installed consumer read the selected package SKILL.md only if needed.
 6. After a real run, pipe bounded local experience to the installed de feedback record command per docs/feedback.md: id, version, result ok|reject|unconfirmed, ms and error code only; read de feedback stats for byVersion and byElement summaries. Never record raw text, samples or user data. Default is no write; recording is an explicit command on the local machine.
+
+For UI inspect describe(ID).browser for the separate browser entry and mount symbol. The CLI returns JSON only. Pass callbacks from the host and unmount on disposal. For model-related queries keep routing advisory and never pass secrets. See docs/r3/CONTRIBUTE.md for contributions. The inventory is discovery metadata only. Never execute a sourceRef.
