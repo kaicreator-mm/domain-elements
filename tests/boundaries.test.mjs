@@ -40,3 +40,32 @@ test('missing columns, nested values, bad records and 4097 rows are rejected',()
   for(const input of bad)assert.throws(()=>selectBoundaries(input),/EXPECTED_DECISIONS_ARRAY/)
   assert.deepEqual(selectBoundaries(Array(4096).fill(decision({n:1},true))),[])
 })
+
+test('interleaved groups choose the earliest completing right endpoint, not the first eligible group',()=>{
+  const rows=[[1,'A'],[1,'B'],[2,'B'],[2,'A']].map(([n,g])=>({row:{n,g},accept:n===2}))
+  assert.deepEqual(selectBoundaries(rows),[{field:'n',left:rows[1],right:rows[2]}])
+})
+
+test('the left endpoint is the earliest valid opposite row and tail contradictions are checked first',()=>{
+  const rows=[decision({n:0,g:'A'},false),decision({n:1,g:'A'},false),decision({n:2,g:'A'},true)]
+  assert.deepEqual(selectBoundaries(rows),[{field:'n',left:rows[0],right:rows[2]}])
+  assert.throws(()=>selectBoundaries([...rows,decision({n:0,g:'A'},true)]),/CONTRADICTORY_DECISION/)
+})
+
+test('optimized selection matches naive enumeration on every accept mask of an interleaved four-row table',()=>{
+  const naive=(rows,field)=>{
+    for(let right=0;right<rows.length;right++)for(let left=0;left<right;left++){
+      const a=rows[left],b=rows[right]
+      if(a.accept!==b.accept&&!Object.is(a.row[field],b.row[field])&&
+        Object.keys(a.row).every(key=>key===field||Object.is(a.row[key],b.row[key])))return {field,left:a,right:b}
+    }
+  }
+  const base=[[1,'A'],[1,'B'],[2,'B'],[2,'A']]
+  for(let mask=0;mask<16;mask++){
+    const rows=base.map(([n,g],index)=>({row:{n,g},accept:Boolean(mask&(1<<index))}))
+    for(const field of ['g','n']){
+      const expected=naive(rows,field)
+      assert.deepEqual(selectBoundaries(rows).filter(pair=>pair.field===field),expected?[expected]:[],`mask=${mask}, field=${field}`)
+    }
+  }
+})

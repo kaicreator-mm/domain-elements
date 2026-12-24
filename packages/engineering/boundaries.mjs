@@ -37,23 +37,19 @@ export function selectBoundaries(decisions) {
   const output = []
   for (const field of columns) {
     const groups = new Map()
-    for (const item of unique) {
-      const rest = Object.fromEntries(Object.keys(item.row).filter(key=>key!==field).map(key=>[key,item.row[key]]))
-      const key = JSON.stringify(Object.keys(rest).sort().map(name=>[name,rest[name]]))
-      if (!groups.has(key)) groups.set(key,[])
-      groups.get(key).push(item)
-    }
     let pair
-    for (const group of groups.values()) {
-      const earlier = {true:[],false:[]}
-      for (const right of group) {
-        const left = earlier[!right.accept].find(candidate=>!Object.is(candidate.row[field],right.row[field]))
-        if (left) { pair = {field,left,right}; break }
-        const sameSide = earlier[right.accept]
-        if (!sameSide.some(candidate=>Object.is(candidate.row[field],right.row[field])) && sameSide.length<2)
-          sameSide.push(right)
-      }
-      if (pair) break
+    // One global right-to-left scan per field: the earliest completing row wins,
+    // regardless of which remainder group becomes eligible first.
+    for (const right of unique) {
+      const rest = Object.fromEntries(Object.keys(right.row).filter(key=>key!==field).map(key=>[key,right.row[key]]))
+      const key = JSON.stringify(Object.keys(rest).sort().map(name=>[name,rest[name]]))
+      const earlier = groups.get(key) ?? {true:[],false:[]}
+      groups.set(key,earlier)
+      const left = earlier[!right.accept].find(candidate=>!Object.is(candidate.row[field],right.row[field]))
+      if (left) { pair = {field,left,right}; break }
+      const sameSide = earlier[right.accept]
+      if (!sameSide.some(candidate=>Object.is(candidate.row[field],right.row[field])) && sameSide.length<2)
+        sameSide.push(right)
     }
     if (pair) output.push(pair)
   }
