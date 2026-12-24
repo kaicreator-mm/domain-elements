@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import {search,describe,plan,run,verify,reject} from './registry.mjs'
+import {record as recordFeedback,stats as feedbackStats} from './feedback.mjs'
 async function input() {
   let size=0
   const chunks=[]
@@ -16,6 +17,10 @@ async function main([command,...args]) {
   if(command==='resolve') return plan(args)
   if(command==='run') { plan(args); return run(args,await input()) }
   if(command==='verify' && !args.length) return verify()
+  if(command==='feedback' && args[0]==='record' && args.length===1)
+    return recordFeedback(await input())
+  if(command==='feedback' && args[0]==='stats' && args.length===1)
+    return feedbackStats()
   reject('USAGE')
 }
 try {

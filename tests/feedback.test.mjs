@@ -25,6 +25,8 @@ test('record appends bounded JSONL lines and stats groups by version', t => {
   assert.deepEqual(s.byVersion['0.1.0-alpha.1'],{ok:1,reject:1,unconfirmed:0,total:2})
   assert.deepEqual(s.byVersion['0.2.0'],{ok:0,reject:0,unconfirmed:1,total:1})
   assert.deepEqual(Object.keys(s.byVersion),['0.1.0-alpha.1','0.2.0'])
+  assert.deepEqual(s.byElement['data.text.dedup']['0.1.0-alpha.1'],{ok:1,reject:1,unconfirmed:0,total:2})
+  assert.deepEqual(s.byElement['data.text.dedup']['0.2.0'],{ok:0,reject:0,unconfirmed:1,total:1})
 })
 
 test('arbitrary free text can never enter the log', t => {
@@ -46,7 +48,7 @@ test('arbitrary free text can never enter the log', t => {
 
 test('default is no write and no upload: stats never creates the file', t => {
   const {tmp,file} = work(t)
-  assert.deepEqual(stats({file:join(tmp,'missing.jsonl')}),{byVersion:{}})
+  assert.deepEqual(stats({file:join(tmp,'missing.jsonl')}),{byVersion:{},byElement:{}})
   assert.equal(existsSync(join(tmp,'missing.jsonl')),false)
   assert.ok(DEFAULT_FILE.replace(/\\/g,'/').endsWith('.local/feedback.jsonl'))
 })
@@ -63,7 +65,7 @@ test('CLI record and stats emit one JSON envelope; stats on missing file stays e
   assert.deepEqual(JSON.parse(bad.stdout),{ok:false,error:{code:'UNKNOWN_ELEMENT'}})
   const empty = spawnSync(process.execPath,['tools/feedback.mjs','stats',join(file,'..','none.jsonl')],{encoding:'utf8'})
   assert.equal(empty.status,0)
-  assert.deepEqual(JSON.parse(empty.stdout).result,{byVersion:{}})
+  assert.deepEqual(JSON.parse(empty.stdout).result,{byVersion:{},byElement:{}})
   const usage = spawnSync(process.execPath,['tools/feedback.mjs'],{encoding:'utf8'})
   assert.equal(usage.status,2)
   assert.deepEqual(JSON.parse(usage.stdout),{ok:false,error:{code:'USAGE'}})

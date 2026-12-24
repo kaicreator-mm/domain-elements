@@ -31,14 +31,11 @@ const consumer = t => {
     return {status:r.status,body:JSON.parse(r.stdout),stderr:r.stderr}
   }
   const feedback = entry => {
-    const r = spawnSync(process.execPath,[join(ROOT,'tools/feedback.mjs'),'record',JSON.stringify(entry),join(tmp,'feedback.jsonl')],{encoding:'utf8'})
+    const r = de(['feedback','record'],JSON.stringify(entry))
     assert.equal(r.status,0,r.stdout)
-    return JSON.parse(r.stdout).result
+    return r.body.result
   }
-  const stats = () => {
-    const r = spawnSync(process.execPath,[join(ROOT,'tools/feedback.mjs'),'stats',join(tmp,'feedback.jsonl')],{encoding:'utf8'})
-    return JSON.parse(r.stdout).result
-  }
+  const stats = () => de(['feedback','stats']).body.result
   return {cwd,tmp,files,de,feedback,stats,version:JSON.parse(readFileSync(join(cwd,
     'node_modules/@kaicreator/de-data/package.json'),'utf8')).version}
 }

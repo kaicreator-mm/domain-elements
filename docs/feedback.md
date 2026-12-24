@@ -1,14 +1,13 @@
 # 本地经验记录
 
-`tools/feedback.mjs` 把组件使用经验记到 `.local/feedback.jsonl`（已在 .gitignore）。只在显式 `record` 命令时写入，默认不写、不上传、无网络。
+`packages/cli/feedback.mjs` 是安装后反馈核心；`tools/feedback.mjs` 只是仓库内兼容入口。安装后的 `de` 把组件使用经验记到当前消费项目的 `.local/feedback.jsonl`。只在显式 `record` 命令时写入，默认不写、不上传、无网络，也不依赖源仓 tools。
 
 ## 命令
 
-    node tools/feedback.mjs record '{"id":"data.text.dedup","version":"0.1.0-alpha.1","result":"ok","ms":12}'
-    node tools/feedback.mjs record '<json>' [文件]    # 可选文件参数，缺省为仓库 .local/feedback.jsonl
-    node tools/feedback.mjs stats [文件]
+    echo '{"id":"data.text.dedup","version":"0.1.0-alpha.1","result":"ok","ms":12}' | de feedback record
+    de feedback stats
 
-`record` 输出单行 JSON 信封；`stats` 按版本聚合输出。PowerShell 引号规则不同，可用文件参数与 `--%` 或改用测试里的 Node 调用方式。
+旧仓库入口仍兼容：`node tools/feedback.mjs record '<json>' [文件]` 与 `node tools/feedback.mjs stats [文件]`，默认写仓库 `.local/feedback.jsonl`。
 
 ## 记录字段（封闭白名单）
 
@@ -24,9 +23,9 @@
 
 ## 统计
 
-    node tools/feedback.mjs stats
+    de feedback stats
 
-输出 `{byVersion:{"<版本>":{ok,reject,unconfirmed,total}}}`，按版本升序。缺文件返回空统计且不创建文件；某行损坏报 `MALFORMED_RECORD` 而不是静默丢弃。
+输出 `{byVersion:{"<版本>":{ok,reject,unconfirmed,total}},byElement:{"<ID>":{"<版本>":{...}}}}`，ID 与版本均按升序。缺文件返回两个空统计对象且不创建文件；某行损坏报 `MALFORMED_RECORD` 而不是静默丢弃。
 
 ## 边界
 
