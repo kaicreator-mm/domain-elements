@@ -1,0 +1,576 @@
+[
+  {
+    "id": "FIX01",
+    "title": "跨平台 npm 入口",
+    "phase": "FIX",
+    "priority": "P1",
+    "deps": [],
+    "scope": [
+      "tools/npm-cli.mjs",
+      "tools/bundle.mjs",
+      "tools/sdk-smoke.mjs",
+      "tests/npm-cli.test.mjs"
+    ],
+    "read": [
+      "docs/offline.md",
+      "docs/sdk.md",
+      "tests/bundle.test.mjs"
+    ],
+    "steps": [
+      "先从 node 子进程移除 npm_execpath，直接导出空目录，保留旧失败或当前平台未复现证据。",
+      "两工具共用解析器。校验可用 npm_execpath，再查 Node 相邻 Windows 目录、Unix ../lib/node_modules 和 PATH 真实 npm 入口。参数数组调用，路径含空格也要成功。",
+      "找不到返回 NPM_MISSING；绝不联网补装。保持 SDK 摘要及版本检查。"
+    ],
+    "accept": [
+      "模拟路径布局只用于解析单测。真实子进程无 npm_execpath 时成功导出并 verify，失败时不产出半套件。",
+      "在可用平台执行含空格路径，SDK 成功路径由 FIX05 复核。"
+    ],
+    "check": [
+      "node --test tests/npm-cli.test.mjs",
+      "npm run check"
+    ]
+  },
+  {
+    "id": "FIX02",
+    "title": "草稿与正式合同贯通",
+    "phase": "FIX",
+    "priority": "P1",
+    "deps": [],
+    "scope": [
+      "tools/scaffold.mjs",
+      "tests/scaffold.test.mjs",
+      "tests/draft-contract.test.mjs"
+    ],
+    "read": [
+      "tools/validate.mjs",
+      "packages/data/elements.json"
+    ],
+    "steps": [
+      "先生成 data.text.reverse 并直接交给 validateManifest，复现 UNKNOWN_CONTRACT。",
+      "默认写明 text-lines-v1，保留 TODO 业务逻辑。拒绝 validate、eval、arguments 和其它会导致无效 ESM 或重名的符号。",
+      "草稿生成后在临时目录实际导入导出函数、执行样例、运行测试，用绑定 Map 走正式校验。接入清单说明合同。"
+    ],
+    "accept": [
+      "合法草稿测试和校验都通过；data.text.validate 不允许产生重复声明；失败不污染目标目录。",
+      "验证生成前后生产清单、绑定和 Catalog 字节相同。"
+    ],
+    "check": [
+      "node --test tests/scaffold.test.mjs tests/draft-contract.test.mjs"
+    ]
+  },
+  {
+    "id": "FIX03",
+    "title": "按数据形态筛选候选",
+    "phase": "FIX",
+    "priority": "P2",
+    "deps": [],
+    "scope": [
+      "packages/cli/registry.mjs",
+      "tests/search.test.mjs",
+      "tests/intent.test.mjs"
+    ],
+    "read": [
+      "packages/data/elements.json",
+      "tests/pairs.test.mjs"
+    ],
+    "steps": [
+      "先固定原始误选查询和期望。精确 ID 唯一优先；句对线索压过通用词，不依赖字典序碰巧获胜。",
+      "显式 bilingual、pairs、句对、中缅翻译数据等排除行去重。semantic、fuzzy、语义、近似禁用精确去重。无形态普通 dedup 优先文本并保留 avoid。"
+    ],
+    "accept": [
+      "deduplicate pairs 与中缅翻译数据去重首选 data.pairs.dedup。exact deduplication、dedup 首选 data.text.dedup。",
+      "中英文语义去重均无精确候选；原 22 条双语场景不退化，固定同分、空结果和长度上限。"
+    ],
+    "check": [
+      "node --test tests/search.test.mjs tests/intent.test.mjs tests/pairs.test.mjs"
+    ]
+  },
+  {
+    "id": "FIX04",
+    "title": "安装后独立记录经验",
+    "phase": "FIX",
+    "priority": "P2",
+    "deps": [],
+    "scope": [
+      "packages/cli/feedback.mjs",
+      "packages/cli/de.mjs",
+      "tools/feedback.mjs",
+      "tests/feedback.test.mjs",
+      "tests/journey.test.mjs",
+      "tests/installed-feedback.test.mjs",
+      "docs/feedback.md",
+      ".agents/skills/domain-elements/SKILL.md"
+    ],
+    "read": [
+      "packages/cli/package.json",
+      "tests/consumer.test.mjs"
+    ],
+    "steps": [
+      "将反馈核心放入 CLI 包，旧工具转发并保留参数与默认路径兼容。新增 de feedback record 和 stats，按设计第 5 节实现。",
+      "沿用封闭字段并重建干净记录；未知字段、未知 ID、缺失拒绝码和坏 JSON 必须拒绝。保留旧 byVersion 输出并增补按 ID 的统计，更新精确断言。",
+      "旅程只调用安装后的 de。消费目录不能读取仓库工具，两个项目日志互不影响。"
+    ],
+    "accept": [
+      "同版本两个 ID 的成功、拒绝、未确认分别可查，版本合计一致。stats 不创建文件；错误无原文，无网络。",
+      "只装两个 tgz，正常走记录和汇总；移除 tools/feedback.mjs 依赖。"
+    ],
+    "check": [
+      "node --test tests/feedback.test.mjs tests/installed-feedback.test.mjs",
+      "npm run check"
+    ]
+  },
+  {
+    "id": "FIX05",
+    "title": "修复累计门与基线套件",
+    "phase": "FIX",
+    "priority": "P0",
+    "deps": [
+      "FIX01",
+      "FIX02",
+      "FIX03",
+      "FIX04"
+    ],
+    "scope": [
+      "docs/r2/fix-acceptance.md",
+      "tests/fix-gate.test.mjs"
+    ],
+    "read": [
+      "docs/acceptance.md",
+      "docs/sdk.md",
+      "docs/offline.md"
+    ],
+    "steps": [
+      "四项合流后在干净目录执行全量回归。新建门测试直接 spawn 去掉 npm_execpath 的导出、verify、打包安装和已安装反馈。",
+      "在 .local/r2/fix-bundle 保存两包与 SHA256SUMS 供回滚，记录精确代码树。真实 SDK 同时设置 DH_SDK_TGZ 和 docs/sdk.md 的 DH_SDK_SHA256，清空 npm_execpath 后运行。",
+      "汇总每项失败→修复→复验、平台、版本、套件与未实测项。输出 PASS 或依设计第 6 节限定的 SCOPED，真实失败为 HOLD。"
+    ],
+    "accept": [
+      "原 53 个场景全保留，两个 P1 和两个 P2 均有反例转绿。直接命令成功；SDK 缺包与代码错误分开。",
+      "保留两包基准，R2 入口不可依赖手工删除历史结果。"
+    ],
+    "check": [
+      "npm ci --offline --ignore-scripts --no-audit --no-fund",
+      "npm run check",
+      "node tools/sdk-smoke.mjs"
+    ]
+  },
+  {
+    "id": "R201",
+    "title": "统一双向合同与执行检查",
+    "phase": "R2",
+    "priority": "P0",
+    "deps": [
+      "FIX05"
+    ],
+    "scope": [
+      "packages/cli/contracts.mjs",
+      "packages/cli/registry.mjs",
+      "tools/validate.mjs",
+      "tools/catalog.mjs",
+      "packages/cli/catalog.json",
+      "tests/contracts.test.mjs",
+      "tests/io-contracts.test.mjs",
+      "tests/manifest.test.mjs",
+      "tests/draft-contract.test.mjs"
+    ],
+    "read": [
+      "packages/data/index.mjs",
+      "tools/scaffold.mjs"
+    ],
+    "steps": [
+      "移出 CONTRACTS 和 CONTRACT_CHECKS 双份定义。受限 schema 校验器支持数组、对象、标量、枚举、行映射。增加设计第 4 节的三个工程合同。",
+      "规范化旧 contract 或新 inputContract/outputContract，检查自有键，未知名返回 UNKNOWN_CONTRACT。计划先检查全部相邻边，执行逐步核对输入和输出。",
+      "保留旧 JS/API 与单行错误信封。异型转换写入独立合成测试，禁止把测试组件注册到生产。"
+    ],
+    "accept": [
+      "旧 4 项描述与运行兼容。兼容链能运行，异型错序零调用，中间坏输出在下一步前停止。",
+      "原型名、额外字段、超限、非安全整数和错误枚举均拒绝；CLI 安装包可独立加载合同。"
+    ],
+    "check": [
+      "npm run catalog",
+      "node --test tests/contracts.test.mjs tests/io-contracts.test.mjs tests/manifest.test.mjs"
+    ]
+  },
+  {
+    "id": "R202",
+    "title": "多包清单和静态目录",
+    "phase": "R2",
+    "priority": "P0",
+    "deps": [
+      "R201"
+    ],
+    "scope": [
+      "tools/packages.mjs",
+      "tools/catalog.mjs",
+      "tools/validate.mjs",
+      "packages/cli/bindings.mjs",
+      "packages/data/elements.json",
+      "packages/cli/catalog.json",
+      "tests/multi-catalog.test.mjs",
+      "tests/manifest.test.mjs",
+      "tests/draft-contract.test.mjs"
+    ],
+    "read": [
+      "packages/cli/contracts.mjs",
+      "packages/data/package.json"
+    ],
+    "steps": [
+      "显式包源表取代单 data 硬编码，先登记现有包。将四个条目补齐 capabilities、origin。旧草稿允许省略新增元数据，正式构建要求完整。",
+      "按设计第 3 节更新 ID、域、版本、符号、合同及来源校验。严格拒绝跨包重复 ID、包域不符、错误绑定和幽灵导出。",
+      "以两个内存包做预演，顺序打乱后目录仍逐字相同；不从清单动态导入。实际工程包由 R205 接线。"
+    ],
+    "accept": [
+      "构建两次无漂移，schema 2 仍能供已有 CLI 消费；不同包版本不串用。",
+      "生成的目录不含绝对路径或时间戳，错误源不覆盖已有目录。"
+    ],
+    "check": [
+      "npm run catalog",
+      "node --test tests/multi-catalog.test.mjs tests/manifest.test.mjs"
+    ]
+  },
+  {
+    "id": "R203",
+    "title": "工程包与反例选择",
+    "phase": "R2",
+    "priority": "P0",
+    "deps": [
+      "FIX05"
+    ],
+    "scope": [
+      "packages/engineering/package.json",
+      "packages/engineering/index.mjs",
+      "packages/engineering/counterexamples.mjs",
+      "packages/engineering/elements.json",
+      "packages/engineering/SKILL.md",
+      "tests/counterexamples.test.mjs",
+      "package-lock.json"
+    ],
+    "read": [
+      "docs/r2/DESIGN.md"
+    ],
+    "steps": [
+      "按设计第 4 节实现 selectCounterexamples 并公开命名导出，记录 Tally 精确来源和适配差异。包 ESM 无依赖，版本 0.1.0-alpha.2。",
+      "补齐描述、合同、适用边界、最小调用和正反测试。规范行键比较，不读取评分、题库或宿主数据。",
+      "npm workspaces 自动发现包。离线更新根 lock 后确认 npm ci，先不改 CLI 依赖和目录。只读 Tally 源码链接见设计，无 SDK 也能执行。"
+    ],
+    "accept": [
+      "A、B、C 顺序例得到 A、C、B；全对返回空；三类以上上限 3；键序不同的重复行不重复补位。",
+      "空输入、非法枚举、4097 条、输入冻结、独立 import 均有断言。"
+    ],
+    "check": [
+      "npm install --offline --ignore-scripts --no-audit --no-fund",
+      "node --test tests/counterexamples.test.mjs"
+    ]
+  },
+  {
+    "id": "R204",
+    "title": "决策表边界样例",
+    "phase": "R2",
+    "priority": "P0",
+    "deps": [
+      "R203"
+    ],
+    "scope": [
+      "packages/engineering/boundaries.mjs",
+      "packages/engineering/index.mjs",
+      "packages/engineering/elements.json",
+      "packages/engineering/SKILL.md",
+      "tests/boundaries.test.mjs"
+    ],
+    "read": [
+      "docs/r2/DESIGN.md",
+      "packages/engineering/counterexamples.mjs"
+    ],
+    "steps": [
+      "实现 selectBoundaries。列序固定，按其余列的规范键分组，避免全表两两比较。每列只给首对，不接受规则字符串。",
+      "在同一包补公开导出、来源、适用限制、样例和输入输出方向。"
+    ],
+    "accept": [
+      "合成样例结果精确匹配；无翻转返回空。同一行异判、缺列、嵌套值、超限拒绝。",
+      "验证多列首对顺序、键序、冻结输入和 4096 行边界，检测真实变化仅一列。"
+    ],
+    "check": [
+      "node --test tests/counterexamples.test.mjs tests/boundaries.test.mjs"
+    ]
+  },
+  {
+    "id": "R205",
+    "title": "三包集成与离线回退",
+    "phase": "R2",
+    "priority": "P0",
+    "deps": [
+      "R202",
+      "R204"
+    ],
+    "scope": [
+      "package.json",
+      "package-lock.json",
+      "packages/data/package.json",
+      "packages/cli/package.json",
+      "packages/cli/bindings.mjs",
+      "packages/cli/catalog.json",
+      "tools/packages.mjs",
+      "tools/bundle.mjs",
+      "tests/bundle.test.mjs",
+      "tests/consumer.test.mjs",
+      "tests/core.test.mjs",
+      "tests/journey.test.mjs",
+      "tests/fix-gate.test.mjs",
+      "tests/pairs.test.mjs",
+      "tests/installed-feedback.test.mjs",
+      "tests/npm-cli.test.mjs",
+      "tests/feedback.test.mjs",
+      "tests/suite-v2.test.mjs",
+      "docs/offline.md",
+      "tests/io-contracts.test.mjs",
+      "tests/multi-catalog.test.mjs",
+      "tests/search.test.mjs",
+      "tests/intent.test.mjs"
+    ],
+    "read": [
+      "packages/engineering/elements.json",
+      "tools/catalog.mjs",
+      "docs/r2/fix-acceptance.md"
+    ],
+    "steps": [
+      "显式登记工程包与两个绑定，CLI 锁两个依赖。根、数据、CLI 工作版本按设计切换，离线更新 lock。对照旧测试逐个保留原场景并调整涉及包数、ID 集合和版本的断言。检查由新增工程条目引发的排序变化，不得让 FIX03 反例退化。",
+      "套件 v2 添加 packages.json 列出包名、版本、文件、依赖及格式版本，摘要覆盖清单、VERSION 与所有 tgz。按设计第 5 节拒绝重复、漂移、缺失、额外包和不闭合依赖。",
+      "分别验证 data 单包、engineering 单包和三包 CLI 安装。保留旧 verify 对 FIX05 归档回归，用独立目录实测旧版回退。"
+    ],
+    "accept": [
+      "完整 verify 恰为四旧两新。两个单包均不依赖对方或 Tally。三包在空缓存离线安装成功。",
+      "测试新旧布局、混包、缺少工程包、元数据冲突、不同包版本和未声明条目。不能把原有门缩成只查数量。"
+    ],
+    "check": [
+      "npm install --offline --ignore-scripts --no-audit --no-fund",
+      "npm run catalog",
+      "npm ci --offline --ignore-scripts --no-audit --no-fund",
+      "npm run check"
+    ]
+  },
+  {
+    "id": "R206",
+    "title": "多领域检索与按需读取",
+    "phase": "R2",
+    "priority": "P0",
+    "deps": [
+      "R205"
+    ],
+    "scope": [
+      "packages/cli/registry.mjs",
+      "packages/cli/de.mjs",
+      "tests/search.test.mjs",
+      "tests/domain-search.test.mjs",
+      ".agents/skills/domain-elements/SKILL.md",
+      "tests/intent.test.mjs"
+    ],
+    "read": [
+      "packages/cli/catalog.json",
+      "tests/intent.test.mjs"
+    ],
+    "steps": [
+      "从能力标签、合同和领域元数据检索，把数据形态约束应用到全部候选，保留 FIX03 防退化。JS 增加可选 inputContract；CLI 实现 --input-contract。",
+      "补充中文、英文任务各 8 个以上，至少包含反例、边界、语料和无关查询。更新入口 Skill，示范先读摘要再 describe。"
+    ],
+    "accept": [
+      "指定 observations-v1 时只返回兼容者；未知合同报错；无关输入为空，最多五项。",
+      "反例选择、decision boundary pairs、句对去重各首选正确，边界样例不因 pairs 被误推去重。不得把完整表和示例放进 search。"
+    ],
+    "check": [
+      "node --test tests/domain-search.test.mjs tests/search.test.mjs tests/intent.test.mjs"
+    ]
+  },
+  {
+    "id": "R207",
+    "title": "通用脚手架与派生候选",
+    "phase": "R2",
+    "priority": "P0",
+    "deps": [
+      "R205"
+    ],
+    "scope": [
+      "tools/scaffold.mjs",
+      "tools/candidate.mjs",
+      "tests/scaffold.test.mjs",
+      "tests/draft-contract.test.mjs",
+      "tests/candidate.test.mjs",
+      "docs/r2/candidate.md"
+    ],
+    "read": [
+      "tools/validate.mjs",
+      "packages/cli/contracts.mjs",
+      "tools/packages.mjs"
+    ],
+    "steps": [
+      "保留已有文本生成命令，新增 --from ID 与候选 ID，按父版本与合同生成独立可测试草稿。生成来源、变更说明和证据引用模板，保留 TODO 状态。异型派生先生成带明确占位、合法样例和拒绝测试的草稿，禁止自动导入未知候选。",
+      "新增 node tools/candidate.mjs <目录>，只读静态 JSON，校验合同、ID、来源、已登记父版本、冲突和 TODO。复用正式元数据校验，切勿根据清单执行脚本。",
+      "明确分离草稿、候选静态检查及显式接入后的函数验证。样例、变更说明或证据占位未补齐时不得宣称可采用。"
+    ],
+    "accept": [
+      "分别从 text、pairs 和工程组件生成草稿，运行自测。验证父实现不变、已有 ID 禁止覆盖、未知父版和不兼容变更拒绝。",
+      "静态检查能接受完成的候选，失败与成功均不修改生产目录，临时登记验证交 R210。"
+    ],
+    "check": [
+      "node --test tests/scaffold.test.mjs tests/draft-contract.test.mjs tests/candidate.test.mjs"
+    ]
+  },
+  {
+    "id": "R208",
+    "title": "经验归因与复用建议",
+    "phase": "R2",
+    "priority": "P0",
+    "deps": [
+      "R205"
+    ],
+    "scope": [
+      "packages/cli/feedback.mjs",
+      "tests/feedback.test.mjs",
+      "tests/feedback-summary.test.mjs",
+      "docs/feedback.md",
+      "tests/installed-feedback.test.mjs",
+      "tests/journey.test.mjs"
+    ],
+    "read": [
+      "docs/r2/DESIGN.md",
+      "tests/installed-feedback.test.mjs"
+    ],
+    "steps": [
+      "保持 FIX04 信封、字段及旧日志，按组件与版本分别计算可确认样本数和未确认数。统计 reject 错误码次数，不收集自由文本。",
+      "在 stats 附加 suggestions。无确认样本或少于 3 次为 insufficient，同码拒绝至少 2 次且已确认至少 3 次为 review，其余 observe。阈值仅用于分流，不参与排序和自动发布。"
+    ],
+    "accept": [
+      "同版异组件、同组件跨版独立计数，unconfirmed 不进入已确认分母。空日志、旧记录、坏行、无写入和默认离线有覆盖。",
+      "验证数值阈值边界及旧消费者字段兼容，禁止自动升级成熟度。"
+    ],
+    "check": [
+      "node --test tests/feedback.test.mjs tests/feedback-summary.test.mjs"
+    ]
+  },
+  {
+    "id": "R209",
+    "title": "双消费者黑盒旅程",
+    "phase": "R2",
+    "priority": "P0",
+    "deps": [
+      "R206",
+      "R208"
+    ],
+    "scope": [
+      "tests/agent-offline.test.mjs",
+      "docs/r2/consumers.md"
+    ],
+    "read": [
+      "docs/offline.md",
+      "docs/feedback.md",
+      ".agents/skills/domain-elements/SKILL.md"
+    ],
+    "steps": [
+      "第一消费者仅用中文需求和已安装 de 清洗合成中缅句对；第二消费者使用英文需求选择工程反例和边界。消费阶段 cwd 在仓库外，使用已安装 bin，不直接 import 仓库文件。",
+      "从 search 结果动态取候选，核对 describe，resolve 后运行。测试跨域错配无执行，记录成功、拒绝、未确认并 stats。删除临时依赖后离线重装再验证。"
+    ],
+    "accept": [
+      "两个消费者的日志、版本和结果独立，断言内容和顺序。Skill 所述命令在无源码时可用。",
+      "记录实际安装包摘要和平台，标注自动化合成旅程，不代表真实模型选择或业务采用。"
+    ],
+    "check": [
+      "npm run check"
+    ]
+  },
+  {
+    "id": "R210",
+    "title": "从候选到下一消费者",
+    "phase": "R2",
+    "priority": "P0",
+    "deps": [
+      "R206",
+      "R207"
+    ],
+    "scope": [
+      "tests/accumulation.test.mjs",
+      "docs/r2/accumulation.md"
+    ],
+    "read": [
+      "docs/r2/candidate.md",
+      "docs/offline.md"
+    ],
+    "steps": [
+      "隔离复制受控源码到临时目录，排除 .git、node_modules、.local。以 data.text.nonempty 为父，派生 data.text.trimmed，先去空再 trim，保留顺序和重复，补齐合同、差异与合成验收向量。先检索已有组件。此任务仅验证派生流程，真实使用优先组合。",
+      "草稿未登记时查无新 ID；静态候选检查通过后，仅在副本显式登记实现、Manifest 和绑定，递增试验包版本、CLI 精确依赖与锁，重建目录和套件。",
+      "全新消费者离线获取第七项，用此前未用输入验证新旧差别。旧套件看不到新 ID。恢复旧套件并验证；禁止递归运行副本的 npm run check。"
+    ],
+    "accept": [
+      "候选损坏、父版本不符和错误样例均被拒绝；旧能力输出不漂移；生产目录前后仍为 6 个 ID。",
+      "记录两版摘要、父子关系和失败经验，无外部项目写入。"
+    ],
+    "check": [
+      "npm run check"
+    ]
+  },
+  {
+    "id": "R211",
+    "title": "真实 SDK 与独立安装复核",
+    "phase": "R2",
+    "priority": "P0",
+    "deps": [
+      "R209",
+      "R210"
+    ],
+    "scope": [
+      "tools/sdk-smoke.mjs",
+      "docs/r2/sdk-replay.md",
+      "tests/sdk-preflight.test.mjs"
+    ],
+    "read": [
+      "docs/sdk.md",
+      "tools/npm-cli.mjs",
+      "packages/data/workflow.mjs"
+    ],
+    "steps": [
+      "使用 docs/sdk.md 的固定 SHA256，核对包名、版本、摘要及实际 npm 入口。保留缺包、版本错、摘要错的独立负例，不得用假包作为正例。",
+      "临时消费项目重放 CleanTextElement 的 COMPLETE、REJECT、FAILED 和 StandardWorkflowSession 路径。普通工程包保持无 SDK 依赖，不强行增加新适配器。"
+    ],
+    "accept": [
+      "无 npm_execpath 时仍可复跑，脱敏记录 SDK 来源、版本、摘要、终态和环境。无包或缓存不足只允许 BLOCKED。",
+      "禁止复制真实包进仓库，保留传递依赖缺失信息。"
+    ],
+    "check": [
+      "node --test tests/sdk-preflight.test.mjs",
+      "node tools/sdk-smoke.mjs"
+    ]
+  },
+  {
+    "id": "R212",
+    "title": "累计验收与证据交付",
+    "phase": "R2",
+    "priority": "P0",
+    "deps": [
+      "R211"
+    ],
+    "scope": [
+      "docs/r2/acceptance.md",
+      "README.md",
+      "docs/r2/experience.md"
+    ],
+    "read": [
+      "docs/r2/fix-acceptance.md",
+      "docs/r2/consumers.md",
+      "docs/r2/accumulation.md",
+      "docs/r2/sdk-replay.md"
+    ],
+    "steps": [
+      "在精确源码树的干净副本重跑离线安装、原门和新门、直接导出与校验、SDK、双消费者及派生回退。按平台分列。",
+      "汇总每个节点的失败、修复、命令、版本和实际结论，旧验收文档保持不变。更新 README 为现有能力与未交付范围。",
+      "列出源码树、候选分支、测试统计、未核实项和后续 Tally 只读接入建议。证据提交与源码分开，不把文档自身的未来提交 SHA 写入文档。"
+    ],
+    "accept": [
+      "基线 53 个场景可追溯，新增负例有证据，生产 6 项、临时 7 项、回滚 6 项。两平台与真实 SDK 未齐时不得全量 PASS。",
+      "git diff --check 无报错，状态无未说明改动；无原始语料、日志、压缩包或跨仓写入。"
+    ],
+    "check": [
+      "npm ci --offline --ignore-scripts --no-audit --no-fund",
+      "npm run check",
+      "node tools/sdk-smoke.mjs",
+      "git diff --check"
+    ]
+  }
+]
