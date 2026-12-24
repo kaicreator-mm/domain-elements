@@ -1,0 +1,36 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {spawnSync} from 'node:child_process'
+import {mkdtempSync,mkdirSync,writeFileSync,readFileSync,rmSync} from 'node:fs'
+import {join} from 'node:path'
+import {tmpdir} from 'node:os'
+import {npmCli} from '../tools/npm-cli.mjs'
+
+// Direct-entry cumulative gate. Every subprocess has npm_execpath removed so
+// this test cannot inherit an npm-only environment and hide FIX01 regressions.
+test('fix gate: direct bundle, clean install and installed feedback without npm_execpath',t=>{
+  const tmp=mkdtempSync(join(tmpdir(),'de-fix-gate-'));t.after(()=>rmSync(tmp,{recursive:true,force:true}))
+  const out=join(tmp,'bundle with spaces');mkdirSync(out)
+  const env={...process.env};delete env.npm_execpath
+  const run=(args,options={})=>spawnSync(process.execPath,args,{env,encoding:'utf8',...options})
+  for(const args of [['tools/bundle.mjs','export',out],['tools/bundle.mjs','verify',out]]){
+    const result=run(args)
+    assert.equal(result.status,0,result.stderr+result.stdout)
+  }
+  const names=readFileSync(join(out,'SHA256SUMS'),'utf8').trim().split('\n').map(line=>line.slice(66))
+  assert.equal(names.length,2)
+  const cwd=join(tmp,'consumer');mkdirSync(cwd)
+  writeFileSync(join(cwd,'package.json'),'{"private":true,"type":"module"}')
+  const install=run([npmCli(),'install',...names.map(name=>join(out,name)),
+    '--offline','--ignore-scripts','--no-audit','--no-fund','--loglevel=error'],{cwd})
+  assert.equal(install.status,0,install.stderr+install.stdout)
+  const bin=join(cwd,'node_modules/@kaicreator/domain-elements-cli/de.mjs')
+  const version=JSON.parse(readFileSync(join(cwd,'node_modules/@kaicreator/de-data/package.json'),'utf8')).version
+  const record=run([bin,'feedback','record'],{cwd,input:JSON.stringify({id:'data.text.dedup',version,result:'ok',ms:1})})
+  assert.equal(record.status,0,record.stdout)
+  const stats=run([bin,'feedback','stats'],{cwd})
+  assert.equal(stats.status,0,stats.stdout)
+  const result=JSON.parse(stats.stdout).result
+  assert.deepEqual(result.byVersion[version],{ok:1,reject:0,unconfirmed:0,total:1})
+  assert.deepEqual(result.byElement['data.text.dedup'][version],{ok:1,reject:0,unconfirmed:0,total:1})
+})
