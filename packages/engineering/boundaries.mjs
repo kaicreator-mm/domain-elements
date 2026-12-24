@@ -1,0 +1,61 @@
+// General boundary-pair selection over evaluated decisions-v1 records.
+// Adapted from BoundaryCaseElement.generate at the exact sourceRef in elements.json;
+// rule strings, projections and host behavior are intentionally out of scope.
+import {canonicalRow,validateRow} from './counterexamples.mjs'
+
+const fail = code => { throw new TypeError(code) }
+const sameKeys = (a,b) => JSON.stringify(a)===JSON.stringify(b)
+
+function validateDecisions(decisions) {
+  if (!Array.isArray(decisions) || decisions.length>4096) fail('EXPECTED_DECISIONS_ARRAY')
+  let columns
+  for (const item of Array.from(decisions)) {
+    if (!item || typeof item!=='object' || Array.isArray(item) || Object.keys(item).length!==2 ||
+        typeof item.accept!=='boolean') fail('EXPECTED_DECISIONS_ARRAY')
+    try { validateRow(item.row) } catch { fail('EXPECTED_DECISIONS_ARRAY') }
+    const keys = Object.keys(item.row).sort()
+    if (columns && !sameKeys(columns,keys)) fail('EXPECTED_DECISIONS_ARRAY')
+    columns ??= keys
+  }
+  return decisions
+}
+
+export function selectBoundaries(decisions) {
+  validateDecisions(decisions)
+  const unique = [], rows = new Map()
+  for (const item of decisions) {
+    const key = canonicalRow(item.row)
+    if (rows.has(key)) {
+      if (rows.get(key)!==item.accept) fail('CONTRADICTORY_DECISION')
+      continue
+    }
+    rows.set(key,item.accept)
+    unique.push(item)
+  }
+  if (!unique.length) return []
+  const columns = Object.keys(unique[0].row).sort()
+  const output = []
+  for (const field of columns) {
+    const groups = new Map()
+    for (const item of unique) {
+      const rest = Object.fromEntries(Object.keys(item.row).filter(key=>key!==field).map(key=>[key,item.row[key]]))
+      const key = JSON.stringify(Object.keys(rest).sort().map(name=>[name,rest[name]]))
+      if (!groups.has(key)) groups.set(key,[])
+      groups.get(key).push(item)
+    }
+    let pair
+    for (const group of groups.values()) {
+      const earlier = {true:[],false:[]}
+      for (const right of group) {
+        const left = earlier[!right.accept].find(candidate=>!Object.is(candidate.row[field],right.row[field]))
+        if (left) { pair = {field,left,right}; break }
+        const sameSide = earlier[right.accept]
+        if (!sameSide.some(candidate=>Object.is(candidate.row[field],right.row[field])) && sameSide.length<2)
+          sameSide.push(right)
+      }
+      if (pair) break
+    }
+    if (pair) output.push(pair)
+  }
+  return output
+}
