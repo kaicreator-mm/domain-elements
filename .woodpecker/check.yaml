@@ -1,0 +1,6 @@
+steps:
+  - name: offline-check
+    image: node:24-bookworm-slim
+    commands:
+      - npm ci --offline --ignore-scripts --no-audit --no-fund
+      - npm run check

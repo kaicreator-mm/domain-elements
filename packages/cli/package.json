@@ -1,0 +1,10 @@
+{
+  "name":"@kaicreator/domain-elements-cli",
+  "version":"0.1.0-alpha.1",
+  "type":"module",
+  "engines":{"node":">=24"},
+  "bin":{"de":"./de.mjs"},
+  "exports":"./registry.mjs",
+  "files":["*.mjs","catalog.json"],
+  "dependencies":{"@kaicreator/de-data":"0.1.0-alpha.1"}
+}

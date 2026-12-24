@@ -1,0 +1,135 @@
+{
+  "schema": 1,
+  "entries": [
+    {
+      "id": "data.text.dedup",
+      "symbol": "deduplicate",
+      "summary": "Stable exact text deduplication / 文本精确去重，保留首次出现顺序",
+      "terms": [
+        "deduplication",
+        "duplicates",
+        "deduplicate",
+        "unique",
+        "去重",
+        "重复行",
+        "去掉重复",
+        "文本清洗"
+      ],
+      "avoid": "Semantic similarity, fuzzy matching, paired or structured records",
+      "example": [
+        "b",
+        "a",
+        "b"
+      ],
+      "expected": [
+        "b",
+        "a"
+      ],
+      "package": "@kaicreator/de-data",
+      "version": "0.1.0-alpha.1",
+      "input": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "maxItems": 50000
+      },
+      "output": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "maxItems": 50000
+      },
+      "runtime": "node>=24",
+      "effects": [],
+      "maturity": "experimental",
+      "skill": "@kaicreator/de-data/SKILL.md"
+    },
+    {
+      "id": "data.text.nonempty",
+      "symbol": "nonempty",
+      "summary": "Remove blank lines / 移除空行，保留非空行原文",
+      "terms": [
+        "empty",
+        "filter",
+        "blank",
+        "删除空行",
+        "过滤空白",
+        "文本清洗"
+      ],
+      "avoid": "Records aligned by line number or significant blank rows",
+      "example": [
+        "",
+        " ",
+        " a "
+      ],
+      "expected": [
+        " a "
+      ],
+      "package": "@kaicreator/de-data",
+      "version": "0.1.0-alpha.1",
+      "input": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "maxItems": 50000
+      },
+      "output": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "maxItems": 50000
+      },
+      "runtime": "node>=24",
+      "effects": [],
+      "maturity": "experimental",
+      "skill": "@kaicreator/de-data/SKILL.md"
+    },
+    {
+      "id": "data.text.normalize",
+      "symbol": "normalize",
+      "summary": "Unicode NFC and edge trim / 文本规范化，去除首尾空白",
+      "terms": [
+        "normalization",
+        "trim",
+        "unicode",
+        "normalize",
+        "文本清洗",
+        "去空格",
+        "标准化"
+      ],
+      "avoid": "Exact byte preservation or significant indentation",
+      "example": [
+        "  café ",
+        "café"
+      ],
+      "expected": [
+        "café",
+        "café"
+      ],
+      "package": "@kaicreator/de-data",
+      "version": "0.1.0-alpha.1",
+      "input": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "maxItems": 50000
+      },
+      "output": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "maxItems": 50000
+      },
+      "runtime": "node>=24",
+      "effects": [],
+      "maturity": "experimental",
+      "skill": "@kaicreator/de-data/SKILL.md"
+    }
+  ]
+}

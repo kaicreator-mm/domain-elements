@@ -1,0 +1,27 @@
+#!/usr/bin/env node
+import {search,describe,plan,run,verify,reject} from './registry.mjs'
+async function input() {
+  let size=0
+  const chunks=[]
+  for await(const chunk of process.stdin) {
+    if((size+=chunk.length)>4194304) reject('INPUT_TOO_LARGE')
+    chunks.push(chunk)
+  }
+  try {return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Buffer.concat(chunks)))}
+  catch {reject('INVALID_JSON')}
+}
+async function main([command,...args]) {
+  if(command==='search') return search(args.join(' '))
+  if(command==='describe' && args.length===1) return describe(args[0])
+  if(command==='resolve') return plan(args)
+  if(command==='run') { plan(args); return run(args,await input()) }
+  if(command==='verify' && !args.length) return verify()
+  reject('USAGE')
+}
+try {
+  console.log(JSON.stringify({ok:true,result:await main(process.argv.slice(2))}))
+} catch(error) {
+  const code=error.message==='EXPECTED_TEXT_ARRAY'?error.message:error.code??'INTERNAL'
+  console.log(JSON.stringify({ok:false,error:{code}}))
+  process.exitCode=code==='INTERNAL'?1:2
+}

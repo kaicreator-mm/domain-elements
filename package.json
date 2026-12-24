@@ -1,0 +1,16 @@
+{
+  "name":"domain-elements",
+  "private":true,
+  "version":"0.1.0-alpha.1",
+  "type":"module",
+  "workspaces":["packages/*"],
+  "engines":{"node":">=24"},
+  "scripts":{
+    "catalog":"node tools/catalog.mjs",
+    "de":"node packages/cli/de.mjs",
+    "ready":"node tools/tasks.mjs ready",
+    "dag":"node tools/tasks.mjs render",
+    "test":"node --test tests/*.test.mjs",
+    "check":"node tools/catalog.mjs --check && node tools/tasks.mjs check && npm test"
+  }
+}
