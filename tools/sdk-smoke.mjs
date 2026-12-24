@@ -43,6 +43,7 @@ export async function runSmoke({tgz = process.env.DH_SDK_TGZ, expectedSha = proc
   const size = bytes.length
   if (expectedSha && expectedSha !== sha256) reject('DIGEST_MISMATCH')
   const manifest = JSON.parse(tarEntry(gunzipSync(bytes),'package/package.json'))
+  if (manifest.name !== '@kaicreator/domain-harness') reject('PACKAGE_NAME')
   if (manifest.version !== dataPkg.peerDependencies['@kaicreator/domain-harness']) reject('VERSION_MISMATCH')
 
   const tmp = mkdtempSync(join(tmpdir(),'de-sdk-'))
@@ -51,10 +52,17 @@ export async function runSmoke({tgz = process.env.DH_SDK_TGZ, expectedSha = proc
     const [deData] = JSON.parse(execFileSync(process.execPath,[npmCli(),'pack',
       fileURLToPath(new URL('../packages/data',import.meta.url)),'--json','--pack-destination',tmp,...NPM_FLAGS],
       {encoding:'utf8'}))
-    execFileSync(process.execPath,[npmCli(),'install',tgz,join(tmp,deData.filename),...NPM_FLAGS],{cwd:tmp,encoding:'utf8'})
+    try {
+      execFileSync(process.execPath,[npmCli(),'install',tgz,join(tmp,deData.filename),...NPM_FLAGS],{cwd:tmp,encoding:'utf8'})
+    } catch (error) {
+      const output=`${error.stderr??''}\n${error.stdout??''}\n${error.message}`
+      if (/ENOTCACHED|No cached version|offline.*(?:missing|unavailable)/i.test(output))
+        return blocked('SDK transitive dependencies are not available in the offline npm cache')
+      throw error
+    }
     writeFileSync(join(tmp,'smoke.mjs'),CONSUMER_SCRIPT)
     const checks = JSON.parse(execFileSync(process.execPath,[join(tmp,'smoke.mjs')],{cwd:tmp,encoding:'utf8'}))
-    console.log(JSON.stringify({ok:true,result:{sdk:{version:manifest.version,sha256,size,tgz:resolve(tgz)},checks}}))
+    console.log(JSON.stringify({ok:true,result:{sdk:{name:manifest.name,version:manifest.version,sha256,size,tgz:resolve(tgz)},checks}}))
   } finally { rmSync(tmp,{recursive:true,force:true}) }
 }
 
