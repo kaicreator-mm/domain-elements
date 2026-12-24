@@ -7,5 +7,12 @@ export const PACKAGE_SOURCES = [
     domain:'data',
     manifest:'elements.json',
     exports:['deduplicate','nonempty','normalize','deduplicatePairs']
+  },
+  {
+    directory:'engineering',
+    package:'@kaicreator/de-engineering',
+    domain:'engineering',
+    manifest:'elements.json',
+    exports:['selectCounterexamples','selectBoundaries']
   }
 ]

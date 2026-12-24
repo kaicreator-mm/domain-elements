@@ -50,7 +50,7 @@
         }
       ],
       "package": "@kaicreator/de-data",
-      "version": "0.1.0-alpha.1",
+      "version": "0.1.0-alpha.2",
       "inputContract": "parallel-pairs-v1",
       "outputContract": "parallel-pairs-v1",
       "input": {
@@ -132,7 +132,7 @@
         "a"
       ],
       "package": "@kaicreator/de-data",
-      "version": "0.1.0-alpha.1",
+      "version": "0.1.0-alpha.2",
       "inputContract": "text-lines-v1",
       "outputContract": "text-lines-v1",
       "input": {
@@ -185,7 +185,7 @@
         " a "
       ],
       "package": "@kaicreator/de-data",
-      "version": "0.1.0-alpha.1",
+      "version": "0.1.0-alpha.2",
       "inputContract": "text-lines-v1",
       "outputContract": "text-lines-v1",
       "input": {
@@ -239,7 +239,7 @@
         "café"
       ],
       "package": "@kaicreator/de-data",
-      "version": "0.1.0-alpha.1",
+      "version": "0.1.0-alpha.2",
       "inputContract": "text-lines-v1",
       "outputContract": "text-lines-v1",
       "input": {
@@ -260,6 +260,365 @@
       "effects": [],
       "maturity": "experimental",
       "skill": "@kaicreator/de-data/SKILL.md"
+    },
+    {
+      "id": "engineering.testing.boundaries",
+      "symbol": "selectBoundaries",
+      "inputContract": "decisions-v1",
+      "outputContract": "boundary-pairs-v1",
+      "capabilities": [
+        "testing",
+        "boundary-selection"
+      ],
+      "origin": {
+        "kind": "external",
+        "sourceRef": "kaicreator-mm/tally@44908465a8a9662380d40bfca7d03e42908d86ba:packages/tally-engineering-business/src/semantic.ts#BoundaryCaseElement.generate"
+      },
+      "summary": "Select first decision boundary pairs / 决策边界选择，逐字段保留首个翻转样例对",
+      "terms": [
+        "boundaries",
+        "decision table",
+        "boundary cases",
+        "边界",
+        "边界样例",
+        "决策表"
+      ],
+      "avoid": "Rule strings, unevaluated predicates, nested rows or inconsistent columns",
+      "example": [
+        {
+          "row": {
+            "n": 1,
+            "active": true
+          },
+          "accept": false
+        },
+        {
+          "row": {
+            "n": 2,
+            "active": true
+          },
+          "accept": true
+        },
+        {
+          "row": {
+            "n": 3,
+            "active": true
+          },
+          "accept": true
+        }
+      ],
+      "expected": [
+        {
+          "field": "n",
+          "left": {
+            "row": {
+              "n": 1,
+              "active": true
+            },
+            "accept": false
+          },
+          "right": {
+            "row": {
+              "n": 2,
+              "active": true
+            },
+            "accept": true
+          }
+        }
+      ],
+      "package": "@kaicreator/de-engineering",
+      "version": "0.1.0-alpha.2",
+      "input": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "row": {
+              "type": "row",
+              "minKeys": 1,
+              "maxKeys": 16,
+              "values": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "integer"
+                  }
+                ]
+              }
+            },
+            "accept": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "row",
+            "accept"
+          ],
+          "additionalProperties": false
+        },
+        "maxItems": 4096
+      },
+      "output": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "field": {
+              "type": "string"
+            },
+            "left": {
+              "type": "object",
+              "properties": {
+                "row": {
+                  "type": "row",
+                  "minKeys": 1,
+                  "maxKeys": 16,
+                  "values": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "integer"
+                      }
+                    ]
+                  }
+                },
+                "accept": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "row",
+                "accept"
+              ],
+              "additionalProperties": false
+            },
+            "right": {
+              "type": "object",
+              "properties": {
+                "row": {
+                  "type": "row",
+                  "minKeys": 1,
+                  "maxKeys": 16,
+                  "values": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "integer"
+                      }
+                    ]
+                  }
+                },
+                "accept": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "row",
+                "accept"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "field",
+            "left",
+            "right"
+          ],
+          "additionalProperties": false
+        },
+        "maxItems": 4096
+      },
+      "runtime": "node>=24",
+      "effects": [],
+      "maturity": "experimental",
+      "skill": "@kaicreator/de-engineering/SKILL.md"
+    },
+    {
+      "id": "engineering.testing.counterexamples",
+      "symbol": "selectCounterexamples",
+      "inputContract": "observations-v1",
+      "outputContract": "observations-v1",
+      "capabilities": [
+        "testing",
+        "counterexample-selection"
+      ],
+      "origin": {
+        "kind": "external",
+        "sourceRef": "kaicreator-mm/tally@44908465a8a9662380d40bfca7d03e42908d86ba:packages/tally-engineering-business/src/semantic.ts#CounterexampleElement.select"
+      },
+      "summary": "Select diverse counterexamples / 反例选择，类别首例优先并保留原始顺序",
+      "terms": [
+        "counterexamples",
+        "testing",
+        "failures",
+        "反例",
+        "反例选择",
+        "测试"
+      ],
+      "avoid": "Rule compilation, unevaluated inputs, scoring or host-specific projections",
+      "example": [
+        {
+          "row": {
+            "id": "A"
+          },
+          "expected": true,
+          "observed": false
+        },
+        {
+          "row": {
+            "id": "B"
+          },
+          "expected": true,
+          "observed": false
+        },
+        {
+          "row": {
+            "id": "C"
+          },
+          "expected": false,
+          "observed": true
+        }
+      ],
+      "expected": [
+        {
+          "row": {
+            "id": "A"
+          },
+          "expected": true,
+          "observed": false
+        },
+        {
+          "row": {
+            "id": "C"
+          },
+          "expected": false,
+          "observed": true
+        },
+        {
+          "row": {
+            "id": "B"
+          },
+          "expected": true,
+          "observed": false
+        }
+      ],
+      "package": "@kaicreator/de-engineering",
+      "version": "0.1.0-alpha.2",
+      "input": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "row": {
+              "type": "row",
+              "minKeys": 1,
+              "maxKeys": 16,
+              "values": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "integer"
+                  }
+                ]
+              }
+            },
+            "expected": {
+              "type": "boolean"
+            },
+            "observed": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "enum": [
+                    "NON_BOOLEAN"
+                  ]
+                }
+              ]
+            }
+          },
+          "required": [
+            "row",
+            "expected",
+            "observed"
+          ],
+          "additionalProperties": false
+        },
+        "maxItems": 4096
+      },
+      "output": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "row": {
+              "type": "row",
+              "minKeys": 1,
+              "maxKeys": 16,
+              "values": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "integer"
+                  }
+                ]
+              }
+            },
+            "expected": {
+              "type": "boolean"
+            },
+            "observed": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "enum": [
+                    "NON_BOOLEAN"
+                  ]
+                }
+              ]
+            }
+          },
+          "required": [
+            "row",
+            "expected",
+            "observed"
+          ],
+          "additionalProperties": false
+        },
+        "maxItems": 4096
+      },
+      "runtime": "node>=24",
+      "effects": [],
+      "maturity": "experimental",
+      "skill": "@kaicreator/de-engineering/SKILL.md"
     }
   ]
 }

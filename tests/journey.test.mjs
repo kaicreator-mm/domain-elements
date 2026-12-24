@@ -13,7 +13,7 @@ import {npmCli} from '../tools/bundle.mjs'
 const ROOT = process.cwd()
 const PACK_FLAGS = ['--offline','--ignore-scripts','--no-audit','--no-fund','--loglevel=error']
 
-const packBoth = tmp => ['data','cli'].map(name =>
+const packBoth = tmp => ['data','engineering','cli'].map(name =>
   JSON.parse(execFileSync(process.execPath,[npmCli(),'pack',resolve(ROOT,'packages',name),
     '--json','--pack-destination',tmp,...PACK_FLAGS],{encoding:'utf8'}))[0].filename)
 
@@ -55,7 +55,7 @@ test('Chinese journey: text dedup from natural need to feedback', t => {
   const run = c.de(['run','data.text.dedup'],'["b","a","b","a"]')
   assert.equal(run.status,0)
   assert.deepEqual(run.body,{ok:true,result:['b','a']})
-  assert.equal(c.de(['verify']).body.result.length,4)
+  assert.equal(c.de(['verify']).body.result.length,6)
   assert.deepEqual(c.feedback({id:'data.text.dedup',version:c.version,result:'ok',ms:9}),
     {id:'data.text.dedup',version:c.version,result:'ok',ms:9})
   assert.deepEqual(c.stats().byVersion[c.version],{ok:1,reject:0,unconfirmed:0,total:1})
@@ -94,5 +94,5 @@ test('English journey: wrong candidate rejected by avoid, pairs adopted, reinsta
     {cwd:c.cwd,encoding:'utf8'})
   const rerun = c.de(['run','data.pairs.dedup'],'[{"source":"a","target":"b"},{"source":"a","target":"b"}]')
   assert.deepEqual(rerun.body,{ok:true,result:[{source:'a',target:'b'}]})
-  assert.equal(c.de(['verify']).body.result.length,4)
+  assert.equal(c.de(['verify']).body.result.length,6)
 })

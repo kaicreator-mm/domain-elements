@@ -64,9 +64,10 @@ test('search serves pair intents and keeps text dedup out of parallel-corpus que
   assert.ok(!corpus.includes('data.text.dedup'))
 })
 
-test('verify now covers four element ids', () => {
+test('verify covers the exact four legacy and two engineering ids', () => {
   assert.deepEqual(verify(),
-    ['data.pairs.dedup','data.text.dedup','data.text.nonempty','data.text.normalize'])
+    ['data.pairs.dedup','data.text.dedup','data.text.nonempty','data.text.normalize',
+      'engineering.testing.boundaries','engineering.testing.counterexamples'])
 })
 
 test('CLI runs pairs dedup and refuses mixed pipelines with one JSON envelope', () => {
@@ -87,13 +88,13 @@ test('external offline install serves pairs dedup end to end', t => {
   t.after(() => rmSync(tmp,{recursive:true,force:true}))
   const npm = (cwd,...args) => execFileSync(process.execPath,[npmCli(),...args,
     '--offline','--ignore-scripts','--no-audit','--no-fund','--loglevel=error'],{cwd,encoding:'utf8'})
-  const files = ['data','cli'].map(name => JSON.parse(npm(tmp,'pack',resolve('packages',name),'--json'))[0].filename)
+  const files = ['data','engineering','cli'].map(name => JSON.parse(npm(tmp,'pack',resolve('packages',name),'--json'))[0].filename)
   const cwd = join(tmp,'consumer'); mkdirSync(cwd)
   writeFileSync(join(cwd,'package.json'),'{"private":true,"type":"module"}')
   npm(cwd,'install',...files.map(f => join(tmp,f)))
   const bin = 'node_modules/@kaicreator/domain-elements-cli/de.mjs'
   const node = (args,input = '') => JSON.parse(execFileSync(process.execPath,[bin,...args],{cwd,input,encoding:'utf8'}))
-  assert.equal(node(['verify']).result.length,4)
+  assert.equal(node(['verify']).result.length,6)
   assert.deepEqual(node(['run',id],'[{"source":"x","target":"y"},{"source":"x","target":"y"}]'),
     {ok:true,result:[p('x','y')]})
 })
