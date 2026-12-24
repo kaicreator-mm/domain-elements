@@ -60,7 +60,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       try { entry = JSON.parse(payload) } catch { reject('INVALID_JSON') }
       console.log(JSON.stringify({ok:true,result:record(entry,{file})}))
     } else if (cmd === 'stats') {
-      console.log(JSON.stringify({ok:true,result:stats({file})}))
+      console.log(JSON.stringify({ok:true,result:stats({file: payload ?? file})}))
     } else reject('USAGE')
   } catch (error) {
     console.log(JSON.stringify({ok:false,error:{code:error.code ?? 'INTERNAL'}}))
