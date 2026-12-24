@@ -13,13 +13,13 @@
 
 | 字段 | 约束 |
 | --- | --- |
-| `id` | 必填，必须是 catalog 中已注册元素 ID，否则 `UNKNOWN_ELEMENT` |
+| `id` | 新写入必填，必须是当前 catalog 活动 ID，否则 `UNKNOWN_ELEMENT`；历史读取只要求合法三段 ID 语法 |
 | `version` | 必填，`主.次.补[-预发布]` 格式，否则 `INVALID_VERSION` |
 | `result` | 必填，枚举 `ok` / `reject` / `unconfirmed`，否则 `INVALID_RESULT` |
 | `ms` | 必填，非负安全整数耗时，否则 `INVALID_MS` |
 | `code` | `reject` 时必填（`CODE_REQUIRED`），只能是 `[A-Z][A-Z0-9_]{0,31}` 错误码，否则 `INVALID_CODE` |
 
-任何额外字段（原文、样例、备注、消息）一律 `UNKNOWN_FIELD` 拒绝 —— 日志结构上不可能携带用户数据或私有语料。未知元素 ID 无法记录，避免为已下架组件积累经验。
+任何额外字段（原文、样例、备注、消息）一律 `UNKNOWN_FIELD` 拒绝 —— 日志结构上不可能携带用户数据或私有语料。已移除 ID 无法新记录，避免为已下架组件积累经验；但回退后读取历史日志不会因当前目录缺少该 ID 而失败，旧记录仍保留在原 ID+版本统计中。历史 ID 不会因此注册为可执行能力。
 
 ## 统计
 

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {mkdtempSync,writeFileSync,appendFileSync,readFileSync,existsSync,rmSync} from 'node:fs'
 import {join} from 'node:path'
 import {tmpdir} from 'node:os'
-import {stats} from '../packages/cli/feedback.mjs'
+import {stats,record} from '../packages/cli/feedback.mjs'
 
 const entry=(id,version,result,code)=>({id,version,result,ms:1,...(code?{code}:{})})
 const fixture=t=>{const tmp=mkdtempSync(join(tmpdir(),'de-feedback-summary-'));t.after(()=>rmSync(tmp,{recursive:true,force:true}))
@@ -52,4 +52,19 @@ test('empty and legacy logs keep old fields; malformed lines reject without writ
   appendFileSync(file,'not-json\n')
   assert.throws(()=>stats({file}),error=>error.code==='MALFORMED_RECORD')
   assert.match(readFileSync(file,'utf8'),/not-json/)
+})
+
+test('removed ids remain readable in history but cannot be newly recorded; malformed ids still fail',t=>{
+  const file=fixture(t)
+  const old=entry('data.text.trimmed','0.1.0-alpha.3','ok')
+  const current=entry('data.text.nonempty','0.1.0-alpha.2','ok')
+  writeFileSync(file,[old,current].map(row=>JSON.stringify(row)).join('\n')+'\n')
+  const before=readFileSync(file,'utf8')
+  const result=stats({file})
+  assert.equal(result.byElement['data.text.trimmed']['0.1.0-alpha.3'].ok,1)
+  assert.equal(result.byElement['data.text.nonempty']['0.1.0-alpha.2'].ok,1)
+  assert.throws(()=>record(old,{file}),error=>error.code==='UNKNOWN_ELEMENT')
+  assert.equal(readFileSync(file,'utf8'),before)
+  appendFileSync(file,JSON.stringify(entry('Not An ID','0.1.0-alpha.1','ok'))+'\n')
+  assert.throws(()=>stats({file}),error=>error.code==='UNKNOWN_ELEMENT')
 })

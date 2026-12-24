@@ -9,14 +9,16 @@ const FIELDS = new Set(['id','version','result','ms','code'])
 const RESULTS = new Set(['ok','reject','unconfirmed'])
 const KNOWN_IDS = new Set(catalog.entries.map(e => e.id))
 const VERSION = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?$/
+const ID = /^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*){2}$/
 const CODE = /^[A-Z][A-Z0-9_]{0,31}$/
 
 export function reject(code) { throw Object.assign(new Error(code),{code}) }
 
-export function normalizeEntry(entry) {
+export function normalizeEntry(entry,{requireActive = true} = {}) {
   if (!entry || typeof entry !== 'object' || Array.isArray(entry)) reject('INVALID_ENTRY')
   for (const key of Object.keys(entry)) if (!FIELDS.has(key)) reject('UNKNOWN_FIELD')
-  if (typeof entry.id !== 'string' || !KNOWN_IDS.has(entry.id)) reject('UNKNOWN_ELEMENT')
+  if (typeof entry.id !== 'string' || !ID.test(entry.id) || (requireActive && !KNOWN_IDS.has(entry.id)))
+    reject('UNKNOWN_ELEMENT')
   if (typeof entry.version !== 'string' || !VERSION.test(entry.version)) reject('INVALID_VERSION')
   if (!RESULTS.has(entry.result)) reject('INVALID_RESULT')
   if (!Number.isSafeInteger(entry.ms) || entry.ms < 0) reject('INVALID_MS')
@@ -43,7 +45,7 @@ export function stats({file = DEFAULT_FILE} = {}) {
       if (!line.trim()) continue
       let entry
       try { entry = JSON.parse(line) } catch { reject('MALFORMED_RECORD') }
-      normalizeEntry(entry)
+      normalizeEntry(entry,{requireActive:false})
       const version = byVersion[entry.version] ??= emptyCounts()
       const element = byElement[entry.id] ??= {}
       const elementVersion = element[entry.version] ??= emptyCounts()
