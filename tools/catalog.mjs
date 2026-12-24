@@ -4,12 +4,12 @@ import {bindings} from '../packages/cli/bindings.mjs'
 import pkg from '../packages/data/package.json' with {type:'json'}
 import cli from '../packages/cli/package.json' with {type:'json'}
 import elements from '../packages/data/elements.json' with {type:'json'}
-import {validateManifest} from './validate.mjs'
+import {validateManifest,CONTRACTS} from './validate.mjs'
 
 assert.equal(cli.dependencies[pkg.name], pkg.version)
-const text = {type:'array',items:{type:'string'},maxItems:50000}
 const entries = validateManifest(elements, bindings).map(item => ({...item,
-  package:pkg.name, version:pkg.version, input:text, output:text,
+  package:pkg.name, version:pkg.version,
+  input:CONTRACTS[item.contract].input, output:CONTRACTS[item.contract].output,
   runtime:'node>=24', effects:[], maturity:'experimental', skill:pkg.name+'/SKILL.md'
 })).sort((a,b)=>a.id<b.id?-1:1)
 const path = new URL('../packages/cli/catalog.json',import.meta.url)

@@ -54,11 +54,34 @@ export function plan(ids) {
   if(!Array.isArray(ids)||!ids.length||ids.length>12) reject('INVALID_PIPELINE')
   const steps=ids.map(describe)
   for(let i=1;i<steps.length;i++)
-    if(!isDeepStrictEqual(steps[i-1].output,steps[i].input)) reject('INCOMPATIBLE_CONTRACT')
-  return steps.map(({id,package:pkg,version,symbol})=>({id,package:pkg,version,symbol}))
+    if(steps[i-1].contract!==steps[i].contract) reject('INCOMPATIBLE_CONTRACT')
+  return steps.map(({id,package:pkg,version,symbol,contract})=>({id,package:pkg,version,symbol,contract}))
+}
+// Runtime contract predicates keyed by contract name. Keep in sync with
+// tools/validate.mjs CONTRACTS: the published CLI cannot import repo tools.
+const CONTRACT_CHECKS = {
+  'text-lines-v1': {
+    ok: v => Array.isArray(v) && v.length <= 50000 && Array.from(v).every(x => typeof x === 'string'),
+    input: 'EXPECTED_TEXT_ARRAY'
+  },
+  'parallel-pairs-v1': {
+    ok: v => Array.isArray(v) && v.length <= 50000 && Array.from(v).every(p => p &&
+      typeof p === 'object' && !Array.isArray(p) && Object.keys(p).length === 2 &&
+      typeof p.source === 'string' && typeof p.target === 'string'),
+    input: 'EXPECTED_PAIRS_ARRAY'
+  }
+}
+function checkContract(contract,value,output) {
+  const spec = CONTRACT_CHECKS[contract]
+  if (!spec) reject('UNKNOWN_CONTRACT')
+  if (!spec.ok(value)) reject(output ? 'OUTPUT_CONTRACT' : spec.input)
 }
 export function run(ids,input) {
-  return plan(ids).reduce((value,{id})=>bindings.get(id)(value),input)
+  const steps=plan(ids)
+  checkContract(steps[0].contract,input,false)
+  const result=steps.reduce((value,{id})=>bindings.get(id)(value),input)
+  checkContract(steps[steps.length-1].contract,result,true)
+  return result
 }
 export function verify() {
   return catalog.entries.map(({id,example,expected})=>{

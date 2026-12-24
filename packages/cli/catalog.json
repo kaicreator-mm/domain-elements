@@ -4,6 +4,7 @@
     {
       "id": "data.text.dedup",
       "symbol": "deduplicate",
+      "contract": "text-lines-v1",
       "summary": "Stable exact text deduplication / 文本精确去重，保留首次出现顺序",
       "terms": [
         "deduplication",
@@ -49,6 +50,7 @@
     {
       "id": "data.text.nonempty",
       "symbol": "nonempty",
+      "contract": "text-lines-v1",
       "summary": "Remove blank lines / 移除空行，保留非空行原文",
       "terms": [
         "empty",
@@ -91,6 +93,7 @@
     {
       "id": "data.text.normalize",
       "symbol": "normalize",
+      "contract": "text-lines-v1",
       "summary": "Unicode NFC and edge trim / 文本规范化，去除首尾空白",
       "terms": [
         "normalization",
