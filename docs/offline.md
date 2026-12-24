@@ -17,7 +17,7 @@
 
     node tools/bundle.mjs verify <目录>
 
-有 `packages.json` 时按 v2 校验，否则按旧两包 v1 校验。v2 还读取每个 tgz 内真实 package.json，核对名称、版本与依赖闭集；精确三包不可降级成缺工程包的 v1。拒绝码包括：
+有 `packages.json` 时按 v2 校验，否则按旧两包 v1 校验。v2 读取每个 tgz 内真实 package.json，核对名称、版本与依赖闭集；精确三包不可降级成缺工程包的 v1。v1 同样核对包内真实名称、版本、精确两包文件集合和依赖闭合：CLI 若声明未随附的工程包，按 `DEPENDENCY_NOT_CLOSED` 在安装前拒绝，不再仅凭文件名或数量接受残缺新版。拒绝码包括：
 
 | 拒绝码 | 含义 |
 | --- | --- |

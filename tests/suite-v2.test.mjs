@@ -33,7 +33,7 @@ test('single-package consumers and three-package CLI install with an empty cache
   assert.equal(verify.length,6)
 })
 
-test('v2 rejects missing engineering, extras, duplicates, metadata drift and open dependencies; v1 stays readable',t=>{
+test('v2 rejects missing engineering, extras, duplicates, metadata drift and open dependencies; incomplete v2 cannot masquerade as v1',t=>{
   const {tmp,out,bundle}=fixture(t)
   const manifestPath=join(out,'packages.json'),original=readFileSync(manifestPath,'utf8')
   const manifest=JSON.parse(original)
@@ -64,5 +64,31 @@ test('v2 rejects missing engineering, extras, duplicates, metadata drift and ope
   for(const file of files)copyFileSync(join(out,file),join(legacy,file))
   writeFileSync(join(legacy,'VERSION'),bundle.version+'\n')
   writeFileSync(join(legacy,'SHA256SUMS'),files.map(file=>`${createHash('sha256').update(readFileSync(join(legacy,file))).digest('hex')}  ${file}\n`).join(''))
+  assert.throws(()=>verifyBundle(legacy),error=>error.code==='DEPENDENCY_NOT_CLOSED')
+})
+
+test('a real closed two-package v1 fixture verifies and installs with an empty cache',t=>{
+  const tmp=mkdtempSync(join(tmpdir(),'de-legacy-v1-'));t.after(()=>rmSync(tmp,{recursive:true,force:true}))
+  const legacy=join(tmp,'suite');mkdirSync(legacy)
+  const sources=[
+    ['data','@kaicreator/de-data',{},
+      "export const ids=['data.text.dedup','data.text.nonempty','data.text.normalize','data.pairs.dedup']"],
+    ['cli','@kaicreator/domain-elements-cli',{'@kaicreator/de-data':'0.1.0-alpha.1'},
+      "import {ids} from '@kaicreator/de-data';export const verify=()=>ids"]
+  ]
+  for(const [dir,name,dependencies,code] of sources){
+    const source=join(tmp,dir);mkdirSync(source)
+    writeFileSync(join(source,'package.json'),JSON.stringify({name,version:'0.1.0-alpha.1',type:'module',exports:'./index.mjs',dependencies}))
+    writeFileSync(join(source,'index.mjs'),code)
+    execFileSync(process.execPath,[npmCli(),'pack',source,'--json','--pack-destination',legacy,...FLAGS],{encoding:'utf8'})
+  }
+  const version='0.1.0-alpha.1',files=['kaicreator-de-data-0.1.0-alpha.1.tgz','kaicreator-domain-elements-cli-0.1.0-alpha.1.tgz']
+  writeFileSync(join(legacy,'VERSION'),version+'\n')
+  writeFileSync(join(legacy,'SHA256SUMS'),files.map(file=>`${createHash('sha256').update(readFileSync(join(legacy,file))).digest('hex')}  ${file}\n`).join(''))
   assert.equal(verifyBundle(legacy).format,1)
+  const cwd=join(tmp,'consumer');mkdirSync(cwd);writeFileSync(join(cwd,'package.json'),'{"private":true,"type":"module"}')
+  execFileSync(process.execPath,[npmCli(),'install',...files.map(file=>join(legacy,file)),...FLAGS,'--cache',join(tmp,'empty-cache')],{cwd,encoding:'utf8'})
+  const result=execFileSync(process.execPath,['--input-type=module','-e',
+    "import {verify} from '@kaicreator/domain-elements-cli';console.log(JSON.stringify(verify()))"],{cwd,encoding:'utf8'})
+  assert.equal(JSON.parse(result).length,4)
 })

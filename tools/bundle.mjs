@@ -23,7 +23,8 @@ const pkgUrl = (directory,file) => new URL(`../packages/${directory}/${file}`,im
 const hash = path => createHash('sha256').update(readFileSync(path)).digest('hex')
 
 function tarManifest(path) {
-  const tar = gunzipSync(readFileSync(path))
+  let tar
+  try { tar=gunzipSync(readFileSync(path)) } catch { reject('PACKAGE_METADATA') }
   for (let off=0;off+512<=tar.length;) {
     const block=tar.subarray(off,off+512)
     if (block.every(byte=>byte===0)) break
@@ -77,17 +78,32 @@ function verifyV1(dir) {
   const sums=readSums(dir)
   if (!existsSync(join(dir,'VERSION'))) reject('MISSING_VERSION')
   const version=readFileSync(join(dir,'VERSION'),'utf8').trim()
-  const seen=new Set()
+  if (sums.size!==2) reject('MISSING_PACKAGE')
+  const expectedNames=new Set(['@kaicreator/de-data','@kaicreator/domain-elements-cli'])
+  const packages=new Map()
   for (const [file,digest] of sums) {
     if (!LEGACY_PREFIXES.some(prefix=>file.startsWith(prefix)&&file.endsWith('.tgz'))) reject('MISSING_PACKAGE')
     const path=join(dir,file)
     if (!existsSync(path)) reject('MISSING_PACKAGE')
     if (hash(path)!==digest) reject('CHECKSUM_MISMATCH')
-    if (!file.endsWith(`-${version}.tgz`)) reject('VERSION_MISMATCH')
-    seen.add(file)
+    const actual=tarManifest(path)
+    if (!expectedNames.has(actual.name)) reject('INVALID_LEGACY')
+    if (packages.has(actual.name)) reject('DUPLICATE_PACKAGE')
+    if (actual.version!==version) reject('VERSION_MISMATCH')
+    const expectedFile=actual.name==='@kaicreator/de-data'
+      ? `kaicreator-de-data-${version}.tgz` : `kaicreator-domain-elements-cli-${version}.tgz`
+    if (file!==expectedFile) reject('PACKAGE_METADATA')
+    packages.set(actual.name,{...actual,file})
   }
-  if (seen.size!==2||!LEGACY_PREFIXES.every(prefix=>[...seen].some(file=>file.startsWith(prefix)))) reject('MISSING_PACKAGE')
-  return {dir:resolve(dir),version,format:1,files:[...seen].sort()}
+  for (const name of expectedNames) if (!packages.has(name)) reject('MISSING_PACKAGE')
+  for (const file of readdirSync(dir).filter(file=>file.endsWith('.tgz')))
+    if (!sums.has(file)) reject('EXTRA_PACKAGE')
+  for (const pkg of packages.values())
+    for (const [dep,expectedVersion] of Object.entries(pkg.dependencies??{})) {
+      const target=packages.get(dep)
+      if (!target||target.version!==expectedVersion) reject('DEPENDENCY_NOT_CLOSED')
+    }
+  return {dir:resolve(dir),version,format:1,files:[...packages.values()].map(pkg=>pkg.file).sort()}
 }
 
 function verifyV2(dir) {
