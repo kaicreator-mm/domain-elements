@@ -3,7 +3,7 @@
 // rule strings, projections and host behavior are intentionally out of scope.
 import {canonicalRow,validateRow} from './counterexamples.mjs'
 
-const fail = code => { throw new TypeError(code) }
+const fail = (code,message = code) => { throw Object.assign(new TypeError(message),{code}) }
 const sameKeys = (a,b) => JSON.stringify(a)===JSON.stringify(b)
 
 function validateDecisions(decisions) {
@@ -14,7 +14,7 @@ function validateDecisions(decisions) {
         typeof item.accept!=='boolean') fail('EXPECTED_DECISIONS_ARRAY')
     try { validateRow(item.row) } catch { fail('EXPECTED_DECISIONS_ARRAY') }
     const keys = Object.keys(item.row).sort()
-    if (columns && !sameKeys(columns,keys)) fail('EXPECTED_DECISIONS_ARRAY')
+    if (columns && !sameKeys(columns,keys)) fail('INCONSISTENT_DECISION_COLUMNS','EXPECTED_DECISIONS_ARRAY')
     columns ??= keys
   }
   return decisions
