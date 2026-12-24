@@ -26,13 +26,15 @@ test('scaffold fills an empty dir with core, manifest, skill, tests and checklis
   const manifest = JSON.parse(readFileSync(join(out,'elements.draft.json'),'utf8'))
   assert.equal(manifest[0].id,'data.text.shout')
   assert.equal(manifest[0].symbol,'shout')
+  assert.equal(manifest[0].contract,'text-lines-v1')
   const generated = spawnSync(process.execPath,['--test',join(out,'element.test.mjs')],{encoding:'utf8'})
   assert.equal(generated.status,0,generated.stderr)
 })
 
 test('refuses malformed, reserved or already registered ids', t => {
   const {out} = work(t)
-  for (const bad of ['nodots','data.text.','data.text.a.b','data.text.UPPER','data.text.new','data.text.null'])
+  for (const bad of ['nodots','data.text.','data.text.a.b','data.text.UPPER','data.text.new','data.text.null',
+    'data.text.validate','data.text.eval','data.text.arguments'])
     assert.throws(() => scaffold(bad,out),e => e.code === 'INVALID_ID',bad)
   assert.throws(() => scaffold('data.text.dedup',out),e => e.code === 'ID_EXISTS')
 })

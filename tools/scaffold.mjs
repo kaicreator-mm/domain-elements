@@ -11,7 +11,8 @@ export function reject(code) { throw Object.assign(new Error(code),{code}) }
 const RESERVED = new Set(['break','case','catch','class','const','continue','debugger','default','delete',
   'do','else','enum','export','extends','false','finally','for','function','if','implements','import','in',
   'instanceof','interface','let','new','null','of','package','private','protected','public','return','static',
-  'super','switch','this','throw','true','try','typeof','var','void','while','with','yield','await'])
+  'super','switch','this','throw','true','try','typeof','var','void','while','with','yield','await',
+  'validate','eval','arguments'])
 
 const FILES = id => {
   const symbol = id.split('.')[2]
@@ -31,7 +32,7 @@ export function ${symbol}(lines) {
   return validate(lines)
 }
 `,
-    'elements.draft.json': JSON.stringify([{id,symbol,
+    'elements.draft.json': JSON.stringify([{id,symbol,contract:'text-lines-v1',
       summary:'TODO one-line bilingual summary / TODO 一句话中英摘要',
       terms:['TODO','关键词','keyword'],
       avoid:'TODO when this element must not be selected / TODO 不应选用的场景',
@@ -56,7 +57,7 @@ test('${id} rejects non text arrays', () => {
     'CHECKLIST.md': `# 接入清单 · ${id}
 
 1. 实现 \`element.mjs\` 中的真实逻辑，保持 validate-first 与 \`EXPECTED_TEXT_ARRAY\` 拒绝契约。
-2. 补全 \`elements.draft.json\` 的 summary/terms/avoid 与 example/expected，字段白名单见 \`tools/validate.mjs\`。
+2. 补全 \`elements.draft.json\` 的 summary/terms/avoid 与 example/expected，字段白名单见 \`tools/validate.mjs\`；草稿已显式声明 \`contract: text-lines-v1\`，不要省略或混写其它合同。
 3. 手动把条目加入 \`packages/data/elements.json\`。
 4. 手动在 \`packages/cli/bindings.mjs\` 显式登记 \`${id}\` → 导入的函数（白名单，无自动注册）。
 5. 执行 \`npm run catalog\` 重新生成 \`packages/cli/catalog.json\`。
