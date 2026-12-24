@@ -1,10 +1,18 @@
 {
-  "schema": 1,
+  "schema": 2,
   "entries": [
     {
       "id": "data.pairs.dedup",
       "symbol": "deduplicatePairs",
       "contract": "parallel-pairs-v1",
+      "capabilities": [
+        "parallel-pairs",
+        "exact-deduplication"
+      ],
+      "origin": {
+        "kind": "local",
+        "sourceRef": "kaicreator-mm/domain-elements@a16ef5275b79e97e444571b6ceb7f284af63f674:packages/data/elements.json#data.pairs.dedup"
+      },
       "summary": "Exact sentence-pair deduplication / 双语句对精确去重，保留一对多、多对一与首次出现顺序",
       "terms": [
         "pairs",
@@ -94,6 +102,14 @@
       "id": "data.text.dedup",
       "symbol": "deduplicate",
       "contract": "text-lines-v1",
+      "capabilities": [
+        "text-lines",
+        "exact-deduplication"
+      ],
+      "origin": {
+        "kind": "local",
+        "sourceRef": "kaicreator-mm/domain-elements@a16ef5275b79e97e444571b6ceb7f284af63f674:packages/data/elements.json#data.text.dedup"
+      },
       "summary": "Stable exact text deduplication / 文本精确去重，保留首次出现顺序",
       "terms": [
         "deduplication",
@@ -142,6 +158,14 @@
       "id": "data.text.nonempty",
       "symbol": "nonempty",
       "contract": "text-lines-v1",
+      "capabilities": [
+        "text-lines",
+        "blank-filtering"
+      ],
+      "origin": {
+        "kind": "local",
+        "sourceRef": "kaicreator-mm/domain-elements@a16ef5275b79e97e444571b6ceb7f284af63f674:packages/data/elements.json#data.text.nonempty"
+      },
       "summary": "Remove blank lines / 移除空行，保留非空行原文",
       "terms": [
         "empty",
@@ -187,6 +211,14 @@
       "id": "data.text.normalize",
       "symbol": "normalize",
       "contract": "text-lines-v1",
+      "capabilities": [
+        "text-lines",
+        "unicode-normalization"
+      ],
+      "origin": {
+        "kind": "local",
+        "sourceRef": "kaicreator-mm/domain-elements@a16ef5275b79e97e444571b6ceb7f284af63f674:packages/data/elements.json#data.text.normalize"
+      },
       "summary": "Unicode NFC and edge trim / 文本规范化，去除首尾空白",
       "terms": [
         "normalization",

@@ -4,7 +4,8 @@ import {isDeepStrictEqual} from 'node:util'
 import {CONTRACTS,matchesSchema} from '../packages/cli/contracts.mjs'
 export {CONTRACTS}
 
-const FIELDS = new Set(['id','symbol','contract','inputContract','outputContract','summary','terms','avoid','example','expected'])
+const FIELDS = new Set(['id','symbol','contract','inputContract','outputContract','capabilities','origin',
+  'summary','terms','avoid','example','expected'])
 const ID_PATTERN = /^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*){2}$/
 
 function fail(code, detail) {
@@ -24,7 +25,7 @@ export function manifestContracts(item) {
   return {inputContract,outputContract}
 }
 
-export function validateManifest(items, bindings) {
+export function validateManifest(items, bindings,{requireMetadata = false} = {}) {
   if (!Array.isArray(items)) fail('INVALID_MANIFEST', 'expected an array of entries')
   if (!(bindings instanceof Map)) fail('INVALID_MANIFEST', 'expected a bindings map')
   const ids = new Set()
@@ -40,6 +41,16 @@ export function validateManifest(items, bindings) {
     for (const label of labels)
       if (typeof label !== 'string' || !label.trim()) fail('EMPTY_LABEL', `${item.id}:${label === undefined ? 'missing' : JSON.stringify(label).slice(0, 20)}`)
     if (!Array.isArray(item.terms) || !item.terms.length) fail('EMPTY_LABEL', `${item.id}:terms`)
+    if (requireMetadata) {
+      if (!Array.isArray(item.capabilities) || !item.capabilities.length ||
+          item.capabilities.some(value=>typeof value!=='string'||!value.trim())) fail('INVALID_CAPABILITIES',item.id)
+      const origin = item.origin
+      if (!origin || typeof origin!=='object' || Array.isArray(origin) ||
+          typeof origin.kind!=='string' || !origin.kind.trim() ||
+          typeof origin.sourceRef!=='string' || !origin.sourceRef.trim()) fail('INVALID_ORIGIN',item.id)
+      if (origin.kind==='derived' && ['parentId','parentVersion','change','evidenceRef']
+          .some(key=>typeof origin[key]!=='string'||!origin[key].trim())) fail('INVALID_ORIGIN',item.id)
+    }
     const fn = bindings.get(item.id)
     if (typeof fn !== 'function' || fn.name !== item.symbol) fail('WRONG_EXPORT', item.id)
     if (!matchesSchema(CONTRACTS[inputContract].input, item.example)) fail('SAMPLE_MISMATCH', `${item.id}:example`)

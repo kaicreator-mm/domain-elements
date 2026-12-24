@@ -1,19 +1,56 @@
 import assert from 'node:assert/strict'
-import {readFileSync, writeFileSync} from 'node:fs'
+import {readFileSync,writeFileSync} from 'node:fs'
 import {bindings} from '../packages/cli/bindings.mjs'
-import pkg from '../packages/data/package.json' with {type:'json'}
 import cli from '../packages/cli/package.json' with {type:'json'}
-import elements from '../packages/data/elements.json' with {type:'json'}
 import {validateManifest,CONTRACTS,manifestContracts} from './validate.mjs'
+import {PACKAGE_SOURCES} from './packages.mjs'
+import {pathToFileURL} from 'node:url'
 
-assert.equal(cli.dependencies[pkg.name], pkg.version)
-const entries = validateManifest(elements, bindings).map(item => {
-  const {inputContract,outputContract} = manifestContracts(item)
-  return {...item, package:pkg.name, version:pkg.version, inputContract, outputContract,
-    input:CONTRACTS[inputContract].input, output:CONTRACTS[outputContract].output,
-    runtime:'node>=24', effects:[], maturity:'experimental', skill:pkg.name+'/SKILL.md'}
-}).sort((a,b)=>a.id<b.id?-1:1)
-const path = new URL('../packages/cli/catalog.json',import.meta.url)
-const bytes = JSON.stringify({schema:1,entries},null,2)+'\n'
-if (process.argv.includes('--check')) assert.equal(readFileSync(path,'utf8'),bytes,'stale catalog: npm run catalog')
-else writeFileSync(path,bytes)
+export function buildCatalog(sources,allBindings) {
+  const ids = new Set()
+  const entries = []
+  for (const {source,pkg,elements} of [...sources].sort((a,b)=>a.source.package.localeCompare(b.source.package))) {
+    if (pkg.name !== source.package) throw Object.assign(new Error('PACKAGE_NAME'),{code:'PACKAGE_NAME'})
+    if (elements.some(item=>item.id.split('.')[0]!==source.domain))
+      throw Object.assign(new Error('PACKAGE_DOMAIN'),{code:'PACKAGE_DOMAIN'})
+    const packageBindings = new Map([...allBindings].filter(([id])=>id.split('.')[0]===source.domain))
+    validateManifest(elements,packageBindings,{requireMetadata:true})
+    const symbols = elements.map(item=>item.symbol).sort()
+    if (JSON.stringify(symbols)!==JSON.stringify([...source.exports].sort()))
+      throw Object.assign(new Error('WRONG_EXPORT'),{code:'WRONG_EXPORT'})
+    for (const item of elements) {
+      if (ids.has(item.id)) throw Object.assign(new Error('DUPLICATE_ID'),{code:'DUPLICATE_ID'})
+      ids.add(item.id)
+      if (item.id.split('.')[0]!==source.domain)
+        throw Object.assign(new Error('PACKAGE_DOMAIN'),{code:'PACKAGE_DOMAIN'})
+      const {inputContract,outputContract} = manifestContracts(item)
+      entries.push({...item,package:pkg.name,version:pkg.version,inputContract,outputContract,
+        input:CONTRACTS[inputContract].input,output:CONTRACTS[outputContract].output,
+        runtime:'node>=24',effects:[],maturity:'experimental',skill:pkg.name+'/SKILL.md'})
+    }
+  }
+  if (ids.size!==allBindings.size || [...allBindings.keys()].some(id=>!ids.has(id)))
+    throw Object.assign(new Error('WRONG_EXPORT'),{code:'WRONG_EXPORT'})
+  entries.sort((a,b)=>a.id.localeCompare(b.id))
+  return {schema:2,entries}
+}
+
+const loadSources = sources => sources.map(source => {
+  const base = new URL(`../packages/${source.directory}/`,import.meta.url)
+  return {source,
+    pkg:JSON.parse(readFileSync(new URL('package.json',base),'utf8')),
+    elements:JSON.parse(readFileSync(new URL(source.manifest,base),'utf8'))}
+})
+
+export function renderCatalog(sources = loadSources(PACKAGE_SOURCES),allBindings = bindings) {
+  return JSON.stringify(buildCatalog(sources,allBindings),null,2)+'\n'
+}
+
+if (process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href) {
+  for (const source of PACKAGE_SOURCES)
+    assert.equal(cli.dependencies[source.package],loadSources([source])[0].pkg.version)
+  const bytes = renderCatalog()
+  const path = new URL('../packages/cli/catalog.json',import.meta.url)
+  if (process.argv.includes('--check')) assert.equal(readFileSync(path,'utf8'),bytes,'stale catalog: npm run catalog')
+  else writeFileSync(path,bytes)
+}
