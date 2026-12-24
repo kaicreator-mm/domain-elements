@@ -43,6 +43,8 @@
       ],
       "package": "@kaicreator/de-data",
       "version": "0.1.0-alpha.1",
+      "inputContract": "parallel-pairs-v1",
+      "outputContract": "parallel-pairs-v1",
       "input": {
         "type": "array",
         "items": {
@@ -115,6 +117,8 @@
       ],
       "package": "@kaicreator/de-data",
       "version": "0.1.0-alpha.1",
+      "inputContract": "text-lines-v1",
+      "outputContract": "text-lines-v1",
       "input": {
         "type": "array",
         "items": {
@@ -158,6 +162,8 @@
       ],
       "package": "@kaicreator/de-data",
       "version": "0.1.0-alpha.1",
+      "inputContract": "text-lines-v1",
+      "outputContract": "text-lines-v1",
       "input": {
         "type": "array",
         "items": {
@@ -202,6 +208,8 @@
       ],
       "package": "@kaicreator/de-data",
       "version": "0.1.0-alpha.1",
+      "inputContract": "text-lines-v1",
+      "outputContract": "text-lines-v1",
       "input": {
         "type": "array",
         "items": {

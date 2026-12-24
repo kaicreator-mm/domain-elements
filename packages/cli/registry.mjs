@@ -1,6 +1,7 @@
 import {isDeepStrictEqual} from 'node:util'
 import catalog from './catalog.json' with {type:'json'}
 import {bindings} from './bindings.mjs'
+import {assertContract} from './contracts.mjs'
 const records = new Map(catalog.entries.map(e=>[e.id,e]))
 export function reject(code) { throw Object.assign(new Error(code),{code}) }
 export function describe(id) {
@@ -65,34 +66,19 @@ export function plan(ids) {
   if(!Array.isArray(ids)||!ids.length||ids.length>12) reject('INVALID_PIPELINE')
   const steps=ids.map(describe)
   for(let i=1;i<steps.length;i++)
-    if(steps[i-1].contract!==steps[i].contract) reject('INCOMPATIBLE_CONTRACT')
-  return steps.map(({id,package:pkg,version,symbol,contract})=>({id,package:pkg,version,symbol,contract}))
-}
-// Runtime contract predicates keyed by contract name. Keep in sync with
-// tools/validate.mjs CONTRACTS: the published CLI cannot import repo tools.
-const CONTRACT_CHECKS = {
-  'text-lines-v1': {
-    ok: v => Array.isArray(v) && v.length <= 50000 && Array.from(v).every(x => typeof x === 'string'),
-    input: 'EXPECTED_TEXT_ARRAY'
-  },
-  'parallel-pairs-v1': {
-    ok: v => Array.isArray(v) && v.length <= 50000 && Array.from(v).every(p => p &&
-      typeof p === 'object' && !Array.isArray(p) && Object.keys(p).length === 2 &&
-      typeof p.source === 'string' && typeof p.target === 'string'),
-    input: 'EXPECTED_PAIRS_ARRAY'
-  }
-}
-function checkContract(contract,value,output) {
-  const spec = CONTRACT_CHECKS[contract]
-  if (!spec) reject('UNKNOWN_CONTRACT')
-  if (!spec.ok(value)) reject(output ? 'OUTPUT_CONTRACT' : spec.input)
+    if(steps[i-1].outputContract!==steps[i].inputContract) reject('INCOMPATIBLE_CONTRACT')
+  return steps.map(({id,package:pkg,version,symbol,contract,inputContract,outputContract})=>
+    ({id,package:pkg,version,symbol,contract,inputContract,outputContract}))
 }
 export function run(ids,input) {
   const steps=plan(ids)
-  checkContract(steps[0].contract,input,false)
-  const result=steps.reduce((value,{id})=>bindings.get(id)(value),input)
-  checkContract(steps[steps.length-1].contract,result,true)
-  return result
+  let value=input
+  for(const {id,inputContract,outputContract} of steps) {
+    assertContract(inputContract,value,'input')
+    value=bindings.get(id)(value)
+    assertContract(outputContract,value,'output')
+  }
+  return value
 }
 export function verify() {
   return catalog.entries.map(({id,example,expected})=>{
