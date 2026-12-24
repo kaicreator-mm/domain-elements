@@ -1,0 +1,8 @@
+{
+  "name":"@kaicreator/de-engineering",
+  "version":"0.1.0-alpha.2",
+  "type":"module",
+  "engines":{"node":">=24"},
+  "exports":{".":"./index.mjs"},
+  "files":["*.mjs","elements.json","SKILL.md"]
+}

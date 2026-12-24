@@ -1,0 +1,21 @@
+[
+  {
+    "id":"engineering.testing.counterexamples","symbol":"selectCounterexamples",
+    "inputContract":"observations-v1","outputContract":"observations-v1",
+    "capabilities":["testing","counterexample-selection"],
+    "origin":{"kind":"external","sourceRef":"kaicreator-mm/tally@44908465a8a9662380d40bfca7d03e42908d86ba:packages/tally-engineering-business/src/semantic.ts#CounterexampleElement.select"},
+    "summary":"Select diverse counterexamples / 反例选择，类别首例优先并保留原始顺序",
+    "terms":["counterexamples","testing","failures","反例","反例选择","测试"],
+    "avoid":"Rule compilation, unevaluated inputs, scoring or host-specific projections",
+    "example":[
+      {"row":{"id":"A"},"expected":true,"observed":false},
+      {"row":{"id":"B"},"expected":true,"observed":false},
+      {"row":{"id":"C"},"expected":false,"observed":true}
+    ],
+    "expected":[
+      {"row":{"id":"A"},"expected":true,"observed":false},
+      {"row":{"id":"C"},"expected":false,"observed":true},
+      {"row":{"id":"B"},"expected":true,"observed":false}
+    ]
+  }
+]
