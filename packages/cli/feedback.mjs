@@ -37,7 +37,7 @@ const emptyCounts = () => ({ok:0,reject:0,unconfirmed:0,total:0})
 const sorted = object => Object.fromEntries(Object.keys(object).sort().map(key => [key,object[key]]))
 
 export function stats({file = DEFAULT_FILE} = {}) {
-  const byVersion = {}, byElement = {}
+  const byVersion = {}, byElement = {}, rejectCodes = {}
   if (existsSync(file)) {
     for (const line of readFileSync(file,'utf8').split('\n')) {
       if (!line.trim()) continue
@@ -48,8 +48,23 @@ export function stats({file = DEFAULT_FILE} = {}) {
       const element = byElement[entry.id] ??= {}
       const elementVersion = element[entry.version] ??= emptyCounts()
       for (const bucket of [version,elementVersion]) { bucket[entry.result]++; bucket.total++ }
+      if (entry.result==='reject') {
+        const codes = rejectCodes[entry.id] ??= {}
+        const versionCodes = codes[entry.version] ??= {}
+        versionCodes[entry.code]=(versionCodes[entry.code]??0)+1
+      }
+    }
+  }
+  const suggestions=[]
+  for (const id of Object.keys(byElement).sort()) {
+    for (const version of Object.keys(byElement[id]).sort()) {
+      const counts=byElement[id][version]
+      const confirmed=counts.ok+counts.reject
+      const codes=Object.fromEntries(Object.entries(rejectCodes[id]?.[version]??{}).sort(([a],[b])=>a.localeCompare(b)))
+      const action=confirmed<3 ? 'insufficient' : Object.values(codes).some(count=>count>=2) ? 'review' : 'observe'
+      suggestions.push({id,version,action,confirmed,unconfirmed:counts.unconfirmed,rejectCodes:codes})
     }
   }
   return {byVersion:sorted(byVersion),byElement:Object.fromEntries(Object.keys(byElement).sort()
-    .map(id => [id,sorted(byElement[id])]))}
+    .map(id => [id,sorted(byElement[id])])),suggestions}
 }

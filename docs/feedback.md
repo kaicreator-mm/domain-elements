@@ -25,7 +25,9 @@
 
     de feedback stats
 
-输出 `{byVersion:{"<版本>":{ok,reject,unconfirmed,total}},byElement:{"<ID>":{"<版本>":{...}}}}`，ID 与版本均按升序。缺文件返回两个空统计对象且不创建文件；某行损坏报 `MALFORMED_RECORD` 而不是静默丢弃。
+输出 `{byVersion:{"<版本>":{ok,reject,unconfirmed,total}},byElement:{"<ID>":{"<版本>":{...}}},suggestions:[...]}`，ID 与版本均按升序。缺文件返回空统计与空建议且不创建文件；某行损坏报 `MALFORMED_RECORD` 而不是静默丢弃。
+
+每条建议包含 `id/version/action/confirmed/unconfirmed/rejectCodes`。`confirmed=ok+reject`，unconfirmed 不进入分母；确认样本少于 3 为 `insufficient`，同码拒绝至少 2 次且确认至少 3 次为 `review`，其余为 `observe`。错误码仅计数，不保存自由文本。阈值只做人工分流，不改变检索排序、不自动升级成熟度、不发布组件。
 
 ## 边界
 

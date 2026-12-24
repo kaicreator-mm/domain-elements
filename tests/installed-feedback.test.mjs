@@ -29,7 +29,7 @@ test('installed de records bounded feedback independently in two clean consumers
   assert.deepEqual(stats.byVersion[version],{ok:1,reject:1,unconfirmed:1,total:3})
   assert.deepEqual(stats.byElement['data.text.dedup'][version],{ok:1,reject:1,unconfirmed:0,total:2})
   assert.deepEqual(stats.byElement['data.pairs.dedup'][version],{ok:0,reject:0,unconfirmed:1,total:1})
-  assert.deepEqual(JSON.parse(b.de(['feedback','stats']).stdout).result,{byVersion:{},byElement:{}})
+  assert.deepEqual(JSON.parse(b.de(['feedback','stats']).stdout).result,{byVersion:{},byElement:{},suggestions:[]})
   assert.equal(existsSync(join(b.cwd,'.local','feedback.jsonl')),false)
   assert.equal(record(b,'data.pairs.dedup','ok').status,0)
   assert.equal(JSON.parse(b.de(['feedback','stats']).stdout).result.byVersion[version].total,1)
