@@ -6,18 +6,13 @@ import {execFileSync} from 'node:child_process'
 import {createHash} from 'node:crypto'
 import {gunzipSync} from 'node:zlib'
 import {existsSync,mkdtempSync,readFileSync,rmSync,statSync,writeFileSync} from 'node:fs'
-import {dirname,join,resolve} from 'node:path'
+import {join,resolve} from 'node:path'
 import {tmpdir} from 'node:os'
 import {fileURLToPath,pathToFileURL} from 'node:url'
 import dataPkg from '../packages/data/package.json' with {type:'json'}
+import {npmCli} from './npm-cli.mjs'
 
 export function reject(code) { throw Object.assign(new Error(code),{code}) }
-const npmCli = () => {
-  if (process.env.npm_execpath) return process.env.npm_execpath
-  const fallback = join(dirname(process.execPath),'node_modules','npm','bin','npm-cli.js')
-  if (existsSync(fallback)) return fallback
-  reject('NPM_MISSING')
-}
 const NPM_FLAGS = ['--offline','--ignore-scripts','--no-audit','--no-fund','--loglevel=error']
 
 // Minimal ustar reader: locate one entry by exact path in the gunzipped tarball.
