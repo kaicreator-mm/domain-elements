@@ -12,10 +12,12 @@ const tokens = s => s.toLowerCase().match(/[a-z0-9]+|[\p{Script=Han}]+/gu) ?? []
 const STOP = new Set(['data','text'])
 // Bilingual lexical intent guards. Manifest avoid text is English-only, so ranking
 // cannot see bilingual intent mismatch; these exact-match cues keep documented
-// unsupported intents (semantic dedup, parallel-corpus column dedup) from
-// recommending exact row dedup. Pure string matching, no model.
+// unsupported intents from wrong recommendations. Semantic intents match no
+// element at all (whole dedup family suppressed); corpus intents suppress only
+// the text row dedup, because data.pairs.dedup is the right answer there.
+// Pure string matching, no model.
 const MISSELECT_CUES = [
-  [/semantic|fuzzy|similarity|相似|语义|模糊|近似/u, ['data.text.dedup']],
+  [/semantic|fuzzy|similarity|相似|语义|模糊|近似/u, ['data.text.dedup','data.pairs.dedup']],
   [/parallel|paired|corpus|平行|语料|配对/u, ['data.text.dedup']]
 ]
 export function search(query) {

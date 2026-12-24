@@ -16,7 +16,7 @@ test('contracts and selection are isolated',()=>{
   const a=describe(ids[0])
   a.input.items.type='number'
   assert.equal(describe(ids[0]).input.items.type,'string')
-  assert.equal(verify().length,3)
+  assert.deepEqual(verify(),['data.pairs.dedup','data.text.dedup','data.text.nonempty','data.text.normalize'])
   assert.equal(plan(ids)[0].package,'@kaicreator/de-data')
   for(const bad of ['constructor','../data','unknown']) assert.throws(()=>run([...ids,bad],null),/UNKNOWN_ELEMENT/)
   for(const bad of [[],Array(13).fill(ids[0])]) assert.throws(()=>plan(bad),/INVALID_PIPELINE/)

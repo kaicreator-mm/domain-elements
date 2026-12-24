@@ -4,10 +4,11 @@ import {execFileSync} from 'node:child_process'
 import {mkdtempSync,mkdirSync,writeFileSync,rmSync} from 'node:fs'
 import {join,resolve} from 'node:path'
 import {tmpdir} from 'node:os'
+import {npmCli} from '../tools/bundle.mjs'
 test('clean offline consumers: core only, then CLI plus core',t=>{
   const tmp=mkdtempSync(join(tmpdir(),'de-test-'))
   t.after(()=>rmSync(tmp,{recursive:true,force:true}))
-  const npm=(cwd,...args)=>execFileSync(process.execPath,[process.env.npm_execpath,...args,
+  const npm=(cwd,...args)=>execFileSync(process.execPath,[npmCli(),...args,
     '--offline','--ignore-scripts','--no-audit','--no-fund','--loglevel=error'],{cwd,encoding:'utf8'})
   const files=['data','cli'].map(name=>JSON.parse(npm(tmp,'pack',resolve('packages',name),'--json'))[0].filename)
   for(const name of ['core','agent']) {
@@ -24,7 +25,7 @@ test('clean offline consumers: core only, then CLI plus core',t=>{
       const id=node([bin,'search','去重']).result[0].id
       assert.equal(node([bin,'describe',id]).result.symbol,'deduplicate')
       assert.deepEqual(node([bin,'run',id],'["a","a"]'),{ok:true,result:['a']})
-      assert.equal(node([bin,'verify']).result.length,3)
+      assert.equal(node([bin,'verify']).result.length,4)
     }
   }
 })

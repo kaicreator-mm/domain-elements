@@ -7,8 +7,9 @@ import elements from '../packages/data/elements.json' with {type:'json'}
 
 const ids = ['data.text.normalize','data.text.nonempty','data.text.dedup']
 
-test('existing entries explicitly declare text-lines-v1', () => {
-  for (const e of elements) assert.equal(e.contract,'text-lines-v1')
+test('existing entries explicitly declare their family contract', () => {
+  for (const e of elements)
+    assert.equal(e.contract, e.id.startsWith('data.pairs.') ? 'parallel-pairs-v1' : 'text-lines-v1', e.id)
   for (const id of ids) {
     const d = describe(id)
     assert.equal(d.contract,'text-lines-v1')

@@ -28,10 +28,14 @@ test('out-of-catalog intents return no hits', () => {
     assert.deepEqual(ids(q), [], q)
 })
 
-test('semantic and parallel-corpus intents never recommend exact row dedup', () => {
-  for (const q of ['语义去重','semantic dedup','fuzzy duplicates','相似文本去重',
-    '平行语料按列去重','parallel corpus dedup'])
+test('semantic intents find nothing; corpus intents never recommend text row dedup', () => {
+  for (const q of ['语义去重','semantic dedup','fuzzy duplicates','相似文本去重'])
     assert.deepEqual(ids(q), [], q)
+  for (const q of ['平行语料按列去重','平行语料','parallel corpus dedup']) {
+    const hits = ids(q)
+    assert.ok(!hits.includes('data.text.dedup'), q)
+    assert.equal(hits[0], 'data.pairs.dedup', q)
+  }
 })
 
 test('equal scores keep a fixed id order and results are deterministic', () => {

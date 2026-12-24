@@ -19,5 +19,13 @@
     "terms":["deduplication","duplicates","deduplicate","unique","去重","重复行","去掉重复","文本清洗"],
     "avoid":"Semantic similarity, fuzzy matching, paired or structured records",
     "example":["b","a","b"],"expected":["b","a"]
+  },
+  {
+    "id":"data.pairs.dedup","symbol":"deduplicatePairs","contract":"parallel-pairs-v1",
+    "summary":"Exact sentence-pair deduplication / 双语句对精确去重，保留一对多、多对一与首次出现顺序",
+    "terms":["pairs","paired","parallel","bilingual","句对","句对去重","平行语料","双语"],
+    "avoid":"Splitting paired corpora into independent text lines, or semantic similarity",
+    "example":[{"source":"a","target":"b"},{"source":"a","target":"c"},{"source":"a","target":"b"}],
+    "expected":[{"source":"a","target":"b"},{"source":"a","target":"c"}]
   }
 ]

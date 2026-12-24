@@ -75,7 +75,7 @@ test('verified bundle installs offline into a clean consumer', t => {
     '--no-audit','--no-fund','--loglevel=error',...tgz(b.version).map(f => join(out,f))],{cwd,encoding:'utf8'})
   const bin = 'node_modules/@kaicreator/domain-elements-cli/de.mjs'
   const run = (args,input = '') => JSON.parse(execFileSync(process.execPath,[bin,...args],{cwd,input,encoding:'utf8'}))
-  assert.equal(run(['verify']).result.length,3)
+  assert.equal(run(['verify']).result.length,4)
   assert.deepEqual(run(['run','data.text.dedup'],'["a","a","b"]'),{ok:true,result:['a','b']})
 })
 
