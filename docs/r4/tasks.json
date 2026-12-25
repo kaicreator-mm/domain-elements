@@ -1,0 +1,88 @@
+{
+  "schemaVersion": 1,
+  "round": "R4",
+  "version": "0.1.0",
+  "repository": "kaicreator-mm/domain-elements",
+  "issue": 1,
+  "baseline": "b0a047437a0cc9efb9d621861cffa2593d8a2e81",
+  "baselineTree": "aac0cc9a02f0932ae3d7e9dc82b22bfb2ad761b2",
+  "planBranch": "plan/domain-elements-r4-exchange",
+  "implementationBranch": "task/domain-elements-r4-exchange",
+  "nodes": [
+    {
+      "id": "E01",
+      "title": "storage.rclone · 有界操作",
+      "repository": "kaicreator-mm/domain-elements",
+      "priority": "P0",
+      "dependsOn": [],
+      "write": [
+        "packages/exchange/{package.json,index.mjs,rclone.mjs,SKILL.md,elements.json}",
+        "tests/exchange-E01.test.mjs",
+        "package-lock.json"
+      ],
+      "inputs": "R3 core envelope、cli/contracts.mjs、rclone lsjson/copyto 官方帮助",
+      "steps": "定义 probe/list/pull/put 的 typed request → argv 计划及 stdout→Result 解析。只收 logical remoteKey、相对路径、timeoutMs 和大小上限。Host 指定绝对可执行文件与本地 staging，shell=false。list 解析 ID、名称、类型、大小、修改时间及可用校验值。缺少 hash 不得伪造。",
+      "acceptance": "固定 fake runner 验证空格、中文、Windows、限时和取消。拒绝任意参数、越界路径、写只读目录、删除与同步。无 rclone 时 de search/check 可用。",
+      "evidence": "E01 runner 契约、合成 argv 快照和错误分类",
+      "test": "node --test tests/exchange-E01.test.mjs"
+    },
+    {
+      "id": "E02",
+      "title": "artifact.manifest · 清单与完整性",
+      "repository": "kaicreator-mm/domain-elements",
+      "priority": "P0",
+      "dependsOn": [],
+      "write": [
+        "packages/exchange/manifest.mjs",
+        "tests/exchange-E02.test.mjs"
+      ],
+      "inputs": "L2 v1 wire、Node crypto 与合成小文件",
+      "steps": "构建/解析 manifest，按相对路径 ASCII 字节序或 UTF-8 字节序固定排序，校验文件字节数及 SHA-256，清单外的控制文件不参与自引用。仅依赖注入字节流。",
+      "acceptance": "同输入乱序清单一致。修改一字节、漏文件、大小写碰撞、路径穿越、重复、符号链接与超限拒绝；空文件可验，单独验证 manifest 外部摘要。",
+      "evidence": "固定良例和坏例、独立摘要重算输出",
+      "test": "node --test tests/exchange-E02.test.mjs"
+    },
+    {
+      "id": "E03",
+      "title": "artifact.exchange · 收发与去重",
+      "repository": "kaicreator-mm/domain-elements",
+      "priority": "P0",
+      "dependsOn": [
+        "E01",
+        "E02"
+      ],
+      "write": [
+        "packages/exchange/exchange.mjs",
+        "tests/exchange-E03.test.mjs"
+      ],
+      "inputs": "E01 操作结果、E02 校验报告、L2 状态表",
+      "steps": "纯 reducer 接收前状态/event，输出 nextState 与下一项 effect。READY 最后，下载先暂存再校验。按身份和摘要区分重复、冲突、修订、部分写入及未知提交。",
+      "acceptance": "打断任一步重放只会形成一份有效包。模拟响应丢失、同名不同 ID、同 ID 异摘要、写完成标志前断网和损坏后重试。未知远端状态先查证。",
+      "evidence": "事件序列、effect 次数和可重放 fixture",
+      "test": "node --test tests/exchange-E03.test.mjs"
+    },
+    {
+      "id": "E04",
+      "title": "agent.handoff.package · 交接包",
+      "repository": "kaicreator-mm/domain-elements",
+      "priority": "P0",
+      "dependsOn": [
+        "E02",
+        "E03"
+      ],
+      "write": [
+        "packages/exchange/{handoff.mjs,index.mjs,elements.json,SKILL.md}",
+        "tests/exchange-E04.test.mjs",
+        "packages/cli/{contracts.mjs,bindings.mjs,registry.mjs,catalog.json,package.json}",
+        "package-lock.json",
+        ".agents/skills/domain-elements/SKILL.md",
+        "docs/r4/validation/"
+      ],
+      "inputs": "E02/E03、R3 agent 能力和 L2 样例",
+      "steps": "纯函数 render/inspect。输出人可读入口、任务说明、期望回交位置和 manifest 输入。支持纯文本附件，接收时不把内容提升成可信状态。注册四个 ID，生成目录，离线打包并验证真实安装入口。",
+      "acceptance": "中英文、缺上下文、未绑定来源、附件超限、提示内含命令。空缓存临时消费者实际 import 四个能力，npm run catalog 后 npm run check。校验所有 R3 原 ID 可用。",
+      "evidence": "E04 源码 SHA/tree、包版本、文件摘要、离线安装步骤与四条 describe 结果",
+      "test": "node --test tests/exchange-E04.test.mjs"
+    }
+  ]
+}
