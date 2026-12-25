@@ -50,10 +50,16 @@ Rejected request keys: any unknown top-level key (`flags`, `args`, `extraArgs`, 
 | --- | --- | --- | --- |
 | `probe` | `['lsjson','--stat','--hash','--', remote]` | `null` | read-only, `--stat` single-object metadata check |
 | `list` | `['lsjson','--hash','--', remote]` | `null` | read-only, non-recursive layered listing (no `-R`/`--fast-list`) |
-| `pull` | `['copyto','--immutable','--max-transfer', String(maxBytes), '--', remote, local]` | `<staging.root>/<relativePath>` (separator matching root style) | requires writable staging (`readOnly:true` -> `DENIED`) |
-| `put` | `['copyto','--immutable','--max-transfer', String(maxBytes), '--', local, remote]` | `<staging.root>/<relativePath>` | reads staging; read-only staging allowed |
+| `pull` | `['copyto','--ignore-existing','--max-transfer', String(maxBytes), '--', remote, local]` | `<staging.root>/<relativePath>` (separator matching root style) | requires writable staging (`readOnly:true` -> `DENIED`) |
+| `put` | `['copyto','--ignore-existing','--max-transfer', String(maxBytes), '--', local, remote]` | `<staging.root>/<relativePath>` | reads staging; read-only staging allowed |
 
-`remote` joins `<alias>:<basePath>` and `relativePath` with `/`. `copyto` uses `--immutable` (never updates an existing differing destination; mismatch fails -> `CONFLICT`) and `--max-transfer <bytes>` (hard byte cap -> exit 8 -> `LIMIT`). Parent local directories on `pull` are created by rclone itself. Minimum rclone flag set uses long-standing flags (`lsjson --stat/--hash`, `copyto --immutable/--max-transfer`, global `--`).
+`remote` joins `<alias>:<basePath>` and `relativePath` with `/`. `copyto` uses `--ignore-existing`（官方 `rclone copyto --help`："Skip all files that exist on destination"）与 `--max-transfer <bytes>`（hard byte cap -> exit 8 -> `LIMIT`）。Parent local directories on `pull` are created by rclone itself. Minimum rclone flag set uses long-standing flags（`lsjson --stat/--hash`、`copyto --ignore-existing/--max-transfer`、global `--`）。
+
+**`--ignore-existing` 跳过与回读闭环（重要，P1 实测修正）**：已存在的目标文件会被跳过且 rclone 跳过也返回 **exit 0**；因此不能仅凭 `copyto` exit 0 判断本次内容已写入或直接进入 `READY`。
+- 相同字节时目标被跳过，可用于幂等去重（相同字节摘要保持一致）；
+- 不同字节时目标保持原内容不被覆盖，必须**由后续 Host SHA-256 readback 检出为冲突**（Host 回读实际远端字节比对期望 SHA-256，E02 `verifyManifest` / E03 `readback-verified` 报告不符即不得写 `READY`）；
+- 发件 `READY.json` 只在 `readback-verified` 且 E02 校验 `verified:true` 后才写并复读（E03 reducer 强制），不是由单次 `copyto` exit 0 触发；
+- 为什么不用 `--immutable` 单独保证：真实本地实测（rclone v1.75.1 Windows local backend，`copyto --immutable`）中，第二笔不同字节 `put` 返回 exit 0 并**替换了**目标内容（不可覆盖失效）；改用 `--ignore-existing` 后第二笔不同字节写入被跳过、远端保持 A 字节不变，而不同字节 B 由 Host 回读摘要比对识别。本地 `pull` 还另有 E01 默认 runner 的 `lstat` 目标已存在预检（`CONFLICT`），双重保护本地不落重复文件。
 
 Plan data keys (exact):
 `operation`, `executable`, `argv`, `shell:false`, `timeoutMs` (default 30000, range 1..600000), `maxStdoutBytes` (default 4194304, range 1024..16777216), `maxStderrBytes` (65536), `limits:{maxBytes,maxEntries,maxStdoutBytes}` (`maxBytes` default 104857600 = 100 MiB, range 1..17179869184; `maxEntries` default 100, range 1..10000), `remote`, `local`, `stagingRoot`.
@@ -113,7 +119,7 @@ Defaults (`DEFAULT_LIMITS`, frozen): `maxBytes: 104857600` (100 MiB), `maxEntrie
 | `LIMIT` | false | `timeoutMs`/limit outside hard bounds, `max-transfer` exit 8, disk exit 11, `stdout` byte cap, `bytes > maxBytes` or `expect.size > maxBytes` |
 | `PARTIAL` | true | exit 0 `lsjson` invalid/wrong JSON shape, malformed entry fields, exit 9 |
 | `STALE` | true | `expect` `id`/`size`/`modTime` no longer matches probe/pull observation; re-list and refresh |
-| `CONFLICT` | false | duplicate `id`/`name`, case-fold/NFC name collision, existing pull target, `--immutable` refusal |
+| `CONFLICT` | false | duplicate `id`/`name`, case-fold/NFC name collision, existing pull target, immutable stderr refusal, or Host readback conflict surfaced by state layer |
 | `INTEGRITY` | true | malformed hash metadata, expected SHA-256 missing/mismatch (MD5 never accepted), checksum error |
 | `TIMEOUT` | true | timer elapsed, `timedOut` outcome or exit 10 `--max-duration`; probe remote before retrying writes |
 | `UNKNOWN_REMOTE` | true | network/unclassified non-zero exit, runner transport exception or invalid runner return; run `probe`/`list` first |

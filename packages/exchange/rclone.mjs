@@ -287,8 +287,8 @@ const buildContext = (request, host) => {
   let argv
   if (operation === 'probe') argv = ['lsjson', '--stat', '--hash', '--', remote]
   else if (operation === 'list') argv = ['lsjson', '--hash', '--', remote]
-  else if (operation === 'pull') argv = ['copyto', '--immutable', '--max-transfer', String(limits.maxBytes), '--', remote, local]
-  else argv = ['copyto', '--immutable', '--max-transfer', String(limits.maxBytes), '--', local, remote]
+  else if (operation === 'pull') argv = ['copyto', '--ignore-existing', '--max-transfer', String(limits.maxBytes), '--', remote, local]
+  else argv = ['copyto', '--ignore-existing', '--max-transfer', String(limits.maxBytes), '--', local, remote]
 
   return {operation, executable, argv, shell: false, timeoutMs, maxStdoutBytes: limits.maxStdoutBytes,
     maxStderrBytes: MAX_STDERR_BYTES, limits, remote, local, stagingRoot, relativePath, expect}

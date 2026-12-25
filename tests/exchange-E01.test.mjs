@@ -117,13 +117,13 @@ test('list plan builds non-recursive lsjson argv and -- terminator before paths'
   assert.equal(leadingDash.argv[leadingDash.argv.indexOf('--') + 1], 'drive:AgentExchange/-notes')
 })
 
-test('pull and put plans use copyto --immutable with max-transfer and safe local paths', () => {
+test('pull and put plans use copyto --ignore-existing with max-transfer and safe local paths', () => {
   const pull = planRclone({
     operation: 'pull', remoteKey: 'exchange', relativePath: 'inbox/文件 名.txt', stagingKey: 'work',
     timeoutMs: 8000, limits: {maxBytes: 2048}
   }, HOST)
   assert.deepEqual(pull.argv, [
-    'copyto', '--immutable', '--max-transfer', '2048', '--',
+    'copyto', '--ignore-existing', '--max-transfer', '2048', '--',
     'drive:AgentExchange/inbox/文件 名.txt', 'C:\\staging dir\\work\\inbox\\文件 名.txt'
   ])
   assert.equal(pull.local, 'C:\\staging dir\\work\\inbox\\文件 名.txt')
@@ -135,7 +135,7 @@ test('pull and put plans use copyto --immutable with max-transfer and safe local
   }, HOST)
   assert.equal(posixPull.local, '/srv/staging out/work/a b/c.txt')
   assert.deepEqual(posixPull.argv, [
-    'copyto', '--immutable', '--max-transfer', '104857600', '--', 'drive:AgentExchange/a b/c.txt', '/srv/staging out/work/a b/c.txt'
+    'copyto', '--ignore-existing', '--max-transfer', '104857600', '--', 'drive:AgentExchange/a b/c.txt', '/srv/staging out/work/a b/c.txt'
   ])
 
   // Read-only staging may be READ for put (upload source), just never written.
@@ -143,7 +143,7 @@ test('pull and put plans use copyto --immutable with max-transfer and safe local
     operation: 'put', remoteKey: 'exchange', relativePath: 'outbox/p.txt', stagingKey: 'inbox'
   }, HOST)
   assert.deepEqual(putRo.argv, [
-    'copyto', '--immutable', '--max-transfer', '104857600', '--',
+    'copyto', '--ignore-existing', '--max-transfer', '104857600', '--',
     'C:\\staging dir\\收件箱\\outbox\\p.txt', 'drive:AgentExchange/outbox/p.txt'
   ])
 })
@@ -515,7 +515,7 @@ test('executeRclone with fake runner preserves spaces, Chinese, Windows argv and
   )
   assert.equal(pullRes.ok, true)
   assert.deepEqual(pullSeen[0].argv, [
-    'copyto', '--immutable', '--max-transfer', '500', '--',
+    'copyto', '--ignore-existing', '--max-transfer', '500', '--',
     'drive:团队 空间/AgentExchange/目录 甲/文件 名.txt', 'D:\\下载 暂存\\收件 箱\\目录 甲\\文件 名.txt'
   ])
   assert.equal(pullSeen[0].opts.shell, false)

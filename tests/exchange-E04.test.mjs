@@ -224,7 +224,8 @@ test('CLI run storage.rclone positive plan/parse and negative bounds/errors with
     operation: 'pull', remoteKey: 'exchange', relativePath: 'a.txt', stagingKey: 'work', ...BASE_RCLONE_HOST
   }))
   assert.equal(pull.status, 0)
-  assert.ok(pull.body.result.argv.includes('copyto') && pull.body.result.argv.includes('--immutable'))
+  assert.ok(pull.body.result.argv.includes('copyto') && pull.body.result.argv.includes('--ignore-existing'))
+  assert.ok(!pull.body.result.argv.includes('--immutable'), 'copyto must use --ignore-existing, not --immutable')
 
   const lsjsonOut = JSON.stringify([{ID: 'x1', Name: 'a.txt', IsDir: false, Size: 3, ModTime: '2026-01-01T00:00:00Z', Hashes: {MD5: '900150983cd24fb0d6963f7d28e17f72'}}])
   const parsed = cli(['run', 'storage.rclone'], JSON.stringify({
