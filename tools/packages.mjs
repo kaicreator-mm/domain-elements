@@ -17,5 +17,6 @@ export const PACKAGE_SOURCES = [
   },
   {"directory":"ui","package":"@kaicreator/de-ui","domain":"ui","manifest":"elements.json","exports":["chatPage","dagPage","listPage"]},
   {"directory":"core","package":"@kaicreator/de-core","domain":"core","manifest":"elements.json","exports":["canonicalRowJson","reconcileDraft"]},
-  {"directory":"agent","package":"@kaicreator/de-agent","domain":"agent","manifest":"elements.json","exports":["selectModel","parseReply","fitHistory"]}
+  {"directory":"agent","package":"@kaicreator/de-agent","domain":"agent","manifest":"elements.json","exports":["selectModel","parseReply","fitHistory"]},
+  {"directory":"exchange","package":"@kaicreator/de-exchange","domain":"exchange","domains":["storage","artifact","agent"],"manifest":"elements.json","exports":["rclone","manifest","exchange","handoffPackage"]}
 ]

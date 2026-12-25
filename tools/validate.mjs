@@ -6,7 +6,9 @@ export {CONTRACTS}
 
 const FIELDS = new Set(['id','symbol','contract','inputContract','outputContract','capabilities','origin',
   'summary','terms','avoid','example','expected'])
-const ID_PATTERN = /^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*){2}$/
+// Two-segment IDs (storage.rclone, artifact.manifest) and three-segment IDs remain
+// constrained to lowercase dot-separated tokens; bindings/examples closure unchanged.
+const ID_PATTERN = /^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*){1,2}$/
 
 function fail(code, detail) {
   throw Object.assign(new Error(detail ? `${code}: ${detail}` : code), {code})

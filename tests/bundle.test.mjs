@@ -9,12 +9,12 @@ import {exportBundle,verifyBundle,npmCli} from '../tools/bundle.mjs'
 const fresh=t=>{const tmp=mkdtempSync(join(tmpdir(),'de-bundle-'));t.after(()=>rmSync(tmp,{recursive:true,force:true}))
   const out=join(tmp,'bundle');mkdirSync(out);return {tmp,out}}
 
-test('export fills an empty dir with six packages, metadata and covered SHA256SUMS',t=>{
+test('export fills an empty dir with seven packages, metadata and covered SHA256SUMS',t=>{
   const {out}=fresh(t);const b=exportBundle(out)
-  assert.equal(b.version,'0.1.0-alpha.4');assert.equal(b.format,2);assert.equal(b.files.length,6)
+  assert.equal(b.version,'0.1.0-alpha.4');assert.equal(b.format,2);assert.equal(b.files.length,7)
   const sums=readFileSync(join(out,'SHA256SUMS'),'utf8')
   for(const file of [...b.files,'VERSION','packages.json'])assert.match(sums,new RegExp(`^([0-9a-f]{64})  ${file}$`,'m'))
-  assert.equal(JSON.parse(readFileSync(join(out,'packages.json'),'utf8')).packages.length,6)
+  assert.equal(JSON.parse(readFileSync(join(out,'packages.json'),'utf8')).packages.length,7)
   assert.equal(verifyBundle(out).format,2)
 })
 
@@ -53,16 +53,19 @@ test('verify rejects path escape, malformed sums, incomplete sums and version dr
   assert.throws(()=>verifyBundle(out),e=>e.code==='CHECKSUM_MISMATCH')
 })
 
-test('verified bundle installs offline into a clean consumer and verifies six exact ids',t=>{
+test('verified bundle installs offline into a clean consumer and verifies all 18 exact ids',t=>{
   const {tmp,out}=fresh(t);const b=exportBundle(out);verifyBundle(out)
   const cwd=join(tmp,'consumer');mkdirSync(cwd);writeFileSync(join(cwd,'package.json'),'{"private":true,"type":"module"}')
   execFileSync(process.execPath,[npmCli(),'install','--offline','--ignore-scripts','--no-audit','--no-fund',
     '--loglevel=error',...b.files.map(f=>join(out,f))],{cwd,encoding:'utf8'})
   const bin='node_modules/@kaicreator/domain-elements-cli/de.mjs'
   const run=(args,input='')=>JSON.parse(execFileSync(process.execPath,[bin,...args],{cwd,input,encoding:'utf8'}))
-  assert.deepEqual(run(['verify']).result,['agent.context.window','agent.llm.fields','agent.llm.route','core.draft.sync','core.json.canonical',
-    'data.pairs.dedup','data.text.dedup','data.text.nonempty','data.text.normalize',
-    'engineering.testing.boundaries','engineering.testing.counterexamples','ui.chat.page','ui.dag.page','ui.list.page'])
+  assert.deepEqual(run(['verify']).result,[
+  'agent.context.window','agent.handoff.package','agent.llm.fields','agent.llm.route',
+  'artifact.exchange','artifact.manifest','core.draft.sync','core.json.canonical',
+  'data.pairs.dedup','data.text.dedup','data.text.nonempty','data.text.normalize',
+  'engineering.testing.boundaries','engineering.testing.counterexamples','storage.rclone','ui.chat.page',
+  'ui.dag.page','ui.list.page'])
   assert.deepEqual(run(['run','data.text.dedup'],'["a","a","b"]'),{ok:true,result:['a','b']})
 })
 

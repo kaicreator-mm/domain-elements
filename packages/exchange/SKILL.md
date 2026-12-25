@@ -1,3 +1,19 @@
+# @kaicreator/de-exchange · R4 文件交换能力包
+
+Node >= 24、纯 ESM、零 npm 运行时依赖、无 Domain Harness 依赖。四个可调用元素全部为纯函数；`de run` 只执行纯计划/解析/清单/状态归约/渲染检视，不 spawn 外部程序、不读写文件、不联网。
+
+| ID | symbol（包根导出） | inputContract | outputContract |
+| --- | --- | --- | --- |
+| `storage.rclone` | `rclone` | `rclone-request-v1` | `rclone-result-v1` |
+| `artifact.manifest` | `manifest` | `manifest-request-v1` | `manifest-result-v1` |
+| `artifact.exchange` | `exchange` | `exchange-request-v1` | `exchange-result-v1` |
+| `agent.handoff.package` | `handoffPackage` | `handoff-request-v1` | `handoff-result-v1` |
+
+包根导入：`import {rclone, manifest, exchange, handoffPackage, ...} from "@kaicreator/de-exchange"`。`packages/exchange/elements.json` 是四个 ID 的唯一 manifest 来源，`tools/packages.mjs` 的 `PACKAGE_SOURCES` 同时驱动 `npm run catalog` 与离线 `exportBundle`（七包闭包）。`de` stdout 恒为单行 JSON envelope（`{ok:true,result}` 或 `{ok:false,error:{code}}`）；契约层不匹配返回 `CONTRACT_INPUT`/`OUTPUT_CONTRACT`，领域错误返回稳定 `code`。`de verify` 对 catalog 全部 18 个条目执行 `run(example) === expected`（含四个 R4 示例），返回全部 18 个已验证 ID。
+
+---
+
+<!-- 以下为 E01 SKILL.md 原文，逐字保留不删减 -->
 # @kaicreator/de-exchange · storage.rclone (E01)
 
 Bounded `rclone` planning and result parsing for Node >= 24. Pure ESM, zero npm runtime dependencies, no Domain Harness dependency, no rclone installation requirement. Importing this package or calling its pure functions never spawns a process, never touches the network and never executes anything described by `elements.json`.
@@ -108,3 +124,34 @@ Defaults (`DEFAULT_LIMITS`, frozen): `maxBytes: 104857600` (100 MiB), `maxEntrie
 ## Boundaries (avoid)
 
 No shell, no free flags, no `sync`/`bisync`/`delete`/`purge`/`move`/`rmdir`, no recursive listing (`-R`/`--fast-list`), no public sharing, no automatic download of executables, no daemon/watch mode (manual refresh only; polling off by default), no overwrite of conflicting local or remote files, no remote cleanup after cancel, no network call from planning/parsing. Not a substitute for Host approval, idempotency persistence, manifest verification (E02) or exchange state reduction (E03).
+
+
+---
+
+## 附录 · E02 artifact.manifest
+
+纯函数 `manifest({operation:"build"|"verify", ...})`（同模块导出 `buildManifest`、`parseManifest`、`serializeManifest`、`verifyManifest`、`verifyManifestHash`）：只 import `node:crypto` 与 `node:buffer`，只处理注入字节或 Host 描述符，不自行读写文件。
+
+- `build`：`header` 八键（`schema` 默认 `agent-exchange/v1`、`replyTo` 默认 `null`、`direction` `outbox|inbox`、`scope` 四键、`source` 的 `repository/commit/tree`）+ `files`（`data` string/Uint8Array 实算 sha256，或 `{bytes, sha256}` 描述符；矛盾报 `INTEGRITY`；32 hex MD5 拒绝）。输出 `{manifest, json, manifestSha256, byteLength, fileCount, totalBytes}`；`manifest.files` 按 `path` 的 **UTF-8 字节序**排序，每项 `{path, kind, bytes, sha256}`（`kind` 默认 `binary`）；`json` 为紧凑 JSON + 单个 LF（无 BOM、纯 LF），`manifestSha256` 为其 UTF-8 字节真实 SHA-256。零字节文件与空包均可验。
+- `verify`：默认返回 `{verified, verifiedFrom, manifestSha256, manifestHashMatched, headerMismatch, controlFiles, missing, unexpected, mismatch}`；`manifest` 传字符串/原始字节时按**实际原始字节**算外部摘要，`strict:true` 遇差异抛稳定码（摘要/字节 `INTEGRITY`、缺文件 `PARTIAL`、额外文件 `OUT_OF_SCOPE`、header 不符 `STALE`）。可选 `header` 预期比对、可选 `expectedManifestHash`（必须 64 hex）。
+- 防自引用：根级 `manifest.json`/`READY.json`（大小写变体）不得列进清单或 `build` `files`（`OUT_OF_SCOPE`）；`verify` 输入中的这两个根级控制文件归入 `controlFiles` 不算 `unexpected`。
+- 拒绝：重复、大小写折叠或 NFC 路径碰撞 `CONFLICT`；穿越/绝对/盘符/反斜杠/控制字符/Windows 保留名 `OUT_OF_SCOPE`；软链/junction/reparse/目录描述 `OUT_OF_SCOPE`；数量/字节超限 `LIMIT`（默认每包 100 件、100 MiB）。自带严格 JSON 解析拒绝重复键/BOM/坏 UTF-8/孤立代理项（`PARTIAL`）与 `__proto__`/`constructor`/`prototype` 键（`OUT_OF_SCOPE`）。`verifyManifestHash` 对实际字节独立重算 SHA-256 常量时间比对；`verifiedFrom:"descriptors"` 表示未独立读字节，Host 仍须流式核 SHA-256，MD5/mtime 永不当作 SHA-256。
+
+## 附录 · E03 artifact.exchange
+
+纯 reducer `exchange({state, event, identity, attempt})`（别名 `reduceExchange`）-> `{newState, nextState, status, effects, effect, retryable, reason, receipt}`：`newState`/`nextState` 一致，`effects` 长度恒为 0 或 1，`effect` 为 `effects[0] ?? null`，每个 effect 都带 `idempotencyKey`。无 fs/spawn/网络/时钟/随机数。
+
+- 幂等键含 `tenant + principal + scope{projectId,versionId,repoId,ref} + mappingVersion + direction + peer + packageId`（规范 JSON 元组）：同键同 `manifestSha256` 重放原回执（`committedReceipt`/`ledger` 原回执保留），异摘要进 `CONFLICT`（`IDEMPOTENT_DIGEST_CONFLICT`）；跨身份事件 `CROSS_IDENTITY_IGNORED`；旧 `attempt` `STALE_ATTEMPT_IGNORED`。
+- 发件 `DRAFT → APPROVED → UPLOADING → VERIFYING → READY → WAITING_REPLY`：`approve` 进 `APPROVED` -> `start-upload` emit `upload`（`no-overwrite`、`writeReady:false`）进 `UPLOADING` -> `uploaded` 进 `VERIFYING` emit `readback-verify` -> `readback-verified`（`report.verified:true` 且摘要匹配）才进 `READY` emit `write-ready`（`control:"READY.json"`，最后写）-> `ready-written` emit `readback-ready` -> `ready-verified`（摘要与 `packageId` 匹配）进 `WAITING_REPLY`。部分缺失只补缺失项。
+- 收件 `DISCOVERED → STAGED → CHECKED → PREVIEWED → APPLIED`：`stage` emit `download` 到私有 `private-staging`（`stagingId` 随 `attempt` 变化）-> `downloaded` 进 `STAGED` emit `verify-staged` -> `verified`（缺 READY 或 READY 缺 `manifestSha256` 停 `PARTIAL` 不降级散件；损坏 `report.verified:false` 进 `RETRYABLE`；匹配进 `CHECKED` emit `preview`，`maxTextBytes:65536`）-> `previewed` 进 `PREVIEWED` 待批准 -> `apply`（须 `approved:true`）emit `apply-staged`（稳定 `dedupeKey = idempotencyKey`）-> `applied` 进 `APPLIED`。
+- 恢复与去重：`requestId` 绑定请求体（忽略时间戳/投递 attempt，`manifestSha256` 统一小写比较），同体重放 `DUPLICATE_REQUEST_REPLAY` 原 `receipt` 无 effect，异体 `REQUEST_ID_BODY_CONFLICT`；崩溃后可用 `dispatch-pending` 取持久化的 `pendingEffect`。超时/响应丢失/E01 `TIMEOUT`/`UNKNOWN_REMOTE`/`PARTIAL` 结果进 `UNKNOWN_REMOTE` 且首个 effect 只读 `inspect-remote`；`remote-inspected` 只信 SHA-256（仅 MD5/size 安排 readback 验证），异 SHA 远端项冲突不覆盖，`remote-inspected` 对账补齐缺失项或已完整跳过重写；提供 `packageId`/`ready.packageId` 异值报 `CONFLICT`（`PACKAGE_ID_CONFLICT`）。损坏重试用新私有 `stagingId`；本地 apply 中断重试复用同一 `dedupeKey`。`cancel` 进 `CANCELLED` 不清理远端；`invalidate` 使旧预览失效不改写 `APPLIED` 历史；`loose-item` 须 `explicitSelection:true`，按 `sourceId+revision+contentSha256` 判重复用/新修订，无来源 ID 走路径+摘要降级并标 `weakIdentity:true`、限制说明与 `trust:"unverified"`。`readback-verified`/`verified` 缺 `report` 或 `report.verified` 非 boolean 稳定抛 `INVALID_REQUEST`；`manifestSha256` 大小写变体统一小写不制造假冲突。未知事件返回 `UNKNOWN_EVENT` 无 effect 不改状态。有界容量：`files`<=1000、`receipts`/`ledger`<=512、`history` 末 64 条。
+
+## 附录 · E04 agent.handoff.package
+
+纯函数 `handoffPackage({operation:"render"|"inspect", ...})`（另导出 `renderHandoff`、`inspectHandoff`、`DEFAULT_HANDOFF_LIMITS`、`HANDOFF_ERRORS`）：只 import `node:crypto` 与纯 `./manifest.mjs`，不读写文件、不执行命令、不联网，`inspect` 恒 `trust:"unverified"`、`executable:false`。
+
+- `render`：生成固定 `START-HERE.md`（入口与阅读顺序、安全声明）、`prompt.md`（目标/验收/允许范围/回交位置/不可信材料声明）、`task.json`（含 `goal/acceptance/allowedScope/unfinished/replyPath/taskKey` 及 `packageId/handoffId/replyTo/scope/source/peer/direction/locale` 绑定，UTF-8 无 BOM、LF、固定键序）与 `expected-output.md`；`background` 或 `notes` 非空时可选生成 `context.md`；纯文本附件按给定相对路径随附，`files` 按 UTF-8 路径字节排序（每项 `{path,kind:"text",bytes,sha256,content}`）。同时返回 `launchText`（自然语言说明非 shell 命令）、`manifestInput`（`{header, files}`，绑定完整时可直接传 E02 `buildManifest`）、`references`、`warnings` 与 `bindings`（完整保留 `replyPath/handoffId/replyTo/scope/source`）。`locale` 支持 `zh-CN`/`zh` 与 `en`。
+- 警告与不可信文本：缺上下文/目标/验收/允许范围/scope/source/replyPath 分别给固定 warning 码（`MISSING_CONTEXT`/`MISSING_GOAL`/`UNBOUND_SOURCE`/`MISSING_SCOPE`/`MISSING_REPLY_PATH` 等），未绑定 `scope`/`source` 在 `manifestInput.header` 中保持 `null` 不伪造。提示、背景或附件中的命令和链接原样作为不可信文本保留，绝不执行，并附 `EMBEDDED_COMMAND_OR_LINK_TEXT` warning。
+- 默认 `replyPath` 与路径安全：显式 `replyPath` 校验为安全相对目录后原值保留；省略时从 `scope.projectId/versionId` 推导——每个插值键必须是合法单路径段且拼接后的默认路径再过 `validateReplyDir`，`../escape`、`a/b`、反斜杠、盘符等恶意键抛 `OUT_OF_SCOPE`，中英文与 UUID 正常生成 `AgentExchange/...` 相对路径并附 `MISSING_REPLY_PATH`。
+- 附件限制与种类：只接受纯文本（非字符串 `INVALID_REQUEST`、`kind` 非 `text` 或含 NUL `OUT_OF_SCOPE`）；不得覆盖固定文档或控制文件（`OUT_OF_SCOPE`）；重复/大小写碰撞 `CONFLICT`；越界路径 `OUT_OF_SCOPE`；默认限额 `maxArtifacts:16`、`maxArtifactBytes:65536`、`maxTotalBytes:262144`、`maxContextBytes:65536`（超限 `LIMIT`）。
+- `inspect`：用 E02 `parseManifest`/`verifyManifest` 校验 `manifest` 与 `files`，独立核对 `expectedManifestHash` 外部摘要和 `ready`（`READY.json` 的 `packageId` 与 `manifestSha256` 须匹配实际 manifest 字节摘要）；返回 `{operation:"inspect", references, warnings, trust:"unverified", executable:false, verified, verifiedFrom, manifestSha256, manifestHashMatched, readyPresent, readyMatched, missing, unexpected, mismatchCount, bindings}`；从收到的 `task.json` 恢复 `replyPath`，其余绑定取自 `manifest`；`warnings` 恒含 `TRUST_UNVERIFIED`，即使全部摘要匹配也不提升信任。

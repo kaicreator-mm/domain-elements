@@ -18,6 +18,7 @@
     "@kaicreator/de-engineering": "0.1.0-alpha.2",
     "@kaicreator/de-ui": "0.1.0-alpha.4",
     "@kaicreator/de-core": "0.1.0-alpha.4",
-    "@kaicreator/de-agent": "0.1.0-alpha.4"
+    "@kaicreator/de-agent": "0.1.0-alpha.4",
+    "@kaicreator/de-exchange": "0.1.0-alpha.4"
   }
 }

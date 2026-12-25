@@ -13,7 +13,7 @@ const fixture=t=>{const tmp=mkdtempSync(join(tmpdir(),'de-suite-v2-'));t.after((
 const refresh=(out,file)=>{const path=join(out,'SHA256SUMS');const digest=createHash('sha256').update(readFileSync(join(out,file))).digest('hex')
   writeFileSync(path,readFileSync(path,'utf8').split('\n').map(line=>line.endsWith('  '+file)?`${digest}  ${file}`:line).join('\n'))}
 
-test('single-package consumers and six-package CLI install with an empty cache',t=>{
+test('single-package consumers and seven-package CLI install with an empty cache',t=>{
   const {tmp,out,bundle}=fixture(t);verifyBundle(out)
   for(const [name,pkg,expression] of [
     ['data','de-data','import {deduplicate} from "@kaicreator/de-data";console.log(JSON.stringify(deduplicate(["A","A"])))'],
@@ -30,7 +30,7 @@ test('single-package consumers and six-package CLI install with an empty cache',
   execFileSync(process.execPath,[npmCli(),'install',...bundle.files.map(file=>join(out,file)),...FLAGS,'--cache',join(tmp,'cli-empty-cache')],{cwd,encoding:'utf8'})
   const bin=join(cwd,'node_modules/@kaicreator/domain-elements-cli/de.mjs')
   const verify=JSON.parse(execFileSync(process.execPath,[bin,'verify'],{cwd,encoding:'utf8'})).result
-  assert.equal(verify.length,14)
+  assert.equal(verify.length,18)
 })
 
 test('v2 rejects missing engineering, extras, duplicates, metadata drift and open dependencies; incomplete v2 cannot masquerade as v1',t=>{

@@ -64,11 +64,14 @@ test('search serves pair intents and keeps text dedup out of parallel-corpus que
   assert.ok(!corpus.includes('data.text.dedup'))
 })
 
-test('verify covers the exact four legacy and two engineering ids', () => {
+test('verify covers all eighteen verified ids', () => {
   assert.deepEqual(verify(),
-    ['agent.context.window','agent.llm.fields','agent.llm.route','core.draft.sync','core.json.canonical',
+    [
+    'agent.context.window','agent.handoff.package','agent.llm.fields','agent.llm.route',
+    'artifact.exchange','artifact.manifest','core.draft.sync','core.json.canonical',
     'data.pairs.dedup','data.text.dedup','data.text.nonempty','data.text.normalize',
-      'engineering.testing.boundaries','engineering.testing.counterexamples','ui.chat.page','ui.dag.page','ui.list.page'])
+    'engineering.testing.boundaries','engineering.testing.counterexamples','storage.rclone','ui.chat.page',
+    'ui.dag.page','ui.list.page'])
 })
 
 test('CLI runs pairs dedup and refuses mixed pipelines with one JSON envelope', () => {
@@ -89,13 +92,13 @@ test('external offline install serves pairs dedup end to end', t => {
   t.after(() => rmSync(tmp,{recursive:true,force:true}))
   const npm = (cwd,...args) => execFileSync(process.execPath,[npmCli(),...args,
     '--offline','--ignore-scripts','--no-audit','--no-fund','--loglevel=error'],{cwd,encoding:'utf8'})
-  const files = ['data','engineering','agent','core','ui','cli'].map(name => JSON.parse(npm(tmp,'pack',resolve('packages',name),'--json'))[0].filename)
+  const files = ['data','engineering','agent','core','ui','exchange','cli'].map(name => JSON.parse(npm(tmp,'pack',resolve('packages',name),'--json'))[0].filename)
   const cwd = join(tmp,'consumer'); mkdirSync(cwd)
   writeFileSync(join(cwd,'package.json'),'{"private":true,"type":"module"}')
   npm(cwd,'install',...files.map(f => join(tmp,f)))
   const bin = 'node_modules/@kaicreator/domain-elements-cli/de.mjs'
   const node = (args,input = '') => JSON.parse(execFileSync(process.execPath,[bin,...args],{cwd,input,encoding:'utf8'}))
-  assert.equal(node(['verify']).result.length,14)
+  assert.equal(node(['verify']).result.length,18)
   assert.deepEqual(node(['run',id],'[{"source":"x","target":"y"},{"source":"x","target":"y"}]'),
     {ok:true,result:[p('x','y')]})
 })

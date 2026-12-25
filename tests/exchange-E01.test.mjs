@@ -62,8 +62,8 @@ test('package metadata, exports and elements.json roundtrip without runtime deps
   assert.equal(rclone.name, 'rclone')
   assert.equal(subpathExports.rclone, rclone)
   assert.equal(Array.isArray(elements), true)
-  assert.equal(elements.length, 1)
-  const item = elements[0]
+  const item = elements.find(e => e.id === 'storage.rclone')
+  assert.ok(item)
   assert.equal(item.id, 'storage.rclone')
   assert.equal(item.symbol, 'rclone')
   assert.ok(item.summary.trim() && item.avoid.trim() && item.terms.length > 0)

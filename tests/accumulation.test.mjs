@@ -59,9 +59,12 @@ test('additional derived element is registered only in an isolated copy and reus
   execFileSync(process.execPath,[npmCli(),'run','catalog'],{cwd:copy,encoding:'utf8'})
   const copiedVerify=cli(copy,['verify'])
   assert.equal(copiedVerify.status,0,copiedVerify.stderr)
-  assert.deepEqual(copiedVerify.body.result,['agent.context.window','agent.llm.fields','agent.llm.route','core.draft.sync','core.json.canonical',
-    'data.pairs.dedup','data.text.dedup','data.text.nonempty','data.text.normalize',
-    'data.text.trimmed','engineering.testing.boundaries','engineering.testing.counterexamples','ui.chat.page','ui.dag.page','ui.list.page'])
+  assert.deepEqual(copiedVerify.body.result,[
+  'agent.context.window','agent.handoff.package','agent.llm.fields','agent.llm.route',
+  'artifact.exchange','artifact.manifest','core.draft.sync','core.json.canonical',
+  'data.pairs.dedup','data.text.dedup','data.text.nonempty','data.text.normalize',
+  'data.text.trimmed','engineering.testing.boundaries','engineering.testing.counterexamples','storage.rclone',
+  'ui.chat.page','ui.dag.page','ui.list.page'])
 
   const oldSuite=join(tmp,'old-suite'),newSuite=join(tmp,'new-suite');mkdirSync(oldSuite);mkdirSync(newSuite)
   const oldBundle=exportBundle(oldSuite)
@@ -83,7 +86,7 @@ test('additional derived element is registered only in an isolated copy and reus
   const input=['  first ','','second','first']
   assert.deepEqual(de(['run','data.text.trimmed'],JSON.stringify(input)).body,{ok:true,result:['first','second','first']})
   assert.deepEqual(de(['run','data.text.nonempty'],JSON.stringify(input)).body,{ok:true,result:['  first ','second','first']})
-  assert.equal(de(['verify']).body.result.length,15)
+  assert.equal(de(['verify']).body.result.length,19)
   assert.deepEqual(de(['feedback','record'],JSON.stringify({id:'data.text.trimmed',version:'0.1.0-alpha.5',result:'ok',ms:1})).status,0)
   assert.deepEqual(de(['feedback','record'],JSON.stringify({id:'data.text.nonempty',version:'0.1.0-alpha.5',result:'ok',ms:1})).status,0)
 
@@ -91,7 +94,7 @@ test('additional derived element is registered only in an isolated copy and reus
   rmSync(join(consumer,'node_modules'),{recursive:true,force:true})
   install(consumer,oldBundle.files.map(file=>join(oldSuite,file)))
   assert.deepEqual(de(['search','trimmed']).body.result,[])
-  assert.equal(de(['verify']).body.result.length,14)
+  assert.equal(de(['verify']).body.result.length,18)
   assert.deepEqual(de(['run','data.text.nonempty'],JSON.stringify(input)).body,{ok:true,result:['  first ','second','first']})
   assert.deepEqual(de(['feedback','record'],JSON.stringify({id:'data.text.nonempty',version:'0.1.0-alpha.2',result:'ok',ms:1})).status,0)
   const restoredStats=de(['feedback','stats'])
@@ -104,5 +107,5 @@ test('additional derived element is registered only in an isolated copy and reus
   assert.equal(rejected.status,2);assert.equal(rejected.body.error.code,'UNKNOWN_ELEMENT')
   assert.equal(readFileSync(join(consumer,'.local','feedback.jsonl'),'utf8'),beforeRejectedWrite)
   assert.equal(readFileSync(join(ROOT,'packages/cli/catalog.json'),'utf8'),productionBefore)
-  assert.equal(cli(ROOT,['verify']).body.result.length,14)
+  assert.equal(cli(ROOT,['verify']).body.result.length,18)
 })

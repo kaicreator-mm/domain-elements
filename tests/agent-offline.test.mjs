@@ -45,7 +45,7 @@ test('Chinese source-free consumer: paired corpus, bounded feedback and independ
   assert.deepEqual(stats.byElement[id]['0.1.0-alpha.2'],{ok:1,reject:1,unconfirmed:1,total:3})
   assert.match(readFileSync(join(c.cwd,'.local','feedback.jsonl'),'utf8'),/data\.pairs\.dedup/)
   c.reinstall()
-  assert.equal(c.de(['verify']).body.result.length,14)
+  assert.equal(c.de(['verify']).body.result.length,18)
   assert.deepEqual(c.de(['run',id],JSON.stringify(input)).body.result,[input[0],input[1]])
 })
 
@@ -73,6 +73,6 @@ test('English source-free consumer: counterexamples, boundaries, mismatch reject
   assert.equal(stats.byElement[boundary]['0.1.0-alpha.2'].total,1)
   assert.ok(!stats.byElement['data.pairs.dedup'])
   c.reinstall()
-  assert.equal(c.de(['verify']).body.result.length,14)
+  assert.equal(c.de(['verify']).body.result.length,18)
   assert.deepEqual(c.de(['run',boundary],JSON.stringify(decisions)).body.result,pairs)
 })

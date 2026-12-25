@@ -14,9 +14,16 @@ export function buildCatalog(sources,allBindings) {
   const entries = []
   for (const {source,pkg,elements} of [...sources].sort((a,b)=>a.source.package.localeCompare(b.source.package))) {
     if (pkg.name !== source.package) throw Object.assign(new Error('PACKAGE_NAME'),{code:'PACKAGE_NAME'})
-    if (elements.some(item=>item.id.split('.')[0]!==source.domain))
+    // Explicit namespace list supports multi-domain packages without cross-matching
+    // sibling namespaces (e.g. agent.handoff.package vs the R3 agent package).
+    const allowedDomains = source.domains ?? (Array.isArray(source.domain) ? source.domain : [source.domain])
+    if (elements.some(item=>!allowedDomains.includes(item.id.split('.')[0])))
       throw Object.assign(new Error('PACKAGE_DOMAIN'),{code:'PACKAGE_DOMAIN'})
-    const packageBindings = new Map([...allBindings].filter(([id])=>id.split('.')[0]===source.domain))
+    // Bindings are matched by exact manifest IDs, while validateManifest enforces each
+    // binding symbol, examples and unbound-binding closure and the final check below
+    // enforces that every binding in allBindings is covered exactly once.
+    const elementIds = new Set(elements.map(item=>item.id))
+    const packageBindings = new Map([...allBindings].filter(([id])=>elementIds.has(id)))
     validateManifest(elements,packageBindings,{requireMetadata:true})
     const symbols = elements.map(item=>item.symbol).sort()
     if (JSON.stringify(symbols)!==JSON.stringify([...source.exports].sort()))
@@ -24,7 +31,7 @@ export function buildCatalog(sources,allBindings) {
     for (const item of elements) {
       if (ids.has(item.id)) throw Object.assign(new Error('DUPLICATE_ID'),{code:'DUPLICATE_ID'})
       ids.add(item.id)
-      if (item.id.split('.')[0]!==source.domain)
+      if (!allowedDomains.includes(item.id.split('.')[0]))
         throw Object.assign(new Error('PACKAGE_DOMAIN'),{code:'PACKAGE_DOMAIN'})
       const {inputContract,outputContract} = manifestContracts(item)
       const symbol=renderers[item.symbol]
