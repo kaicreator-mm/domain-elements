@@ -1,0 +1,472 @@
+{
+  "schemaVersion": 1,
+  "environment": {
+    "node": "v24.21.0",
+    "platform": "win32",
+    "arch": "x64"
+  },
+  "finalSource": {
+    "commit": "c0b03c7362f665f5b3ec2837173e9ea341631660",
+    "tree": "4d540012d87e3aa8bc4f06650a5b8ff5c3dd1fcc",
+    "parent": "752486f875518efb5f90f484184af7568d8a6487"
+  },
+  "commitChain": {
+    "baseline": {
+      "commit": "b0a047437a0cc9efb9d621861cffa2593d8a2e81",
+      "tree": "aac0cc9a02f0932ae3d7e9dc82b22bfb2ad761b2"
+    },
+    "plan": {
+      "commit": "31ae40b61fe39d686f549cf43ab23e975c6c569c",
+      "tree": "087cc937b0c3bcf677a3cecf5dd2975c7f72fd0b"
+    },
+    "E01": {
+      "commit": "a7a914051e84b0102b0f6a12abfe3d6460578206",
+      "tree": "001f517996f01a1d641e3f65d9cbe3eff74b62cb"
+    },
+    "E02": {
+      "commit": "289bb4b67bc75845ded9eb3040f3bdd1f8d46851",
+      "tree": "077ba6c480cebd14adad45654734969512f03e6b"
+    },
+    "E03": {
+      "commit": "eb6610ed0610a1f6faf5e6b8c85e3e66b8c53747",
+      "tree": "7288097bd7de5381213cd5fe04dc102dc3860d83"
+    },
+    "E04_registration": {
+      "commit": "752486f875518efb5f90f484184af7568d8a6487",
+      "tree": "4639efdc9a64a023e2e6bd067c421583504e0557"
+    },
+    "finalSourceOverwriteFix": {
+      "commit": "c0b03c7362f665f5b3ec2837173e9ea341631660",
+      "tree": "4d540012d87e3aa8bc4f06650a5b8ff5c3dd1fcc"
+    }
+  },
+  "layers": {
+    "pure": {
+      "status": "PASS",
+      "meaning": "Deterministic pure functions (rclone plan/parse, manifest build/parse/verify, exchange reducer, handoff render/inspect), contract and catalog validation. No external side effects.",
+      "evidence": {
+        "fullCheckOnFinalSource": {
+          "tests": 226,
+          "pass": 226,
+          "fail": 0,
+          "exitCode": 0,
+          "file": "evidence/npm-check.txt"
+        },
+        "validateManifestRoundtripEntries": 18,
+        "deVerifyEntriesExecutedAndReturnedOnFinalSource": 18,
+        "deVerifyIds": [
+          "agent.context.window",
+          "agent.handoff.package",
+          "agent.llm.fields",
+          "agent.llm.route",
+          "artifact.exchange",
+          "artifact.manifest",
+          "core.draft.sync",
+          "core.json.canonical",
+          "data.pairs.dedup",
+          "data.text.dedup",
+          "data.text.nonempty",
+          "data.text.normalize",
+          "engineering.testing.boundaries",
+          "engineering.testing.counterexamples",
+          "storage.rclone",
+          "ui.chat.page",
+          "ui.dag.page",
+          "ui.list.page"
+        ]
+      }
+    },
+    "fakeRunner": {
+      "status": "PASS",
+      "meaning": "Injected fake runners and simulated remotes; no real rclone spawned in these tests.",
+      "highlights": {
+        "argvSpacesChineseWindowsExactAndShellFalse": true,
+        "readOnlyStagingPullDeniedBeforeRunnerCalls": true,
+        "preAbortedSignalRunnerCallsZero": true,
+        "timeoutWithHangingRunnerReturnsTimeoutAndAbortsSignal": true,
+        "timeoutInducedAbortErrorClassifiedTimeoutNotCancelled": true,
+        "cancelNeverCleansRemote": true,
+        "stderrTokenPathLeakageChecksPassed": true
+      },
+      "e03InterruptedSimulations": {
+        "outboxRuns": 12,
+        "inboxRuns": 12,
+        "modes": [
+          "response-lost",
+          "timeout",
+          "crash-before"
+        ],
+        "allSingleValidPackage": true
+      },
+      "e03ReviewRedGreen": {
+        "red": {
+          "tests": 31,
+          "pass": 27,
+          "fail": 4,
+          "file": "evidence/review-red-E03.txt"
+        },
+        "green": {
+          "tests": 31,
+          "pass": 31,
+          "fail": 0
+        }
+      },
+      "evidenceFiles": [
+        "evidence/focused-e01-e04.txt",
+        "evidence/review-red-E03.txt"
+      ]
+    },
+    "realRcloneLocal": {
+      "status": "PASS_ROUNDTRIP_AND_FIXED_OVERWRITE_GUARD",
+      "scope": "Real local rclone binary v1.75.1 on local filesystem only (isolated temp config local alias backend; no user config read; no network; no Drive; temp dirs deleted).",
+      "binaryVersion": "rclone v1.75.1",
+      "roundtripOnFinalSource": {
+        "relativePath": "中文 往返目录/交付 样本 文件.txt",
+        "bytes": {
+          "original": 101,
+          "remote": 101,
+          "pulled": 101
+        },
+        "sha256": {
+          "original": "c0da0cb0373028ee9f91a14179465ba8d1f6ed1b6ef947742a5a477047274313",
+          "hostRemoteReadback": "c0da0cb0373028ee9f91a14179465ba8d1f6ed1b6ef947742a5a477047274313",
+          "hostPulledReadback": "c0da0cb0373028ee9f91a14179465ba8d1f6ed1b6ef947742a5a477047274313",
+          "allEqual": true
+        },
+        "backendReportedSha256MatchesHost": true,
+        "weakIdentityLocalBackend": true,
+        "pureParserParsedRealLsjsonStat": true
+      },
+      "overwriteRedBeforeFix": {
+        "sourceCommit": "752486f875518efb5f90f484184af7568d8a6487",
+        "flag": "--immutable",
+        "probeExitCode": 1,
+        "sha256A": "6469e5a41909e019eac17bbc6031d0718645d80da238ab9b4aca537939e4c87e",
+        "sha256B": "961055dddf9a79eaf70dd4a09730e6d9b7312acb590b23bca826dd8c290e68bb",
+        "secondPutBOk": true,
+        "overwrittenByB": true,
+        "remoteStillA": false,
+        "evidenceFile": "evidence/overwrite-red.txt"
+      },
+      "overwriteGreenAfterFix": {
+        "sourceCommit": "c0b03c7362f665f5b3ec2837173e9ea341631660",
+        "flag": "--ignore-existing",
+        "firstPutAOk": true,
+        "secondPutBExitZeroDueToSkip": true,
+        "transferHashCheckedOnExitZeroReceipt": false,
+        "remoteShaAfterSecondPut": "6469e5a41909e019eac17bbc6031d0718645d80da238ab9b4aca537939e4c87e",
+        "remoteStillByteIdenticalToA": true,
+        "hostReadbackMatchesB": false,
+        "hostReadbackDetectsConflictForB": true,
+        "sameBytesSecondPutDedupeKeepsA": true,
+        "pullFirstOk": true,
+        "pullPulledSha256MatchesA": true,
+        "pullSecondSameTargetPreflightCode": "CONFLICT",
+        "pulledLocalUnchanged": true,
+        "evidenceFile": "evidence/overwrite-green.json"
+      },
+      "focusedTestsOnFinalSource": {
+        "tests": 104,
+        "pass": 104,
+        "fail": 0,
+        "exitCode": 0,
+        "file": "evidence/focused-e01-e04.txt"
+      },
+      "semantics": "Skip on existing destination may exit 0 with hashChecked=false; identical bytes dedupe via skip, different bytes leave A intact and are flagged as conflict by Host SHA-256 readback; READY requires readback-verified with verified:true, never exit 0 alone."
+    },
+    "offlineConsumer": {
+      "status": "PASS",
+      "sourceCommit": "c0b03c7362f665f5b3ec2837173e9ea341631660",
+      "bundle": {
+        "archivesCount": 7,
+        "capabilityPackages": 6,
+        "cliIncluded": true,
+        "verifyFormat": 2
+      },
+      "freshEmptyNpmCachePerConsumer": true,
+      "offlineFlagUsed": true,
+      "standaloneExchangeOnlyConsumer": {
+        "installedCli": false,
+        "importAndCallAllFourOk": true,
+        "importCallsResult": {
+          "argv": [
+            "lsjson",
+            "--hash",
+            "--",
+            "drive:root"
+          ],
+          "manifestSha256": "6feab0ce3dbab885ce0d7f886c90b4ab36f79ddf81e7153e06ff0108f1281038",
+          "state": "APPROVED",
+          "handoffFiles": 4
+        },
+        "installedHashesMatchSourceLock": true
+      },
+      "bundleSevenArchiveConsumer": {
+        "deVerifyCount": 18,
+        "deVerifyIds": [
+          "agent.context.window",
+          "agent.handoff.package",
+          "agent.llm.fields",
+          "agent.llm.route",
+          "artifact.exchange",
+          "artifact.manifest",
+          "core.draft.sync",
+          "core.json.canonical",
+          "data.pairs.dedup",
+          "data.text.dedup",
+          "data.text.nonempty",
+          "data.text.normalize",
+          "engineering.testing.boundaries",
+          "engineering.testing.counterexamples",
+          "storage.rclone",
+          "ui.chat.page",
+          "ui.dag.page",
+          "ui.list.page"
+        ],
+        "positiveDescribeCount": 4,
+        "positiveRunsMatchedExpected": 4,
+        "negativeRunsExit2": [
+          {
+            "id": "storage.rclone",
+            "exitCode": 2,
+            "errorCode": "OUT_OF_SCOPE"
+          },
+          {
+            "id": "artifact.manifest",
+            "exitCode": 2,
+            "errorCode": "OUT_OF_SCOPE"
+          },
+          {
+            "id": "artifact.exchange",
+            "exitCode": 2,
+            "errorCode": "OUT_OF_SCOPE"
+          },
+          {
+            "id": "agent.handoff.package",
+            "exitCode": 2,
+            "errorCode": "OUT_OF_SCOPE"
+          }
+        ],
+        "searchTopIdsCorrect": true,
+        "singleResolveAllFourOk": true,
+        "directImportTypes": [
+          "function",
+          "function",
+          "function",
+          "function"
+        ],
+        "installedHashesMatchSourceLock": true
+      },
+      "evidenceFiles": [
+        "evidence/offline.json",
+        "evidence/offline-steps.txt"
+      ]
+    }
+  },
+  "redGreenLedger": [
+    {
+      "node": "E01 TDD",
+      "red": {
+        "tests": 1,
+        "pass": 0,
+        "fail": 1,
+        "file": "evidence/red-E01.txt"
+      },
+      "green": {
+        "e01Tests": 31,
+        "e01Pass": 31,
+        "note": "verified in focused 104/104 on final source"
+      }
+    },
+    {
+      "node": "E02 TDD",
+      "red": {
+        "tests": 1,
+        "pass": 0,
+        "fail": 1,
+        "file": "evidence/red-E02.txt"
+      },
+      "green": {
+        "e02Tests": 23,
+        "e02Pass": 23
+      }
+    },
+    {
+      "node": "E03 TDD",
+      "red": {
+        "tests": 1,
+        "pass": 0,
+        "fail": 1,
+        "file": "evidence/red-E03.txt"
+      },
+      "green": {
+        "e03InitialTests": 27,
+        "e03InitialPass": 27,
+        "e03FinalPass": 31
+      }
+    },
+    {
+      "node": "E03 review (four checks)",
+      "red": {
+        "tests": 31,
+        "pass": 27,
+        "fail": 4,
+        "file": "evidence/review-red-E03.txt"
+      },
+      "green": {
+        "tests": 31,
+        "pass": 31,
+        "file": "evidence/focused-e01-e04.txt"
+      }
+    },
+    {
+      "node": "E04 initial TDD",
+      "red": {
+        "tests": 1,
+        "pass": 0,
+        "fail": 1,
+        "file": "evidence/red-E04.txt"
+      },
+      "green": {
+        "note": "converged to full registered package"
+      }
+    },
+    {
+      "node": "E04 replyPath review",
+      "red": {
+        "tests": 18,
+        "pass": 17,
+        "fail": 1,
+        "file": "evidence/review-red-E04.txt"
+      },
+      "green": {
+        "e04TestsNow": 19,
+        "e04PassNow": 19,
+        "file": "evidence/green-e04.txt"
+      }
+    },
+    {
+      "node": "P1 real local rclone overwrite",
+      "red": {
+        "probeExitCode": 1,
+        "overwrittenByB": true,
+        "file": "evidence/overwrite-red.txt"
+      },
+      "green": {
+        "remoteStillByteIdenticalToA": true,
+        "hostReadbackDetectsConflictForB": true,
+        "focusedTests": "104/104",
+        "fullCheck": "226/226",
+        "file": "evidence/overwrite-green.json"
+      }
+    }
+  ],
+  "cliDescribe": [
+    {
+      "id": "storage.rclone",
+      "package": "@kaicreator/de-exchange",
+      "version": "0.1.0-alpha.4",
+      "symbol": "rclone",
+      "inputContract": "rclone-request-v1",
+      "outputContract": "rclone-result-v1",
+      "positiveExit": 0,
+      "positiveEvidence": "evidence/describe-storage.rclone.json",
+      "negativeId": "storage.rclone.missing",
+      "negativeExit": 2,
+      "negativeErrorCode": "UNKNOWN_ELEMENT",
+      "negativeEvidence": "evidence/describe-storage.rclone-negative.json"
+    },
+    {
+      "id": "artifact.manifest",
+      "package": "@kaicreator/de-exchange",
+      "version": "0.1.0-alpha.4",
+      "symbol": "manifest",
+      "inputContract": "manifest-request-v1",
+      "outputContract": "manifest-result-v1",
+      "positiveExit": 0,
+      "positiveEvidence": "evidence/describe-artifact.manifest.json",
+      "negativeId": "artifact.unknown",
+      "negativeExit": 2,
+      "negativeErrorCode": "UNKNOWN_ELEMENT",
+      "negativeEvidence": "evidence/describe-artifact.manifest-negative.json"
+    },
+    {
+      "id": "artifact.exchange",
+      "package": "@kaicreator/de-exchange",
+      "version": "0.1.0-alpha.4",
+      "symbol": "exchange",
+      "inputContract": "exchange-request-v1",
+      "outputContract": "exchange-result-v1",
+      "positiveExit": 0,
+      "positiveEvidence": "evidence/describe-artifact.exchange.json",
+      "negativeId": "artifact.exchange.missing",
+      "negativeExit": 2,
+      "negativeErrorCode": "UNKNOWN_ELEMENT",
+      "negativeEvidence": "evidence/describe-artifact.exchange-negative.json"
+    },
+    {
+      "id": "agent.handoff.package",
+      "package": "@kaicreator/de-exchange",
+      "version": "0.1.0-alpha.4",
+      "symbol": "handoffPackage",
+      "inputContract": "handoff-request-v1",
+      "outputContract": "handoff-result-v1",
+      "positiveExit": 0,
+      "positiveEvidence": "evidence/describe-agent.handoff.package.json",
+      "negativeId": "agent.handoff.missing",
+      "negativeExit": 2,
+      "negativeErrorCode": "UNKNOWN_ELEMENT",
+      "negativeEvidence": "evidence/describe-agent.handoff.package-negative.json"
+    }
+  ],
+  "writeSetAndDeviations": {
+    "evidenceFile": "evidence/write-sets.json",
+    "toolFilesModifiedBeyondOriginalWriteSets": [
+      "tools/validate.mjs",
+      "tools/catalog.mjs",
+      "tools/packages.mjs"
+    ],
+    "toolAuthorization": "Issue comment 8075393113 (minimal tool write-set extension)",
+    "testAdaptationIssues": [
+      "8075648486",
+      "8075752898",
+      "8075812974",
+      "8075912707",
+      "8075983521"
+    ],
+    "p1LinearFixAuthorization": "Coordinator instruction after real-local rclone exposed P1 --immutable overwrite; limited to rclone.mjs, exchange-E01.test.mjs, exchange-E04.test.mjs and SKILL.md; linear commit c0b03c7 (parent 752486f).",
+    "registryRestoredIdenticalToE03Commit": true
+  },
+  "notRun": {
+    "realDrive": {
+      "status": "NOT_RUN",
+      "reason": "Real Google Drive / external remote access and credentials are forbidden in this repository scope; local alias filesystem runs do not prove Drive behavior."
+    },
+    "realGeminiOrExternalPeer": {
+      "status": "NOT_RUN",
+      "reason": "Real Gemini/external peer collaboration and model execution are forbidden here; offline local consumers and synthetic fixtures are not external adoption."
+    },
+    "tallyRealAdoptionAndRelease": {
+      "status": "NOT_RUN",
+      "reason": "Publishing, deploying, merging to main and Tally-side real business adoption receipts are out of scope for this subtask."
+    }
+  },
+  "integrity": {
+    "sha256sumsFile": "SHA256SUMS",
+    "sha256sumsCoverage": "Every file under docs/r4/validation/ except SHA256SUMS itself (including REPORT.md, results.json, experience.jsonl, source-lock.json and all evidence/* files); exact file-set equality verified after generation.",
+    "evidenceCommitAndSha256SumsReceipt": "Provided by main session in Issue receipt after evidence push (intentionally NOT embedded here to avoid self-reference).",
+    "sensitiveScanBeforeSums": {
+      "findings": 0,
+      "rules": [
+        "windows-drive-abs",
+        "posix-machine-user-temp-path",
+        "user-directory-segment",
+        "email-like-account",
+        "token-cookie-password-or-key-material",
+        "external-url",
+        "google-drive-docs-domain"
+      ]
+    },
+    "tgzOrNodeModulesPresent": false
+  }
+}

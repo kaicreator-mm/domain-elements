@@ -1,0 +1,542 @@
+{
+  "ok": true,
+  "result": {
+    "id": "storage.rclone",
+    "symbol": "rclone",
+    "inputContract": "rclone-request-v1",
+    "outputContract": "rclone-result-v1",
+    "capabilities": [
+      "rclone-argv-plan",
+      "lsjson-parse",
+      "bounded-transfer",
+      "read-only-staging"
+    ],
+    "origin": {
+      "kind": "local",
+      "sourceRef": "kaicreator-mm/domain-elements@31ae40b61fe39d686f549cf43ab23e975c6c569c:packages/exchange/elements.json#storage.rclone"
+    },
+    "summary": "Bounded rclone probe/list/pull/put argv plan and lsjson/transfer result parser / 有界 rclone 参数计划与结果解析，不执行外部程序",
+    "terms": [
+      "rclone",
+      "storage",
+      "exchange",
+      "drive",
+      "remote",
+      "lsjson",
+      "copyto",
+      "probe",
+      "list",
+      "pull",
+      "put",
+      "文件交换",
+      "远端存储",
+      "网盘"
+    ],
+    "avoid": "Executing external programs from manifests, shell=true, free flags, sync/bisync/delete/purge, overwriting conflicts, or treating MD5/mtime as SHA-256. Host must supply executable and staging bindings and verify real SHA-256 readback.",
+    "example": {
+      "operation": "list",
+      "remoteKey": "exchange",
+      "relativePath": "inbox",
+      "executable": "/usr/local/bin/rclone",
+      "remotes": {
+        "exchange": "drive:AgentExchange"
+      }
+    },
+    "expected": {
+      "operation": "list",
+      "executable": "/usr/local/bin/rclone",
+      "argv": [
+        "lsjson",
+        "--hash",
+        "--",
+        "drive:AgentExchange/inbox"
+      ],
+      "shell": false,
+      "timeoutMs": 30000,
+      "maxStdoutBytes": 4194304,
+      "maxStderrBytes": 65536,
+      "limits": {
+        "maxBytes": 104857600,
+        "maxEntries": 100,
+        "maxStdoutBytes": 4194304
+      },
+      "remote": "drive:AgentExchange/inbox",
+      "local": null,
+      "stagingRoot": null
+    },
+    "package": "@kaicreator/de-exchange",
+    "version": "0.1.0-alpha.4",
+    "input": {
+      "type": "object",
+      "properties": {
+        "operation": {
+          "enum": [
+            "probe",
+            "list",
+            "pull",
+            "put"
+          ]
+        },
+        "remoteKey": {
+          "type": "string"
+        },
+        "relativePath": {
+          "type": "string"
+        },
+        "stagingKey": {
+          "type": "string"
+        },
+        "timeoutMs": {
+          "type": "integer"
+        },
+        "limits": {
+          "type": "object",
+          "properties": {
+            "maxBytes": {
+              "type": "integer"
+            },
+            "maxEntries": {
+              "type": "integer"
+            },
+            "maxStdoutBytes": {
+              "type": "integer"
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "expect": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "size": {
+              "type": "integer"
+            },
+            "modTime": {
+              "type": "string"
+            },
+            "sha256": {
+              "type": "string"
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "executable": {
+          "type": "string"
+        },
+        "remotes": {
+          "type": "row",
+          "minKeys": 0,
+          "maxKeys": 128,
+          "values": {
+            "type": "string"
+          }
+        },
+        "staging": {
+          "type": "row",
+          "minKeys": 0,
+          "maxKeys": 128,
+          "values": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "root": {
+                    "type": "string"
+                  },
+                  "readOnly": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              }
+            ]
+          }
+        },
+        "outcome": {
+          "type": "object",
+          "properties": {
+            "exitCode": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "enum": [
+                    null
+                  ]
+                }
+              ]
+            },
+            "stdout": {
+              "type": "string"
+            },
+            "stderr": {
+              "type": "string"
+            },
+            "timedOut": {
+              "type": "boolean"
+            },
+            "aborted": {
+              "type": "boolean"
+            },
+            "spawnCode": {
+              "type": "string"
+            },
+            "bytes": {
+              "type": "integer"
+            },
+            "sha256": {
+              "type": "string"
+            },
+            "outputLimit": {
+              "type": "boolean"
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "operation",
+        "remoteKey"
+      ],
+      "additionalProperties": false
+    },
+    "output": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "enum": [
+                "probe",
+                "list",
+                "pull",
+                "put"
+              ]
+            },
+            "executable": {
+              "type": "string"
+            },
+            "argv": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 64
+            },
+            "shell": {
+              "type": "boolean"
+            },
+            "timeoutMs": {
+              "type": "integer"
+            },
+            "maxStdoutBytes": {
+              "type": "integer"
+            },
+            "maxStderrBytes": {
+              "type": "integer"
+            },
+            "limits": {
+              "type": "object",
+              "properties": {
+                "maxBytes": {
+                  "type": "integer"
+                },
+                "maxEntries": {
+                  "type": "integer"
+                },
+                "maxStdoutBytes": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "maxBytes",
+                "maxEntries",
+                "maxStdoutBytes"
+              ],
+              "additionalProperties": false
+            },
+            "remote": {
+              "type": "string"
+            },
+            "local": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "enum": [
+                    null
+                  ]
+                }
+              ]
+            },
+            "stagingRoot": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "enum": [
+                    null
+                  ]
+                }
+              ]
+            }
+          },
+          "required": [
+            "operation",
+            "executable",
+            "argv",
+            "shell",
+            "timeoutMs",
+            "maxStdoutBytes",
+            "maxStderrBytes",
+            "limits",
+            "remote",
+            "local",
+            "stagingRoot"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "enum": [
+                "probe"
+              ]
+            },
+            "entry": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "enum": [
+                        null
+                      ]
+                    }
+                  ]
+                },
+                "name": {
+                  "type": "string"
+                },
+                "type": {
+                  "enum": [
+                    "file",
+                    "dir"
+                  ]
+                },
+                "size": {
+                  "type": "integer"
+                },
+                "modTime": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "enum": [
+                        null
+                      ]
+                    }
+                  ]
+                },
+                "hashes": {
+                  "type": "object",
+                  "properties": {
+                    "md5": {
+                      "type": "string"
+                    },
+                    "sha1": {
+                      "type": "string"
+                    },
+                    "sha256": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [],
+                  "additionalProperties": false
+                },
+                "weakIdentity": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "type",
+                "size",
+                "modTime",
+                "hashes",
+                "weakIdentity"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "operation",
+            "entry"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "enum": [
+                "list"
+              ]
+            },
+            "entries": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "enum": [
+                          null
+                        ]
+                      }
+                    ]
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "type": {
+                    "enum": [
+                      "file",
+                      "dir"
+                    ]
+                  },
+                  "size": {
+                    "type": "integer"
+                  },
+                  "modTime": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "enum": [
+                          null
+                        ]
+                      }
+                    ]
+                  },
+                  "hashes": {
+                    "type": "object",
+                    "properties": {
+                      "md5": {
+                        "type": "string"
+                      },
+                      "sha1": {
+                        "type": "string"
+                      },
+                      "sha256": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [],
+                    "additionalProperties": false
+                  },
+                  "weakIdentity": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "id",
+                  "name",
+                  "type",
+                  "size",
+                  "modTime",
+                  "hashes",
+                  "weakIdentity"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 10000
+            },
+            "total": {
+              "type": "integer"
+            },
+            "truncated": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "operation",
+            "entries",
+            "total",
+            "truncated"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "enum": [
+                "pull",
+                "put"
+              ]
+            },
+            "transfer": {
+              "type": "object",
+              "properties": {
+                "relativePath": {
+                  "type": "string"
+                },
+                "completed": {
+                  "type": "boolean"
+                },
+                "hashChecked": {
+                  "type": "boolean"
+                },
+                "bytes": {
+                  "type": "integer"
+                },
+                "sha256": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "relativePath",
+                "completed",
+                "hashChecked"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "operation",
+            "transfer"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "runtime": "node>=24",
+    "effects": [],
+    "maturity": "experimental",
+    "skill": "@kaicreator/de-exchange/SKILL.md"
+  }
+}

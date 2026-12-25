@@ -1,0 +1,54 @@
+{
+  "ok": true,
+  "sourceCommit": "c0b03c7362f665f5b3ec2837173e9ea341631660",
+  "binary": {
+    "version": "rclone v1.75.1",
+    "arch": "amd64",
+    "shell": false
+  },
+  "environment": {
+    "scope": "local filesystem only (isolated temp local alias backend, isolated RCLONE_CONFIG)",
+    "networkUsed": false,
+    "driveUsed": false,
+    "userConfigRead": false,
+    "syntheticContentOnly": true
+  },
+  "syntheticRelativePaths": {
+    "directory": "中文 往返目录",
+    "file": "交付 样本 文件.txt",
+    "relativePath": "中文 往返目录/交付 样本 文件.txt"
+  },
+  "operations": {
+    "putOk": true,
+    "listOk": true,
+    "pullOk": true
+  },
+  "entryParsedFromRealLsjson": {
+    "name": "交付 样本 文件.txt",
+    "type": "file",
+    "size": 101,
+    "hashes": {
+      "md5": "3e40233cb2cf0ebe62583d8614476cab",
+      "sha1": "37388f1a82dfba2f8183ca580c81e9bcb334bbbf",
+      "sha256": "c0da0cb0373028ee9f91a14179465ba8d1f6ed1b6ef947742a5a477047274313"
+    },
+    "weakIdentity": true
+  },
+  "pureParserOnRealStatStdout": {
+    "name": "交付 样本 文件.txt",
+    "size": 101,
+    "sha256Hash": "c0da0cb0373028ee9f91a14179465ba8d1f6ed1b6ef947742a5a477047274313"
+  },
+  "sha256": {
+    "original": "c0da0cb0373028ee9f91a14179465ba8d1f6ed1b6ef947742a5a477047274313",
+    "hostRemoteReadback": "c0da0cb0373028ee9f91a14179465ba8d1f6ed1b6ef947742a5a477047274313",
+    "hostPulledReadback": "c0da0cb0373028ee9f91a14179465ba8d1f6ed1b6ef947742a5a477047274313",
+    "allEqual": true
+  },
+  "bytes": {
+    "original": 101,
+    "remote": 101,
+    "pulled": 101
+  },
+  "backendReportedSha256MatchesHost": true
+}

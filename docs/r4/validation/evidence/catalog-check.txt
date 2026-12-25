@@ -1,0 +1,1 @@
+node tools/catalog.mjs --check -> exit 0 (catalog byte-identical to committed catalog.json on c0b03c7)

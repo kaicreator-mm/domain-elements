@@ -1,0 +1,133 @@
+✔ API surface, pure module imports, constants and state/event catalogs (6.8614ms)
+✔ outbox happy chain DRAFT→APPROVED→UPLOADING→VERIFYING→READY→WAITING_REPLY with READY written last (10.4137ms)
+✔ partial readback before READY resumes UPLOADING with only missing items and still writes READY last (1.2531ms)
+✔ READY.json is never emitted by upload and readback failure before READY never writes READY (2.9748ms)
+✔ inbox happy chain DISCOVERED→STAGED→CHECKED→PREVIEWED→APPLIED stages privately then verifies then applies (6.668ms)
+✔ missing READY on inbox stops at PARTIAL, never becomes loose file, and retries probe first (4.877ms)
+✔ interrupt/replay after each outbox step yields exactly ONE valid package with probe-first recovery (54.0342ms)
+✔ inbox interrupt/replay at every step applies exactly one valid package and never duplicates local apply (51.981ms)
+✔ replayable event fixture with fixed event sequence and effect counts replays without any side effects (7.4951ms)
+✔ crash before executing persisted pending effect replays effect idempotently via dispatch-pending (1.7765ms)
+✔ response loss during write-ready detects remote READY via inspect and never writes READY twice (3.3717ms)
+✔ remote-inspected partial upload reports partial=true and upload effect contains only missing items (0.7718ms)
+✔ remote-inspected with only MD5/size metadata never trusts it as SHA-256 and schedules readback verify (1.7131ms)
+✔ same idempotency key: same manifest digest replays original receipt from ledger; different digest conflicts (1.8735ms)
+✔ requestId binds one request body: same body replays original receipt, different body conflicts (1.1764ms)
+✔ requestId different body uses clean differing field and keeps original binding (0.9992ms)
+✔ inbox same name different ID -> CONFLICT; same ID different digest -> CONFLICT; same ID same digest dedupes (1.1352ms)
+✔ loose items require explicit selection, keep unverified trust and dedupe by source ID/revision/hash (2.7402ms)
+✔ corrupted staging download maps to RETRYABLE and retry uses fresh private staging then applies once (7.0797ms)
+✔ interrupted local apply retries with identical idempotency dedupe key so Host applies once (1.1284ms)
+✔ stale attempt events ignored and cancel never cleans remote nor resumes work (2.8937ms)
+✔ preview invalidation on scope/source/control/manifest change discards old preview without rewriting history (0.8482ms)
+✔ scope, mapping, tenant, principal, peer, direction and packageId isolation (1.4351ms)
+✔ unknown events and disallowed transitions are no-ops without state mutation or effects (1.0722ms)
+✔ input immutability, determinism and stable request digest under key reordering (1.7276ms)
+✔ consumes real E01 failure envelopes and maps to UNKNOWN_REMOTE / CONFLICT / REJECTED (29.1835ms)
+✔ input validation rejects malformed envelopes, bad paths, MD5 hashes, prototype keys and oversize state (3.3559ms)
+✖ review: readback-verified and verified without report or non-boolean verified raise stable INVALID_REQUEST (2.7796ms)
+✖ review: READY present without manifestSha256 never reaches WAITING_REPLY or CHECKED and converges via readback/PARTIAL (1.0793ms)
+✖ review: providing mismatched packageId on readback/verify/inspect events is CONFLICT on outbox and inbox (0.9071ms)
+✖ review: uppercase event.manifestSha256 normalized to lowercase for bind, compare, state and replay (1.6719ms)
+ℹ tests 31
+ℹ suites 0
+ℹ pass 27
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 398.7876
+
+✖ failing tests:
+
+test at tests\exchange-E03.test.mjs:1368:1
+✖ review: readback-verified and verified without report or non-boolean verified raise stable INVALID_REQUEST (2.7796ms)
+  AssertionError [ERR_ASSERTION]: expected INVALID_REQUEST, got Cannot read properties of undefined (reading 'verified')
+  + actual - expected
+
+  + undefined
+  - 'INVALID_REQUEST'
+
+      at Object.<anonymous> (fil<abs-path>)
+      at expectedException (node:assert:578:17)
+      at expectsError (node:assert:703:21)
+      at strict.throws (node:assert:759:3)
+      at throwsCode (fil<abs-path>)
+      at TestContext.<anonymous> (fil<abs-path>)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: 'INVALID_REQUEST',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\exchange-E03.test.mjs:1398:1
+✖ review: READY present without manifestSha256 never reaches WAITING_REPLY or CHECKED and converges via readback/PARTIAL (1.0793ms)
+  AssertionError [ERR_ASSERTION]: Expected "actual" to be strictly unequal to:
+
+  'WAITING_REPLY'
+      at TestContext.<anonymous> (fil<abs-path>)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'WAITING_REPLY',
+    expected: 'WAITING_REPLY',
+    operator: 'notStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests\exchange-E03.test.mjs:1456:1
+✖ review: providing mismatched packageId on readback/verify/inspect events is CONFLICT on outbox and inbox (0.9071ms)
+  AssertionError [ERR_ASSERTION]: readback-verified with wrong packageId must be CONFLICT
+  + actual - expected
+
+  + 'READY'
+  - 'CONFLICT'
+
+      at TestContext.<anonymous> (fil<abs-path>)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'READY',
+    expected: 'CONFLICT',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\exchange-E03.test.mjs:1505:1
+✖ review: uppercase event.manifestSha256 normalized to lowercase for bind, compare, state and replay (1.6719ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+
+  + 'CONFLICT'
+  - 'READY'
+
+      at TestContext.<anonymous> (fil<abs-path>)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'CONFLICT',
+    expected: 'READY',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

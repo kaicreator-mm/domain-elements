@@ -1,0 +1,27 @@
+✔ all four R4 IDs and contracts are registered with real bounded schemas and explicit bindings (36.2309ms)
+✔ tools catalog generation is clean via npm run catalog and catalog.json has 18 entries (206.4379ms)
+✔ CLI search finds the four R4 IDs and does not disturb R3 search behavior (1572.7754ms)
+✔ four real CLI describe positive and negative cases plus resolve positive/negative (1574.3836ms)
+✔ CLI run storage.rclone positive plan/parse and negative bounds/errors with single JSON envelope (896.9545ms)
+✔ CLI run artifact.manifest positive build/verify and negative integrity/limits/shape (642.6737ms)
+✔ CLI run artifact.exchange positive transitions and negatives (532.8605ms)
+✔ R3 IDs and legacy verify smoke list remain intact and usable (167.7103ms)
+✔ handoffPackage render generates docs, attachments, launchText and E02-ready manifestInput deterministically (7.5652ms)
+✔ handoffPackage supports English locale, taskKey and nullable replyTo (1.0873ms)
+✔ handoffPackage warns on missing context, unbound source/scope and never fabricates them (0.7449ms)
+✔ handoffPackage plain-text attachments enforce limits, paths, duplicates and reserved names (3.5966ms)
+✔ handoffPackage treats embedded commands and links as untrusted text only and never executes them (5.862ms)
+✔ handoffPackage inspect verifies manifest/digests/READY, preserves bindings and never elevates trust (5.4011ms)
+✔ CLI run agent.handoff.package render/inspect positive and negative envelopes (653.9167ms)
+✔ offline standalone exchange package installs into fresh empty cache and imports four capabilities (1891.8664ms)
+✔ offline full 7-package CLI consumer runs four IDs via de CLI and import, and keeps all 14 R3 IDs (9119.8243ms)
+✔ review E04: malicious scope keys never produce traversal or absolute default replyPath (1.1743ms)
+✔ review contracts: enumerable normal registry, context:null, bounded E01 outcome and closed objects (1136.4708ms)
+ℹ tests 19
+ℹ suites 0
+ℹ pass 19
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 18697.0916

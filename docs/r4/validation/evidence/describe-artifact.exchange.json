@@ -1,0 +1,4909 @@
+{
+  "ok": true,
+  "result": {
+    "id": "artifact.exchange",
+    "symbol": "exchange",
+    "inputContract": "exchange-request-v1",
+    "outputContract": "exchange-result-v1",
+    "capabilities": [
+      "exchange-reducer",
+      "idempotency",
+      "probe-before-retry",
+      "state-machine"
+    ],
+    "origin": {
+      "kind": "local",
+      "sourceRef": "kaicreator-mm/domain-elements@eb6610ed0610a1f6faf5e6b8c85e3e66b8c53747:packages/exchange/elements.json#artifact.exchange"
+    },
+    "summary": "Replayable outbox/inbox exchange state reducer with idempotency and probe-first recovery / 可重放收发状态机与幂等去重、先查证再补缺的状态归约",
+    "terms": [
+      "reducer",
+      "exchange",
+      "idempotent",
+      "state machine",
+      "状态机",
+      "收发状态",
+      "幂等",
+      "回执去重"
+    ],
+    "avoid": "Executing side effects inside the reducer, blind rewrites after timeout or lost response, remote cleanup after cancel, or trusting READY as peer execution",
+    "example": {
+      "state": "DRAFT",
+      "event": {
+        "type": "approve"
+      },
+      "identity": {
+        "tenant": "t1",
+        "principal": "host-agent",
+        "scope": {
+          "projectId": "p1",
+          "versionId": "v1",
+          "repoId": "r1",
+          "ref": "feature/a"
+        },
+        "mappingVersion": "m1",
+        "direction": "outbox",
+        "peer": "gemini",
+        "packageId": "pkg-001"
+      },
+      "attempt": 1
+    },
+    "expected": {
+      "newState": {
+        "status": "APPROVED",
+        "direction": "outbox",
+        "pending": null,
+        "pendingEffect": null,
+        "attempt": 1,
+        "idempotencyKey": "{\"tenant\":\"t1\",\"principal\":\"host-agent\",\"scope\":{\"projectId\":\"p1\",\"versionId\":\"v1\",\"repoId\":\"r1\",\"ref\":\"feature/a\"},\"mappingVersion\":\"m1\",\"direction\":\"outbox\",\"peer\":\"gemini\",\"packageId\":\"pkg-001\"}",
+        "identity": {
+          "tenant": "t1",
+          "principal": "host-agent",
+          "scope": {
+            "projectId": "p1",
+            "versionId": "v1",
+            "repoId": "r1",
+            "ref": "feature/a"
+          },
+          "mappingVersion": "m1",
+          "direction": "outbox",
+          "peer": "gemini",
+          "packageId": "pkg-001"
+        },
+        "manifestSha256": null,
+        "files": [],
+        "confirmed": [],
+        "missing": [],
+        "partial": false,
+        "readyWritten": false,
+        "stagingId": null,
+        "previewValid": true,
+        "remoteSource": null,
+        "resumeStatus": null,
+        "resumePending": null,
+        "receipt": {
+          "kind": "step",
+          "packageId": "pkg-001",
+          "idempotencyKey": "{\"tenant\":\"t1\",\"principal\":\"host-agent\",\"scope\":{\"projectId\":\"p1\",\"versionId\":\"v1\",\"repoId\":\"r1\",\"ref\":\"feature/a\"},\"mappingVersion\":\"m1\",\"direction\":\"outbox\",\"peer\":\"gemini\",\"packageId\":\"pkg-001\"}",
+          "manifestSha256": null,
+          "status": "APPROVED",
+          "reason": "APPROVED",
+          "attempt": 1
+        },
+        "committedReceipt": null,
+        "receipts": {},
+        "ledger": [],
+        "history": [
+          {
+            "from": "DRAFT",
+            "to": "APPROVED",
+            "event": "approve",
+            "attempt": 1
+          }
+        ],
+        "retryable": false,
+        "reason": "APPROVED"
+      },
+      "nextState": {
+        "status": "APPROVED",
+        "direction": "outbox",
+        "pending": null,
+        "pendingEffect": null,
+        "attempt": 1,
+        "idempotencyKey": "{\"tenant\":\"t1\",\"principal\":\"host-agent\",\"scope\":{\"projectId\":\"p1\",\"versionId\":\"v1\",\"repoId\":\"r1\",\"ref\":\"feature/a\"},\"mappingVersion\":\"m1\",\"direction\":\"outbox\",\"peer\":\"gemini\",\"packageId\":\"pkg-001\"}",
+        "identity": {
+          "tenant": "t1",
+          "principal": "host-agent",
+          "scope": {
+            "projectId": "p1",
+            "versionId": "v1",
+            "repoId": "r1",
+            "ref": "feature/a"
+          },
+          "mappingVersion": "m1",
+          "direction": "outbox",
+          "peer": "gemini",
+          "packageId": "pkg-001"
+        },
+        "manifestSha256": null,
+        "files": [],
+        "confirmed": [],
+        "missing": [],
+        "partial": false,
+        "readyWritten": false,
+        "stagingId": null,
+        "previewValid": true,
+        "remoteSource": null,
+        "resumeStatus": null,
+        "resumePending": null,
+        "receipt": {
+          "kind": "step",
+          "packageId": "pkg-001",
+          "idempotencyKey": "{\"tenant\":\"t1\",\"principal\":\"host-agent\",\"scope\":{\"projectId\":\"p1\",\"versionId\":\"v1\",\"repoId\":\"r1\",\"ref\":\"feature/a\"},\"mappingVersion\":\"m1\",\"direction\":\"outbox\",\"peer\":\"gemini\",\"packageId\":\"pkg-001\"}",
+          "manifestSha256": null,
+          "status": "APPROVED",
+          "reason": "APPROVED",
+          "attempt": 1
+        },
+        "committedReceipt": null,
+        "receipts": {},
+        "ledger": [],
+        "history": [
+          {
+            "from": "DRAFT",
+            "to": "APPROVED",
+            "event": "approve",
+            "attempt": 1
+          }
+        ],
+        "retryable": false,
+        "reason": "APPROVED"
+      },
+      "status": "APPROVED",
+      "effects": [],
+      "effect": null,
+      "retryable": false,
+      "reason": "APPROVED",
+      "receipt": {
+        "kind": "step",
+        "packageId": "pkg-001",
+        "idempotencyKey": "{\"tenant\":\"t1\",\"principal\":\"host-agent\",\"scope\":{\"projectId\":\"p1\",\"versionId\":\"v1\",\"repoId\":\"r1\",\"ref\":\"feature/a\"},\"mappingVersion\":\"m1\",\"direction\":\"outbox\",\"peer\":\"gemini\",\"packageId\":\"pkg-001\"}",
+        "manifestSha256": null,
+        "status": "APPROVED",
+        "reason": "APPROVED",
+        "attempt": 1
+      }
+    },
+    "package": "@kaicreator/de-exchange",
+    "version": "0.1.0-alpha.4",
+    "input": {
+      "type": "object",
+      "properties": {
+        "state": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "type": "string"
+                },
+                "direction": {
+                  "enum": [
+                    "outbox",
+                    "inbox"
+                  ]
+                },
+                "pending": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "enum": [
+                        null
+                      ]
+                    }
+                  ]
+                },
+                "pendingEffect": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "type": "string"
+                        },
+                        "idempotencyKey": {
+                          "type": "string"
+                        },
+                        "mode": {
+                          "type": "string"
+                        },
+                        "attempt": {
+                          "type": "integer"
+                        },
+                        "items": {
+                          "anyOf": [
+                            {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "path": {
+                                    "type": "string"
+                                  },
+                                  "bytes": {
+                                    "type": "integer"
+                                  },
+                                  "sha256": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "path",
+                                  "bytes",
+                                  "sha256"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "maxItems": 2000
+                            },
+                            {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              },
+                              "maxItems": 2000
+                            }
+                          ]
+                        },
+                        "includeManifest": {
+                          "type": "boolean"
+                        },
+                        "writeReady": {
+                          "type": "boolean"
+                        },
+                        "exclude": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 16
+                        },
+                        "manifestSha256": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "enum": [
+                                null
+                              ]
+                            }
+                          ]
+                        },
+                        "control": {
+                          "type": "string"
+                        },
+                        "packageId": {
+                          "type": "string"
+                        },
+                        "via": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 8
+                        },
+                        "includeReady": {
+                          "type": "boolean"
+                        },
+                        "target": {
+                          "type": "string"
+                        },
+                        "privateStaging": {
+                          "type": "boolean"
+                        },
+                        "stagingId": {
+                          "type": "string"
+                        },
+                        "maxTextBytes": {
+                          "type": "integer"
+                        },
+                        "dedupeKey": {
+                          "type": "string"
+                        },
+                        "expectManifestSha256": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "enum": [
+                                null
+                              ]
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "idempotencyKey"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "enum": [
+                        null
+                      ]
+                    }
+                  ]
+                },
+                "attempt": {
+                  "type": "integer"
+                },
+                "idempotencyKey": {
+                  "type": "string"
+                },
+                "identity": {
+                  "type": "object",
+                  "properties": {
+                    "tenant": {
+                      "type": "string"
+                    },
+                    "principal": {
+                      "type": "string"
+                    },
+                    "scope": {
+                      "type": "object",
+                      "properties": {
+                        "projectId": {
+                          "type": "string"
+                        },
+                        "versionId": {
+                          "type": "string"
+                        },
+                        "repoId": {
+                          "type": "string"
+                        },
+                        "ref": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "projectId",
+                        "versionId",
+                        "repoId",
+                        "ref"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "mappingVersion": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "integer"
+                        }
+                      ]
+                    },
+                    "direction": {
+                      "enum": [
+                        "outbox",
+                        "inbox"
+                      ]
+                    },
+                    "peer": {
+                      "type": "string"
+                    },
+                    "packageId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "tenant",
+                    "principal",
+                    "scope",
+                    "mappingVersion",
+                    "direction",
+                    "peer",
+                    "packageId"
+                  ],
+                  "additionalProperties": false
+                },
+                "manifestSha256": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "enum": [
+                        null
+                      ]
+                    }
+                  ]
+                },
+                "files": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      },
+                      "bytes": {
+                        "type": "integer"
+                      },
+                      "sha256": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "path",
+                      "bytes",
+                      "sha256"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "maxItems": 1000
+                },
+                "confirmed": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "maxItems": 2000
+                },
+                "missing": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "maxItems": 2000
+                },
+                "partial": {
+                  "type": "boolean"
+                },
+                "readyWritten": {
+                  "type": "boolean"
+                },
+                "stagingId": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "enum": [
+                        null
+                      ]
+                    }
+                  ]
+                },
+                "previewValid": {
+                  "type": "boolean"
+                },
+                "remoteSource": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "remoteId": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "remoteId",
+                        "name"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "enum": [
+                        null
+                      ]
+                    }
+                  ]
+                },
+                "resumeStatus": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "enum": [
+                        null
+                      ]
+                    }
+                  ]
+                },
+                "resumePending": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "enum": [
+                        null
+                      ]
+                    }
+                  ]
+                },
+                "receipt": {
+                  "anyOf": [
+                    {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "enum": [
+                                "step"
+                              ]
+                            },
+                            "packageId": {
+                              "type": "string"
+                            },
+                            "idempotencyKey": {
+                              "type": "string"
+                            },
+                            "manifestSha256": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "enum": [
+                                    null
+                                  ]
+                                }
+                              ]
+                            },
+                            "status": {
+                              "type": "string"
+                            },
+                            "reason": {
+                              "type": "string"
+                            },
+                            "attempt": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "packageId",
+                            "idempotencyKey",
+                            "manifestSha256",
+                            "status",
+                            "reason",
+                            "attempt"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "enum": [
+                                "package"
+                              ]
+                            },
+                            "packageId": {
+                              "type": "string"
+                            },
+                            "idempotencyKey": {
+                              "type": "string"
+                            },
+                            "manifestSha256": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "enum": [
+                                    null
+                                  ]
+                                }
+                              ]
+                            },
+                            "status": {
+                              "type": "string"
+                            },
+                            "attempt": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "packageId",
+                            "idempotencyKey",
+                            "manifestSha256",
+                            "status",
+                            "attempt"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "enum": [
+                                "loose"
+                              ]
+                            },
+                            "itemId": {
+                              "type": "string"
+                            },
+                            "disposition": {
+                              "enum": [
+                                "reused",
+                                "new-revision",
+                                "created"
+                              ]
+                            },
+                            "trust": {
+                              "enum": [
+                                "unverified"
+                              ]
+                            },
+                            "weakIdentity": {
+                              "type": "boolean"
+                            },
+                            "limitations": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              },
+                              "maxItems": 8
+                            },
+                            "sourceId": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "enum": [
+                                    null
+                                  ]
+                                }
+                              ]
+                            },
+                            "contentSha256": {
+                              "type": "string"
+                            },
+                            "revision": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "itemId",
+                            "disposition",
+                            "trust",
+                            "weakIdentity",
+                            "limitations",
+                            "sourceId",
+                            "contentSha256",
+                            "revision"
+                          ],
+                          "additionalProperties": false
+                        }
+                      ]
+                    },
+                    {
+                      "enum": [
+                        null
+                      ]
+                    }
+                  ]
+                },
+                "committedReceipt": {
+                  "anyOf": [
+                    {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "enum": [
+                                "step"
+                              ]
+                            },
+                            "packageId": {
+                              "type": "string"
+                            },
+                            "idempotencyKey": {
+                              "type": "string"
+                            },
+                            "manifestSha256": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "enum": [
+                                    null
+                                  ]
+                                }
+                              ]
+                            },
+                            "status": {
+                              "type": "string"
+                            },
+                            "reason": {
+                              "type": "string"
+                            },
+                            "attempt": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "packageId",
+                            "idempotencyKey",
+                            "manifestSha256",
+                            "status",
+                            "reason",
+                            "attempt"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "enum": [
+                                "package"
+                              ]
+                            },
+                            "packageId": {
+                              "type": "string"
+                            },
+                            "idempotencyKey": {
+                              "type": "string"
+                            },
+                            "manifestSha256": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "enum": [
+                                    null
+                                  ]
+                                }
+                              ]
+                            },
+                            "status": {
+                              "type": "string"
+                            },
+                            "attempt": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "packageId",
+                            "idempotencyKey",
+                            "manifestSha256",
+                            "status",
+                            "attempt"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "enum": [
+                                "loose"
+                              ]
+                            },
+                            "itemId": {
+                              "type": "string"
+                            },
+                            "disposition": {
+                              "enum": [
+                                "reused",
+                                "new-revision",
+                                "created"
+                              ]
+                            },
+                            "trust": {
+                              "enum": [
+                                "unverified"
+                              ]
+                            },
+                            "weakIdentity": {
+                              "type": "boolean"
+                            },
+                            "limitations": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              },
+                              "maxItems": 8
+                            },
+                            "sourceId": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "enum": [
+                                    null
+                                  ]
+                                }
+                              ]
+                            },
+                            "contentSha256": {
+                              "type": "string"
+                            },
+                            "revision": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "itemId",
+                            "disposition",
+                            "trust",
+                            "weakIdentity",
+                            "limitations",
+                            "sourceId",
+                            "contentSha256",
+                            "revision"
+                          ],
+                          "additionalProperties": false
+                        }
+                      ]
+                    },
+                    {
+                      "enum": [
+                        null
+                      ]
+                    }
+                  ]
+                },
+                "receipts": {
+                  "type": "row",
+                  "minKeys": 0,
+                  "maxKeys": 512,
+                  "values": {
+                    "type": "object",
+                    "properties": {
+                      "digest": {
+                        "type": "string"
+                      },
+                      "retryable": {
+                        "type": "boolean"
+                      },
+                      "reason": {
+                        "type": "string"
+                      },
+                      "receipt": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "enum": [
+                                  "step"
+                                ]
+                              },
+                              "packageId": {
+                                "type": "string"
+                              },
+                              "idempotencyKey": {
+                                "type": "string"
+                              },
+                              "manifestSha256": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "enum": [
+                                      null
+                                    ]
+                                  }
+                                ]
+                              },
+                              "status": {
+                                "type": "string"
+                              },
+                              "reason": {
+                                "type": "string"
+                              },
+                              "attempt": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "packageId",
+                              "idempotencyKey",
+                              "manifestSha256",
+                              "status",
+                              "reason",
+                              "attempt"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "enum": [
+                                  "package"
+                                ]
+                              },
+                              "packageId": {
+                                "type": "string"
+                              },
+                              "idempotencyKey": {
+                                "type": "string"
+                              },
+                              "manifestSha256": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "enum": [
+                                      null
+                                    ]
+                                  }
+                                ]
+                              },
+                              "status": {
+                                "type": "string"
+                              },
+                              "attempt": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "packageId",
+                              "idempotencyKey",
+                              "manifestSha256",
+                              "status",
+                              "attempt"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "enum": [
+                                  "loose"
+                                ]
+                              },
+                              "itemId": {
+                                "type": "string"
+                              },
+                              "disposition": {
+                                "enum": [
+                                  "reused",
+                                  "new-revision",
+                                  "created"
+                                ]
+                              },
+                              "trust": {
+                                "enum": [
+                                  "unverified"
+                                ]
+                              },
+                              "weakIdentity": {
+                                "type": "boolean"
+                              },
+                              "limitations": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                },
+                                "maxItems": 8
+                              },
+                              "sourceId": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "enum": [
+                                      null
+                                    ]
+                                  }
+                                ]
+                              },
+                              "contentSha256": {
+                                "type": "string"
+                              },
+                              "revision": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "itemId",
+                              "disposition",
+                              "trust",
+                              "weakIdentity",
+                              "limitations",
+                              "sourceId",
+                              "contentSha256",
+                              "revision"
+                            ],
+                            "additionalProperties": false
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "digest",
+                      "retryable",
+                      "reason",
+                      "receipt"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "ledger": {
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "enum": [
+                              "package"
+                            ]
+                          },
+                          "idempotencyKey": {
+                            "type": "string"
+                          },
+                          "manifestSha256": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "enum": [
+                                  null
+                                ]
+                              }
+                            ]
+                          },
+                          "status": {
+                            "type": "string"
+                          },
+                          "receipt": {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "enum": [
+                                  "package"
+                                ]
+                              },
+                              "packageId": {
+                                "type": "string"
+                              },
+                              "idempotencyKey": {
+                                "type": "string"
+                              },
+                              "manifestSha256": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "enum": [
+                                      null
+                                    ]
+                                  }
+                                ]
+                              },
+                              "status": {
+                                "type": "string"
+                              },
+                              "attempt": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "packageId",
+                              "idempotencyKey",
+                              "manifestSha256",
+                              "status",
+                              "attempt"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "idempotencyKey",
+                          "manifestSha256",
+                          "status",
+                          "receipt"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "enum": [
+                              "loose"
+                            ]
+                          },
+                          "itemId": {
+                            "type": "string"
+                          },
+                          "sourceId": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "enum": [
+                                  null
+                                ]
+                              }
+                            ]
+                          },
+                          "name": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "enum": [
+                                  null
+                                ]
+                              }
+                            ]
+                          },
+                          "relativePath": {
+                            "type": "string"
+                          },
+                          "revision": {
+                            "type": "string"
+                          },
+                          "contentSha256": {
+                            "type": "string"
+                          },
+                          "trust": {
+                            "enum": [
+                              "unverified"
+                            ]
+                          },
+                          "weakIdentity": {
+                            "type": "boolean"
+                          },
+                          "limitations": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "maxItems": 8
+                          },
+                          "receipt": {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "enum": [
+                                  "loose"
+                                ]
+                              },
+                              "itemId": {
+                                "type": "string"
+                              },
+                              "disposition": {
+                                "enum": [
+                                  "reused",
+                                  "new-revision",
+                                  "created"
+                                ]
+                              },
+                              "trust": {
+                                "enum": [
+                                  "unverified"
+                                ]
+                              },
+                              "weakIdentity": {
+                                "type": "boolean"
+                              },
+                              "limitations": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                },
+                                "maxItems": 8
+                              },
+                              "sourceId": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "enum": [
+                                      null
+                                    ]
+                                  }
+                                ]
+                              },
+                              "contentSha256": {
+                                "type": "string"
+                              },
+                              "revision": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "itemId",
+                              "disposition",
+                              "trust",
+                              "weakIdentity",
+                              "limitations",
+                              "sourceId",
+                              "contentSha256",
+                              "revision"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "itemId",
+                          "sourceId",
+                          "name",
+                          "relativePath",
+                          "revision",
+                          "contentSha256",
+                          "trust",
+                          "weakIdentity",
+                          "limitations",
+                          "receipt"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
+                  },
+                  "maxItems": 512
+                },
+                "history": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "from": {
+                        "type": "string"
+                      },
+                      "to": {
+                        "type": "string"
+                      },
+                      "event": {
+                        "type": "string"
+                      },
+                      "attempt": {
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "from",
+                      "to",
+                      "event",
+                      "attempt"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "maxItems": 64
+                },
+                "retryable": {
+                  "type": "boolean"
+                },
+                "reason": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "enum": [
+                        null
+                      ]
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "status"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "event": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string"
+            },
+            "requestId": {
+              "type": "string"
+            },
+            "at": {
+              "type": "string"
+            },
+            "timestamp": {
+              "type": "string"
+            },
+            "attempt": {
+              "type": "integer"
+            },
+            "identity": {
+              "type": "object",
+              "properties": {
+                "tenant": {
+                  "type": "string"
+                },
+                "principal": {
+                  "type": "string"
+                },
+                "scope": {
+                  "type": "object",
+                  "properties": {
+                    "projectId": {
+                      "type": "string"
+                    },
+                    "versionId": {
+                      "type": "string"
+                    },
+                    "repoId": {
+                      "type": "string"
+                    },
+                    "ref": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "projectId",
+                    "versionId",
+                    "repoId",
+                    "ref"
+                  ],
+                  "additionalProperties": false
+                },
+                "mappingVersion": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "integer"
+                    }
+                  ]
+                },
+                "direction": {
+                  "enum": [
+                    "outbox",
+                    "inbox"
+                  ]
+                },
+                "peer": {
+                  "type": "string"
+                },
+                "packageId": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "tenant",
+                "principal",
+                "scope",
+                "mappingVersion",
+                "direction",
+                "peer",
+                "packageId"
+              ],
+              "additionalProperties": false
+            },
+            "manifestSha256": {
+              "type": "string"
+            },
+            "packageId": {
+              "type": "string"
+            },
+            "report": {
+              "type": "object",
+              "properties": {
+                "verified": {
+                  "type": "boolean"
+                },
+                "missing": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "maxItems": 2000
+                },
+                "unexpected": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "maxItems": 2000
+                },
+                "mismatch": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      },
+                      "expectedBytes": {
+                        "type": "integer"
+                      },
+                      "actualBytes": {
+                        "type": "integer"
+                      },
+                      "expectedSha256": {
+                        "type": "string"
+                      },
+                      "actualSha256": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [],
+                    "additionalProperties": false
+                  },
+                  "maxItems": 2000
+                }
+              },
+              "required": [],
+              "additionalProperties": false
+            },
+            "error": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "retryable": {
+                  "type": "boolean"
+                },
+                "next": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "code"
+              ],
+              "additionalProperties": false
+            },
+            "outcome": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "retryable": {
+                          "type": "boolean"
+                        },
+                        "next": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "error"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "result": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "operation": {
+                              "enum": [
+                                "probe",
+                                "list",
+                                "pull",
+                                "put"
+                              ]
+                            },
+                            "executable": {
+                              "type": "string"
+                            },
+                            "argv": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              },
+                              "maxItems": 64
+                            },
+                            "shell": {
+                              "type": "boolean"
+                            },
+                            "timeoutMs": {
+                              "type": "integer"
+                            },
+                            "maxStdoutBytes": {
+                              "type": "integer"
+                            },
+                            "maxStderrBytes": {
+                              "type": "integer"
+                            },
+                            "limits": {
+                              "type": "object",
+                              "properties": {
+                                "maxBytes": {
+                                  "type": "integer"
+                                },
+                                "maxEntries": {
+                                  "type": "integer"
+                                },
+                                "maxStdoutBytes": {
+                                  "type": "integer"
+                                }
+                              },
+                              "required": [
+                                "maxBytes",
+                                "maxEntries",
+                                "maxStdoutBytes"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "remote": {
+                              "type": "string"
+                            },
+                            "local": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "enum": [
+                                    null
+                                  ]
+                                }
+                              ]
+                            },
+                            "stagingRoot": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "enum": [
+                                    null
+                                  ]
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "operation",
+                            "executable",
+                            "argv",
+                            "shell",
+                            "timeoutMs",
+                            "maxStdoutBytes",
+                            "maxStderrBytes",
+                            "limits",
+                            "remote",
+                            "local",
+                            "stagingRoot"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "operation": {
+                              "enum": [
+                                "probe"
+                              ]
+                            },
+                            "entry": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "enum": [
+                                        null
+                                      ]
+                                    }
+                                  ]
+                                },
+                                "name": {
+                                  "type": "string"
+                                },
+                                "type": {
+                                  "enum": [
+                                    "file",
+                                    "dir"
+                                  ]
+                                },
+                                "size": {
+                                  "type": "integer"
+                                },
+                                "modTime": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "enum": [
+                                        null
+                                      ]
+                                    }
+                                  ]
+                                },
+                                "hashes": {
+                                  "type": "object",
+                                  "properties": {
+                                    "md5": {
+                                      "type": "string"
+                                    },
+                                    "sha1": {
+                                      "type": "string"
+                                    },
+                                    "sha256": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [],
+                                  "additionalProperties": false
+                                },
+                                "weakIdentity": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "name",
+                                "type",
+                                "size",
+                                "modTime",
+                                "hashes",
+                                "weakIdentity"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "operation",
+                            "entry"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "operation": {
+                              "enum": [
+                                "list"
+                              ]
+                            },
+                            "entries": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "enum": [
+                                          null
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "type": {
+                                    "enum": [
+                                      "file",
+                                      "dir"
+                                    ]
+                                  },
+                                  "size": {
+                                    "type": "integer"
+                                  },
+                                  "modTime": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "enum": [
+                                          null
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  "hashes": {
+                                    "type": "object",
+                                    "properties": {
+                                      "md5": {
+                                        "type": "string"
+                                      },
+                                      "sha1": {
+                                        "type": "string"
+                                      },
+                                      "sha256": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [],
+                                    "additionalProperties": false
+                                  },
+                                  "weakIdentity": {
+                                    "type": "boolean"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "name",
+                                  "type",
+                                  "size",
+                                  "modTime",
+                                  "hashes",
+                                  "weakIdentity"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "maxItems": 10000
+                            },
+                            "total": {
+                              "type": "integer"
+                            },
+                            "truncated": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "operation",
+                            "entries",
+                            "total",
+                            "truncated"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "operation": {
+                              "enum": [
+                                "pull",
+                                "put"
+                              ]
+                            },
+                            "transfer": {
+                              "type": "object",
+                              "properties": {
+                                "relativePath": {
+                                  "type": "string"
+                                },
+                                "completed": {
+                                  "type": "boolean"
+                                },
+                                "hashChecked": {
+                                  "type": "boolean"
+                                },
+                                "bytes": {
+                                  "type": "integer"
+                                },
+                                "sha256": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "relativePath",
+                                "completed",
+                                "hashChecked"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "operation",
+                            "transfer"
+                          ],
+                          "additionalProperties": false
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "ok"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            },
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "bytes": {
+                    "type": "integer"
+                  },
+                  "size": {
+                    "type": "integer"
+                  },
+                  "sha256": {
+                    "type": "string"
+                  },
+                  "hashes": {
+                    "type": "object",
+                    "properties": {
+                      "md5": {
+                        "type": "string"
+                      },
+                      "sha1": {
+                        "type": "string"
+                      },
+                      "sha256": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "path"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 2000
+            },
+            "files": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "bytes": {
+                    "type": "integer"
+                  },
+                  "sha256": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 1000
+            },
+            "bytes": {
+              "type": "integer"
+            },
+            "sha256": {
+              "type": "string"
+            },
+            "ready": {
+              "type": "object",
+              "properties": {
+                "present": {
+                  "type": "boolean"
+                },
+                "manifestSha256": {
+                  "type": "string"
+                },
+                "packageId": {
+                  "type": "string"
+                }
+              },
+              "required": [],
+              "additionalProperties": false
+            },
+            "found": {
+              "type": "boolean"
+            },
+            "present": {
+              "type": "boolean"
+            },
+            "approved": {
+              "type": "boolean"
+            },
+            "preview": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "object",
+                  "properties": {},
+                  "required": [],
+                  "additionalProperties": false
+                }
+              ]
+            },
+            "cause": {
+              "type": "string"
+            },
+            "remoteId": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "sourceId": {
+              "type": "string"
+            },
+            "revision": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "contentSha256": {
+              "type": "string"
+            },
+            "relativePath": {
+              "type": "string"
+            },
+            "explicitSelection": {
+              "type": "boolean"
+            },
+            "loose": {
+              "type": "boolean"
+            },
+            "complete": {
+              "type": "boolean"
+            },
+            "manifestPresent": {
+              "type": "boolean"
+            },
+            "control": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        },
+        "identity": {
+          "type": "object",
+          "properties": {
+            "tenant": {
+              "type": "string"
+            },
+            "principal": {
+              "type": "string"
+            },
+            "scope": {
+              "type": "object",
+              "properties": {
+                "projectId": {
+                  "type": "string"
+                },
+                "versionId": {
+                  "type": "string"
+                },
+                "repoId": {
+                  "type": "string"
+                },
+                "ref": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "projectId",
+                "versionId",
+                "repoId",
+                "ref"
+              ],
+              "additionalProperties": false
+            },
+            "mappingVersion": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "direction": {
+              "enum": [
+                "outbox",
+                "inbox"
+              ]
+            },
+            "peer": {
+              "type": "string"
+            },
+            "packageId": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "tenant",
+            "principal",
+            "scope",
+            "mappingVersion",
+            "direction",
+            "peer",
+            "packageId"
+          ],
+          "additionalProperties": false
+        },
+        "attempt": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "state",
+        "event"
+      ],
+      "additionalProperties": false
+    },
+    "output": {
+      "type": "object",
+      "properties": {
+        "newState": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string"
+            },
+            "direction": {
+              "enum": [
+                "outbox",
+                "inbox"
+              ]
+            },
+            "pending": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "enum": [
+                    null
+                  ]
+                }
+              ]
+            },
+            "pendingEffect": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "idempotencyKey": {
+                      "type": "string"
+                    },
+                    "mode": {
+                      "type": "string"
+                    },
+                    "attempt": {
+                      "type": "integer"
+                    },
+                    "items": {
+                      "anyOf": [
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "bytes": {
+                                "type": "integer"
+                              },
+                              "sha256": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "bytes",
+                              "sha256"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "maxItems": 2000
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 2000
+                        }
+                      ]
+                    },
+                    "includeManifest": {
+                      "type": "boolean"
+                    },
+                    "writeReady": {
+                      "type": "boolean"
+                    },
+                    "exclude": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 16
+                    },
+                    "manifestSha256": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "enum": [
+                            null
+                          ]
+                        }
+                      ]
+                    },
+                    "control": {
+                      "type": "string"
+                    },
+                    "packageId": {
+                      "type": "string"
+                    },
+                    "via": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 8
+                    },
+                    "includeReady": {
+                      "type": "boolean"
+                    },
+                    "target": {
+                      "type": "string"
+                    },
+                    "privateStaging": {
+                      "type": "boolean"
+                    },
+                    "stagingId": {
+                      "type": "string"
+                    },
+                    "maxTextBytes": {
+                      "type": "integer"
+                    },
+                    "dedupeKey": {
+                      "type": "string"
+                    },
+                    "expectManifestSha256": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "enum": [
+                            null
+                          ]
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "idempotencyKey"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "enum": [
+                    null
+                  ]
+                }
+              ]
+            },
+            "attempt": {
+              "type": "integer"
+            },
+            "idempotencyKey": {
+              "type": "string"
+            },
+            "identity": {
+              "type": "object",
+              "properties": {
+                "tenant": {
+                  "type": "string"
+                },
+                "principal": {
+                  "type": "string"
+                },
+                "scope": {
+                  "type": "object",
+                  "properties": {
+                    "projectId": {
+                      "type": "string"
+                    },
+                    "versionId": {
+                      "type": "string"
+                    },
+                    "repoId": {
+                      "type": "string"
+                    },
+                    "ref": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "projectId",
+                    "versionId",
+                    "repoId",
+                    "ref"
+                  ],
+                  "additionalProperties": false
+                },
+                "mappingVersion": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "integer"
+                    }
+                  ]
+                },
+                "direction": {
+                  "enum": [
+                    "outbox",
+                    "inbox"
+                  ]
+                },
+                "peer": {
+                  "type": "string"
+                },
+                "packageId": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "tenant",
+                "principal",
+                "scope",
+                "mappingVersion",
+                "direction",
+                "peer",
+                "packageId"
+              ],
+              "additionalProperties": false
+            },
+            "manifestSha256": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "enum": [
+                    null
+                  ]
+                }
+              ]
+            },
+            "files": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "bytes": {
+                    "type": "integer"
+                  },
+                  "sha256": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path",
+                  "bytes",
+                  "sha256"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 1000
+            },
+            "confirmed": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 2000
+            },
+            "missing": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 2000
+            },
+            "partial": {
+              "type": "boolean"
+            },
+            "readyWritten": {
+              "type": "boolean"
+            },
+            "stagingId": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "enum": [
+                    null
+                  ]
+                }
+              ]
+            },
+            "previewValid": {
+              "type": "boolean"
+            },
+            "remoteSource": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "remoteId": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "remoteId",
+                    "name"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "enum": [
+                    null
+                  ]
+                }
+              ]
+            },
+            "resumeStatus": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "enum": [
+                    null
+                  ]
+                }
+              ]
+            },
+            "resumePending": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "enum": [
+                    null
+                  ]
+                }
+              ]
+            },
+            "receipt": {
+              "anyOf": [
+                {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "enum": [
+                            "step"
+                          ]
+                        },
+                        "packageId": {
+                          "type": "string"
+                        },
+                        "idempotencyKey": {
+                          "type": "string"
+                        },
+                        "manifestSha256": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "enum": [
+                                null
+                              ]
+                            }
+                          ]
+                        },
+                        "status": {
+                          "type": "string"
+                        },
+                        "reason": {
+                          "type": "string"
+                        },
+                        "attempt": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "packageId",
+                        "idempotencyKey",
+                        "manifestSha256",
+                        "status",
+                        "reason",
+                        "attempt"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "enum": [
+                            "package"
+                          ]
+                        },
+                        "packageId": {
+                          "type": "string"
+                        },
+                        "idempotencyKey": {
+                          "type": "string"
+                        },
+                        "manifestSha256": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "enum": [
+                                null
+                              ]
+                            }
+                          ]
+                        },
+                        "status": {
+                          "type": "string"
+                        },
+                        "attempt": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "packageId",
+                        "idempotencyKey",
+                        "manifestSha256",
+                        "status",
+                        "attempt"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "enum": [
+                            "loose"
+                          ]
+                        },
+                        "itemId": {
+                          "type": "string"
+                        },
+                        "disposition": {
+                          "enum": [
+                            "reused",
+                            "new-revision",
+                            "created"
+                          ]
+                        },
+                        "trust": {
+                          "enum": [
+                            "unverified"
+                          ]
+                        },
+                        "weakIdentity": {
+                          "type": "boolean"
+                        },
+                        "limitations": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 8
+                        },
+                        "sourceId": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "enum": [
+                                null
+                              ]
+                            }
+                          ]
+                        },
+                        "contentSha256": {
+                          "type": "string"
+                        },
+                        "revision": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "itemId",
+                        "disposition",
+                        "trust",
+                        "weakIdentity",
+                        "limitations",
+                        "sourceId",
+                        "contentSha256",
+                        "revision"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
+                {
+                  "enum": [
+                    null
+                  ]
+                }
+              ]
+            },
+            "committedReceipt": {
+              "anyOf": [
+                {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "enum": [
+                            "step"
+                          ]
+                        },
+                        "packageId": {
+                          "type": "string"
+                        },
+                        "idempotencyKey": {
+                          "type": "string"
+                        },
+                        "manifestSha256": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "enum": [
+                                null
+                              ]
+                            }
+                          ]
+                        },
+                        "status": {
+                          "type": "string"
+                        },
+                        "reason": {
+                          "type": "string"
+                        },
+                        "attempt": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "packageId",
+                        "idempotencyKey",
+                        "manifestSha256",
+                        "status",
+                        "reason",
+                        "attempt"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "enum": [
+                            "package"
+                          ]
+                        },
+                        "packageId": {
+                          "type": "string"
+                        },
+                        "idempotencyKey": {
+                          "type": "string"
+                        },
+                        "manifestSha256": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "enum": [
+                                null
+                              ]
+                            }
+                          ]
+                        },
+                        "status": {
+                          "type": "string"
+                        },
+                        "attempt": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "packageId",
+                        "idempotencyKey",
+                        "manifestSha256",
+                        "status",
+                        "attempt"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "enum": [
+                            "loose"
+                          ]
+                        },
+                        "itemId": {
+                          "type": "string"
+                        },
+                        "disposition": {
+                          "enum": [
+                            "reused",
+                            "new-revision",
+                            "created"
+                          ]
+                        },
+                        "trust": {
+                          "enum": [
+                            "unverified"
+                          ]
+                        },
+                        "weakIdentity": {
+                          "type": "boolean"
+                        },
+                        "limitations": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 8
+                        },
+                        "sourceId": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "enum": [
+                                null
+                              ]
+                            }
+                          ]
+                        },
+                        "contentSha256": {
+                          "type": "string"
+                        },
+                        "revision": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "itemId",
+                        "disposition",
+                        "trust",
+                        "weakIdentity",
+                        "limitations",
+                        "sourceId",
+                        "contentSha256",
+                        "revision"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
+                {
+                  "enum": [
+                    null
+                  ]
+                }
+              ]
+            },
+            "receipts": {
+              "type": "row",
+              "minKeys": 0,
+              "maxKeys": 512,
+              "values": {
+                "type": "object",
+                "properties": {
+                  "digest": {
+                    "type": "string"
+                  },
+                  "retryable": {
+                    "type": "boolean"
+                  },
+                  "reason": {
+                    "type": "string"
+                  },
+                  "receipt": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "enum": [
+                              "step"
+                            ]
+                          },
+                          "packageId": {
+                            "type": "string"
+                          },
+                          "idempotencyKey": {
+                            "type": "string"
+                          },
+                          "manifestSha256": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "enum": [
+                                  null
+                                ]
+                              }
+                            ]
+                          },
+                          "status": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "type": "string"
+                          },
+                          "attempt": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "packageId",
+                          "idempotencyKey",
+                          "manifestSha256",
+                          "status",
+                          "reason",
+                          "attempt"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "enum": [
+                              "package"
+                            ]
+                          },
+                          "packageId": {
+                            "type": "string"
+                          },
+                          "idempotencyKey": {
+                            "type": "string"
+                          },
+                          "manifestSha256": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "enum": [
+                                  null
+                                ]
+                              }
+                            ]
+                          },
+                          "status": {
+                            "type": "string"
+                          },
+                          "attempt": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "packageId",
+                          "idempotencyKey",
+                          "manifestSha256",
+                          "status",
+                          "attempt"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "enum": [
+                              "loose"
+                            ]
+                          },
+                          "itemId": {
+                            "type": "string"
+                          },
+                          "disposition": {
+                            "enum": [
+                              "reused",
+                              "new-revision",
+                              "created"
+                            ]
+                          },
+                          "trust": {
+                            "enum": [
+                              "unverified"
+                            ]
+                          },
+                          "weakIdentity": {
+                            "type": "boolean"
+                          },
+                          "limitations": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "maxItems": 8
+                          },
+                          "sourceId": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "enum": [
+                                  null
+                                ]
+                              }
+                            ]
+                          },
+                          "contentSha256": {
+                            "type": "string"
+                          },
+                          "revision": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "itemId",
+                          "disposition",
+                          "trust",
+                          "weakIdentity",
+                          "limitations",
+                          "sourceId",
+                          "contentSha256",
+                          "revision"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "digest",
+                  "retryable",
+                  "reason",
+                  "receipt"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "ledger": {
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "enum": [
+                          "package"
+                        ]
+                      },
+                      "idempotencyKey": {
+                        "type": "string"
+                      },
+                      "manifestSha256": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "enum": [
+                              null
+                            ]
+                          }
+                        ]
+                      },
+                      "status": {
+                        "type": "string"
+                      },
+                      "receipt": {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "enum": [
+                              "package"
+                            ]
+                          },
+                          "packageId": {
+                            "type": "string"
+                          },
+                          "idempotencyKey": {
+                            "type": "string"
+                          },
+                          "manifestSha256": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "enum": [
+                                  null
+                                ]
+                              }
+                            ]
+                          },
+                          "status": {
+                            "type": "string"
+                          },
+                          "attempt": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "packageId",
+                          "idempotencyKey",
+                          "manifestSha256",
+                          "status",
+                          "attempt"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "idempotencyKey",
+                      "manifestSha256",
+                      "status",
+                      "receipt"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "enum": [
+                          "loose"
+                        ]
+                      },
+                      "itemId": {
+                        "type": "string"
+                      },
+                      "sourceId": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "enum": [
+                              null
+                            ]
+                          }
+                        ]
+                      },
+                      "name": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "enum": [
+                              null
+                            ]
+                          }
+                        ]
+                      },
+                      "relativePath": {
+                        "type": "string"
+                      },
+                      "revision": {
+                        "type": "string"
+                      },
+                      "contentSha256": {
+                        "type": "string"
+                      },
+                      "trust": {
+                        "enum": [
+                          "unverified"
+                        ]
+                      },
+                      "weakIdentity": {
+                        "type": "boolean"
+                      },
+                      "limitations": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "maxItems": 8
+                      },
+                      "receipt": {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "enum": [
+                              "loose"
+                            ]
+                          },
+                          "itemId": {
+                            "type": "string"
+                          },
+                          "disposition": {
+                            "enum": [
+                              "reused",
+                              "new-revision",
+                              "created"
+                            ]
+                          },
+                          "trust": {
+                            "enum": [
+                              "unverified"
+                            ]
+                          },
+                          "weakIdentity": {
+                            "type": "boolean"
+                          },
+                          "limitations": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "maxItems": 8
+                          },
+                          "sourceId": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "enum": [
+                                  null
+                                ]
+                              }
+                            ]
+                          },
+                          "contentSha256": {
+                            "type": "string"
+                          },
+                          "revision": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "itemId",
+                          "disposition",
+                          "trust",
+                          "weakIdentity",
+                          "limitations",
+                          "sourceId",
+                          "contentSha256",
+                          "revision"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "itemId",
+                      "sourceId",
+                      "name",
+                      "relativePath",
+                      "revision",
+                      "contentSha256",
+                      "trust",
+                      "weakIdentity",
+                      "limitations",
+                      "receipt"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              },
+              "maxItems": 512
+            },
+            "history": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "from": {
+                    "type": "string"
+                  },
+                  "to": {
+                    "type": "string"
+                  },
+                  "event": {
+                    "type": "string"
+                  },
+                  "attempt": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "from",
+                  "to",
+                  "event",
+                  "attempt"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 64
+            },
+            "retryable": {
+              "type": "boolean"
+            },
+            "reason": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "enum": [
+                    null
+                  ]
+                }
+              ]
+            }
+          },
+          "required": [
+            "status",
+            "direction",
+            "pending",
+            "pendingEffect",
+            "attempt",
+            "idempotencyKey",
+            "identity",
+            "manifestSha256",
+            "files",
+            "confirmed",
+            "missing",
+            "partial",
+            "readyWritten",
+            "stagingId",
+            "previewValid",
+            "remoteSource",
+            "resumeStatus",
+            "resumePending",
+            "receipt",
+            "committedReceipt",
+            "receipts",
+            "ledger",
+            "history",
+            "retryable",
+            "reason"
+          ],
+          "additionalProperties": false
+        },
+        "nextState": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string"
+            },
+            "direction": {
+              "enum": [
+                "outbox",
+                "inbox"
+              ]
+            },
+            "pending": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "enum": [
+                    null
+                  ]
+                }
+              ]
+            },
+            "pendingEffect": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "idempotencyKey": {
+                      "type": "string"
+                    },
+                    "mode": {
+                      "type": "string"
+                    },
+                    "attempt": {
+                      "type": "integer"
+                    },
+                    "items": {
+                      "anyOf": [
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "bytes": {
+                                "type": "integer"
+                              },
+                              "sha256": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "bytes",
+                              "sha256"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "maxItems": 2000
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 2000
+                        }
+                      ]
+                    },
+                    "includeManifest": {
+                      "type": "boolean"
+                    },
+                    "writeReady": {
+                      "type": "boolean"
+                    },
+                    "exclude": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 16
+                    },
+                    "manifestSha256": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "enum": [
+                            null
+                          ]
+                        }
+                      ]
+                    },
+                    "control": {
+                      "type": "string"
+                    },
+                    "packageId": {
+                      "type": "string"
+                    },
+                    "via": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 8
+                    },
+                    "includeReady": {
+                      "type": "boolean"
+                    },
+                    "target": {
+                      "type": "string"
+                    },
+                    "privateStaging": {
+                      "type": "boolean"
+                    },
+                    "stagingId": {
+                      "type": "string"
+                    },
+                    "maxTextBytes": {
+                      "type": "integer"
+                    },
+                    "dedupeKey": {
+                      "type": "string"
+                    },
+                    "expectManifestSha256": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "enum": [
+                            null
+                          ]
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "idempotencyKey"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "enum": [
+                    null
+                  ]
+                }
+              ]
+            },
+            "attempt": {
+              "type": "integer"
+            },
+            "idempotencyKey": {
+              "type": "string"
+            },
+            "identity": {
+              "type": "object",
+              "properties": {
+                "tenant": {
+                  "type": "string"
+                },
+                "principal": {
+                  "type": "string"
+                },
+                "scope": {
+                  "type": "object",
+                  "properties": {
+                    "projectId": {
+                      "type": "string"
+                    },
+                    "versionId": {
+                      "type": "string"
+                    },
+                    "repoId": {
+                      "type": "string"
+                    },
+                    "ref": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "projectId",
+                    "versionId",
+                    "repoId",
+                    "ref"
+                  ],
+                  "additionalProperties": false
+                },
+                "mappingVersion": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "integer"
+                    }
+                  ]
+                },
+                "direction": {
+                  "enum": [
+                    "outbox",
+                    "inbox"
+                  ]
+                },
+                "peer": {
+                  "type": "string"
+                },
+                "packageId": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "tenant",
+                "principal",
+                "scope",
+                "mappingVersion",
+                "direction",
+                "peer",
+                "packageId"
+              ],
+              "additionalProperties": false
+            },
+            "manifestSha256": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "enum": [
+                    null
+                  ]
+                }
+              ]
+            },
+            "files": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "bytes": {
+                    "type": "integer"
+                  },
+                  "sha256": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path",
+                  "bytes",
+                  "sha256"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 1000
+            },
+            "confirmed": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 2000
+            },
+            "missing": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 2000
+            },
+            "partial": {
+              "type": "boolean"
+            },
+            "readyWritten": {
+              "type": "boolean"
+            },
+            "stagingId": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "enum": [
+                    null
+                  ]
+                }
+              ]
+            },
+            "previewValid": {
+              "type": "boolean"
+            },
+            "remoteSource": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "remoteId": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "remoteId",
+                    "name"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "enum": [
+                    null
+                  ]
+                }
+              ]
+            },
+            "resumeStatus": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "enum": [
+                    null
+                  ]
+                }
+              ]
+            },
+            "resumePending": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "enum": [
+                    null
+                  ]
+                }
+              ]
+            },
+            "receipt": {
+              "anyOf": [
+                {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "enum": [
+                            "step"
+                          ]
+                        },
+                        "packageId": {
+                          "type": "string"
+                        },
+                        "idempotencyKey": {
+                          "type": "string"
+                        },
+                        "manifestSha256": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "enum": [
+                                null
+                              ]
+                            }
+                          ]
+                        },
+                        "status": {
+                          "type": "string"
+                        },
+                        "reason": {
+                          "type": "string"
+                        },
+                        "attempt": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "packageId",
+                        "idempotencyKey",
+                        "manifestSha256",
+                        "status",
+                        "reason",
+                        "attempt"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "enum": [
+                            "package"
+                          ]
+                        },
+                        "packageId": {
+                          "type": "string"
+                        },
+                        "idempotencyKey": {
+                          "type": "string"
+                        },
+                        "manifestSha256": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "enum": [
+                                null
+                              ]
+                            }
+                          ]
+                        },
+                        "status": {
+                          "type": "string"
+                        },
+                        "attempt": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "packageId",
+                        "idempotencyKey",
+                        "manifestSha256",
+                        "status",
+                        "attempt"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "enum": [
+                            "loose"
+                          ]
+                        },
+                        "itemId": {
+                          "type": "string"
+                        },
+                        "disposition": {
+                          "enum": [
+                            "reused",
+                            "new-revision",
+                            "created"
+                          ]
+                        },
+                        "trust": {
+                          "enum": [
+                            "unverified"
+                          ]
+                        },
+                        "weakIdentity": {
+                          "type": "boolean"
+                        },
+                        "limitations": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 8
+                        },
+                        "sourceId": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "enum": [
+                                null
+                              ]
+                            }
+                          ]
+                        },
+                        "contentSha256": {
+                          "type": "string"
+                        },
+                        "revision": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "itemId",
+                        "disposition",
+                        "trust",
+                        "weakIdentity",
+                        "limitations",
+                        "sourceId",
+                        "contentSha256",
+                        "revision"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
+                {
+                  "enum": [
+                    null
+                  ]
+                }
+              ]
+            },
+            "committedReceipt": {
+              "anyOf": [
+                {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "enum": [
+                            "step"
+                          ]
+                        },
+                        "packageId": {
+                          "type": "string"
+                        },
+                        "idempotencyKey": {
+                          "type": "string"
+                        },
+                        "manifestSha256": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "enum": [
+                                null
+                              ]
+                            }
+                          ]
+                        },
+                        "status": {
+                          "type": "string"
+                        },
+                        "reason": {
+                          "type": "string"
+                        },
+                        "attempt": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "packageId",
+                        "idempotencyKey",
+                        "manifestSha256",
+                        "status",
+                        "reason",
+                        "attempt"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "enum": [
+                            "package"
+                          ]
+                        },
+                        "packageId": {
+                          "type": "string"
+                        },
+                        "idempotencyKey": {
+                          "type": "string"
+                        },
+                        "manifestSha256": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "enum": [
+                                null
+                              ]
+                            }
+                          ]
+                        },
+                        "status": {
+                          "type": "string"
+                        },
+                        "attempt": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "packageId",
+                        "idempotencyKey",
+                        "manifestSha256",
+                        "status",
+                        "attempt"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "enum": [
+                            "loose"
+                          ]
+                        },
+                        "itemId": {
+                          "type": "string"
+                        },
+                        "disposition": {
+                          "enum": [
+                            "reused",
+                            "new-revision",
+                            "created"
+                          ]
+                        },
+                        "trust": {
+                          "enum": [
+                            "unverified"
+                          ]
+                        },
+                        "weakIdentity": {
+                          "type": "boolean"
+                        },
+                        "limitations": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 8
+                        },
+                        "sourceId": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "enum": [
+                                null
+                              ]
+                            }
+                          ]
+                        },
+                        "contentSha256": {
+                          "type": "string"
+                        },
+                        "revision": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "itemId",
+                        "disposition",
+                        "trust",
+                        "weakIdentity",
+                        "limitations",
+                        "sourceId",
+                        "contentSha256",
+                        "revision"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
+                {
+                  "enum": [
+                    null
+                  ]
+                }
+              ]
+            },
+            "receipts": {
+              "type": "row",
+              "minKeys": 0,
+              "maxKeys": 512,
+              "values": {
+                "type": "object",
+                "properties": {
+                  "digest": {
+                    "type": "string"
+                  },
+                  "retryable": {
+                    "type": "boolean"
+                  },
+                  "reason": {
+                    "type": "string"
+                  },
+                  "receipt": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "enum": [
+                              "step"
+                            ]
+                          },
+                          "packageId": {
+                            "type": "string"
+                          },
+                          "idempotencyKey": {
+                            "type": "string"
+                          },
+                          "manifestSha256": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "enum": [
+                                  null
+                                ]
+                              }
+                            ]
+                          },
+                          "status": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "type": "string"
+                          },
+                          "attempt": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "packageId",
+                          "idempotencyKey",
+                          "manifestSha256",
+                          "status",
+                          "reason",
+                          "attempt"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "enum": [
+                              "package"
+                            ]
+                          },
+                          "packageId": {
+                            "type": "string"
+                          },
+                          "idempotencyKey": {
+                            "type": "string"
+                          },
+                          "manifestSha256": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "enum": [
+                                  null
+                                ]
+                              }
+                            ]
+                          },
+                          "status": {
+                            "type": "string"
+                          },
+                          "attempt": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "packageId",
+                          "idempotencyKey",
+                          "manifestSha256",
+                          "status",
+                          "attempt"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "enum": [
+                              "loose"
+                            ]
+                          },
+                          "itemId": {
+                            "type": "string"
+                          },
+                          "disposition": {
+                            "enum": [
+                              "reused",
+                              "new-revision",
+                              "created"
+                            ]
+                          },
+                          "trust": {
+                            "enum": [
+                              "unverified"
+                            ]
+                          },
+                          "weakIdentity": {
+                            "type": "boolean"
+                          },
+                          "limitations": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "maxItems": 8
+                          },
+                          "sourceId": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "enum": [
+                                  null
+                                ]
+                              }
+                            ]
+                          },
+                          "contentSha256": {
+                            "type": "string"
+                          },
+                          "revision": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "itemId",
+                          "disposition",
+                          "trust",
+                          "weakIdentity",
+                          "limitations",
+                          "sourceId",
+                          "contentSha256",
+                          "revision"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "digest",
+                  "retryable",
+                  "reason",
+                  "receipt"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "ledger": {
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "enum": [
+                          "package"
+                        ]
+                      },
+                      "idempotencyKey": {
+                        "type": "string"
+                      },
+                      "manifestSha256": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "enum": [
+                              null
+                            ]
+                          }
+                        ]
+                      },
+                      "status": {
+                        "type": "string"
+                      },
+                      "receipt": {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "enum": [
+                              "package"
+                            ]
+                          },
+                          "packageId": {
+                            "type": "string"
+                          },
+                          "idempotencyKey": {
+                            "type": "string"
+                          },
+                          "manifestSha256": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "enum": [
+                                  null
+                                ]
+                              }
+                            ]
+                          },
+                          "status": {
+                            "type": "string"
+                          },
+                          "attempt": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "packageId",
+                          "idempotencyKey",
+                          "manifestSha256",
+                          "status",
+                          "attempt"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "idempotencyKey",
+                      "manifestSha256",
+                      "status",
+                      "receipt"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "enum": [
+                          "loose"
+                        ]
+                      },
+                      "itemId": {
+                        "type": "string"
+                      },
+                      "sourceId": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "enum": [
+                              null
+                            ]
+                          }
+                        ]
+                      },
+                      "name": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "enum": [
+                              null
+                            ]
+                          }
+                        ]
+                      },
+                      "relativePath": {
+                        "type": "string"
+                      },
+                      "revision": {
+                        "type": "string"
+                      },
+                      "contentSha256": {
+                        "type": "string"
+                      },
+                      "trust": {
+                        "enum": [
+                          "unverified"
+                        ]
+                      },
+                      "weakIdentity": {
+                        "type": "boolean"
+                      },
+                      "limitations": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "maxItems": 8
+                      },
+                      "receipt": {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "enum": [
+                              "loose"
+                            ]
+                          },
+                          "itemId": {
+                            "type": "string"
+                          },
+                          "disposition": {
+                            "enum": [
+                              "reused",
+                              "new-revision",
+                              "created"
+                            ]
+                          },
+                          "trust": {
+                            "enum": [
+                              "unverified"
+                            ]
+                          },
+                          "weakIdentity": {
+                            "type": "boolean"
+                          },
+                          "limitations": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "maxItems": 8
+                          },
+                          "sourceId": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "enum": [
+                                  null
+                                ]
+                              }
+                            ]
+                          },
+                          "contentSha256": {
+                            "type": "string"
+                          },
+                          "revision": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "itemId",
+                          "disposition",
+                          "trust",
+                          "weakIdentity",
+                          "limitations",
+                          "sourceId",
+                          "contentSha256",
+                          "revision"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "itemId",
+                      "sourceId",
+                      "name",
+                      "relativePath",
+                      "revision",
+                      "contentSha256",
+                      "trust",
+                      "weakIdentity",
+                      "limitations",
+                      "receipt"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              },
+              "maxItems": 512
+            },
+            "history": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "from": {
+                    "type": "string"
+                  },
+                  "to": {
+                    "type": "string"
+                  },
+                  "event": {
+                    "type": "string"
+                  },
+                  "attempt": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "from",
+                  "to",
+                  "event",
+                  "attempt"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 64
+            },
+            "retryable": {
+              "type": "boolean"
+            },
+            "reason": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "enum": [
+                    null
+                  ]
+                }
+              ]
+            }
+          },
+          "required": [
+            "status",
+            "direction",
+            "pending",
+            "pendingEffect",
+            "attempt",
+            "idempotencyKey",
+            "identity",
+            "manifestSha256",
+            "files",
+            "confirmed",
+            "missing",
+            "partial",
+            "readyWritten",
+            "stagingId",
+            "previewValid",
+            "remoteSource",
+            "resumeStatus",
+            "resumePending",
+            "receipt",
+            "committedReceipt",
+            "receipts",
+            "ledger",
+            "history",
+            "retryable",
+            "reason"
+          ],
+          "additionalProperties": false
+        },
+        "status": {
+          "type": "string"
+        },
+        "effects": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string"
+              },
+              "idempotencyKey": {
+                "type": "string"
+              },
+              "mode": {
+                "type": "string"
+              },
+              "attempt": {
+                "type": "integer"
+              },
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "path": {
+                          "type": "string"
+                        },
+                        "bytes": {
+                          "type": "integer"
+                        },
+                        "sha256": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "path",
+                        "bytes",
+                        "sha256"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "maxItems": 2000
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "maxItems": 2000
+                  }
+                ]
+              },
+              "includeManifest": {
+                "type": "boolean"
+              },
+              "writeReady": {
+                "type": "boolean"
+              },
+              "exclude": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 16
+              },
+              "manifestSha256": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "enum": [
+                      null
+                    ]
+                  }
+                ]
+              },
+              "control": {
+                "type": "string"
+              },
+              "packageId": {
+                "type": "string"
+              },
+              "via": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 8
+              },
+              "includeReady": {
+                "type": "boolean"
+              },
+              "target": {
+                "type": "string"
+              },
+              "privateStaging": {
+                "type": "boolean"
+              },
+              "stagingId": {
+                "type": "string"
+              },
+              "maxTextBytes": {
+                "type": "integer"
+              },
+              "dedupeKey": {
+                "type": "string"
+              },
+              "expectManifestSha256": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "enum": [
+                      null
+                    ]
+                  }
+                ]
+              }
+            },
+            "required": [
+              "type",
+              "idempotencyKey"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 1
+        },
+        "effect": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string"
+                },
+                "idempotencyKey": {
+                  "type": "string"
+                },
+                "mode": {
+                  "type": "string"
+                },
+                "attempt": {
+                  "type": "integer"
+                },
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "bytes": {
+                            "type": "integer"
+                          },
+                          "sha256": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "bytes",
+                          "sha256"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 2000
+                    },
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 2000
+                    }
+                  ]
+                },
+                "includeManifest": {
+                  "type": "boolean"
+                },
+                "writeReady": {
+                  "type": "boolean"
+                },
+                "exclude": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "maxItems": 16
+                },
+                "manifestSha256": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "enum": [
+                        null
+                      ]
+                    }
+                  ]
+                },
+                "control": {
+                  "type": "string"
+                },
+                "packageId": {
+                  "type": "string"
+                },
+                "via": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "maxItems": 8
+                },
+                "includeReady": {
+                  "type": "boolean"
+                },
+                "target": {
+                  "type": "string"
+                },
+                "privateStaging": {
+                  "type": "boolean"
+                },
+                "stagingId": {
+                  "type": "string"
+                },
+                "maxTextBytes": {
+                  "type": "integer"
+                },
+                "dedupeKey": {
+                  "type": "string"
+                },
+                "expectManifestSha256": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "enum": [
+                        null
+                      ]
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "type",
+                "idempotencyKey"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "enum": [
+                null
+              ]
+            }
+          ]
+        },
+        "retryable": {
+          "type": "boolean"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "receipt": {
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "enum": [
+                        "step"
+                      ]
+                    },
+                    "packageId": {
+                      "type": "string"
+                    },
+                    "idempotencyKey": {
+                      "type": "string"
+                    },
+                    "manifestSha256": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "enum": [
+                            null
+                          ]
+                        }
+                      ]
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "reason": {
+                      "type": "string"
+                    },
+                    "attempt": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "packageId",
+                    "idempotencyKey",
+                    "manifestSha256",
+                    "status",
+                    "reason",
+                    "attempt"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "enum": [
+                        "package"
+                      ]
+                    },
+                    "packageId": {
+                      "type": "string"
+                    },
+                    "idempotencyKey": {
+                      "type": "string"
+                    },
+                    "manifestSha256": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "enum": [
+                            null
+                          ]
+                        }
+                      ]
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "attempt": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "packageId",
+                    "idempotencyKey",
+                    "manifestSha256",
+                    "status",
+                    "attempt"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "enum": [
+                        "loose"
+                      ]
+                    },
+                    "itemId": {
+                      "type": "string"
+                    },
+                    "disposition": {
+                      "enum": [
+                        "reused",
+                        "new-revision",
+                        "created"
+                      ]
+                    },
+                    "trust": {
+                      "enum": [
+                        "unverified"
+                      ]
+                    },
+                    "weakIdentity": {
+                      "type": "boolean"
+                    },
+                    "limitations": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 8
+                    },
+                    "sourceId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "enum": [
+                            null
+                          ]
+                        }
+                      ]
+                    },
+                    "contentSha256": {
+                      "type": "string"
+                    },
+                    "revision": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "itemId",
+                    "disposition",
+                    "trust",
+                    "weakIdentity",
+                    "limitations",
+                    "sourceId",
+                    "contentSha256",
+                    "revision"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            },
+            {
+              "enum": [
+                null
+              ]
+            }
+          ]
+        }
+      },
+      "required": [
+        "newState",
+        "nextState",
+        "status",
+        "effects",
+        "effect",
+        "retryable",
+        "reason",
+        "receipt"
+      ],
+      "additionalProperties": false
+    },
+    "runtime": "node>=24",
+    "effects": [],
+    "maturity": "experimental",
+    "skill": "@kaicreator/de-exchange/SKILL.md"
+  }
+}

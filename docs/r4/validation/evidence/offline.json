@@ -1,0 +1,613 @@
+{
+  "ok": true,
+  "sourceIdentity": {
+    "commit": "c0b03c7362f665f5b3ec2837173e9ea341631660",
+    "tree": "4d540012d87e3aa8bc4f06650a5b8ff5c3dd1fcc"
+  },
+  "isolation": {
+    "tempWorkspaceOutsideRepo": true,
+    "officialBundleExportUsed": true,
+    "freshEmptyNpmCachePerConsumer": true,
+    "npmFlags": [
+      "--offline",
+      "--ignore-scripts",
+      "--no-audit",
+      "--no-fund"
+    ],
+    "realNetworkUsed": false,
+    "realDriveOrModelUsed": false,
+    "tgzAndNodeModulesDiscardedAfterRun": true
+  },
+  "bundle": {
+    "archivesCount": 7,
+    "capabilityPackagesCount": 6,
+    "cliIncluded": true,
+    "archives": [
+      "kaicreator-de-data-0.1.0-alpha.2.tgz",
+      "kaicreator-de-engineering-0.1.0-alpha.2.tgz",
+      "kaicreator-de-ui-0.1.0-alpha.4.tgz",
+      "kaicreator-de-core-0.1.0-alpha.4.tgz",
+      "kaicreator-de-agent-0.1.0-alpha.4.tgz",
+      "kaicreator-de-exchange-0.1.0-alpha.4.tgz",
+      "kaicreator-domain-elements-cli-0.1.0-alpha.4.tgz"
+    ],
+    "format": 2,
+    "cliDependencies": {
+      "@kaicreator/de-data": "0.1.0-alpha.2",
+      "@kaicreator/de-engineering": "0.1.0-alpha.2",
+      "@kaicreator/de-ui": "0.1.0-alpha.4",
+      "@kaicreator/de-core": "0.1.0-alpha.4",
+      "@kaicreator/de-agent": "0.1.0-alpha.4",
+      "@kaicreator/de-exchange": "0.1.0-alpha.4"
+    },
+    "dependencyClosure": [
+      {
+        "name": "@kaicreator/de-data",
+        "version": "0.1.0-alpha.2",
+        "dependencies": {}
+      },
+      {
+        "name": "@kaicreator/de-engineering",
+        "version": "0.1.0-alpha.2",
+        "dependencies": {}
+      },
+      {
+        "name": "@kaicreator/de-ui",
+        "version": "0.1.0-alpha.4",
+        "dependencies": {}
+      },
+      {
+        "name": "@kaicreator/de-core",
+        "version": "0.1.0-alpha.4",
+        "dependencies": {}
+      },
+      {
+        "name": "@kaicreator/de-agent",
+        "version": "0.1.0-alpha.4",
+        "dependencies": {}
+      },
+      {
+        "name": "@kaicreator/de-exchange",
+        "version": "0.1.0-alpha.4",
+        "dependencies": {}
+      },
+      {
+        "name": "@kaicreator/domain-elements-cli",
+        "version": "0.1.0-alpha.4",
+        "dependencies": {
+          "@kaicreator/de-data": "0.1.0-alpha.2",
+          "@kaicreator/de-engineering": "0.1.0-alpha.2",
+          "@kaicreator/de-ui": "0.1.0-alpha.4",
+          "@kaicreator/de-core": "0.1.0-alpha.4",
+          "@kaicreator/de-agent": "0.1.0-alpha.4",
+          "@kaicreator/de-exchange": "0.1.0-alpha.4"
+        }
+      }
+    ]
+  },
+  "steps": [
+    {
+      "name": "official bundle export (6 capability packages + CLI = 7 archives)",
+      "commandTemplate": "node tools/bundle.mjs export <fresh-empty-bundle-dir>",
+      "exit": 0,
+      "ms": 6131,
+      "summary": {
+        "ok": true,
+        "resultKind": "object",
+        "errorCode": null
+      }
+    },
+    {
+      "name": "official bundle verify",
+      "commandTemplate": "node tools/bundle.mjs verify <bundle-dir>",
+      "exit": 0,
+      "ms": 148,
+      "summary": {
+        "ok": true,
+        "resultKind": "object",
+        "errorCode": null
+      }
+    },
+    {
+      "name": "standalone exchange offline install (fresh empty npm cache)",
+      "commandTemplate": "npm install <exchange.tgz> --offline --ignore-scripts --no-audit --no-fund --loglevel=error --cache <fresh-empty-cache>",
+      "exit": 0,
+      "ms": 1050,
+      "summary": {
+        "npmExit": 0
+      }
+    },
+    {
+      "name": "standalone import and call all four capabilities",
+      "commandTemplate": "node --input-type=module -e <import and call script>",
+      "exit": 0,
+      "ms": 125,
+      "summary": {
+        "argv": [
+          "lsjson",
+          "--hash",
+          "--",
+          "drive:root"
+        ],
+        "manifestSha256": "6feab0ce3dbab885ce0d7f886c90b4ab36f79ddf81e7153e06ff0108f1281038",
+        "state": "APPROVED",
+        "handoffFiles": 4
+      }
+    },
+    {
+      "name": "full 7-archive bundle offline install (fresh empty npm cache)",
+      "commandTemplate": "npm install <7 bundle .tgz paths> --offline --ignore-scripts --no-audit --no-fund --loglevel=error --cache <fresh-empty-cache>",
+      "exit": 0,
+      "ms": 1212,
+      "summary": {
+        "npmExit": 0
+      }
+    },
+    {
+      "name": "bundle consumer de verify (all 18)",
+      "commandTemplate": "node <installed>/de.mjs verify",
+      "exit": 0,
+      "ms": 197,
+      "summary": {
+        "ok": true,
+        "resultKind": "array(18)",
+        "errorCode": null
+      }
+    },
+    {
+      "name": "bundle consumer de describe storage.rclone",
+      "commandTemplate": "node <installed>/de.mjs describe storage.rclone",
+      "exit": 0,
+      "ms": 140,
+      "summary": {
+        "ok": true,
+        "resultKind": "object",
+        "errorCode": null
+      }
+    },
+    {
+      "name": "bundle consumer de run positive storage.rclone",
+      "commandTemplate": "node <installed>/de.mjs run storage.rclone",
+      "exit": 0,
+      "ms": 135,
+      "summary": {
+        "ok": true,
+        "resultKind": "object",
+        "errorCode": null
+      }
+    },
+    {
+      "name": "bundle consumer de describe artifact.manifest",
+      "commandTemplate": "node <installed>/de.mjs describe artifact.manifest",
+      "exit": 0,
+      "ms": 137,
+      "summary": {
+        "ok": true,
+        "resultKind": "object",
+        "errorCode": null
+      }
+    },
+    {
+      "name": "bundle consumer de run positive artifact.manifest",
+      "commandTemplate": "node <installed>/de.mjs run artifact.manifest",
+      "exit": 0,
+      "ms": 179,
+      "summary": {
+        "ok": true,
+        "resultKind": "object",
+        "errorCode": null
+      }
+    },
+    {
+      "name": "bundle consumer de describe artifact.exchange",
+      "commandTemplate": "node <installed>/de.mjs describe artifact.exchange",
+      "exit": 0,
+      "ms": 127,
+      "summary": {
+        "ok": true,
+        "resultKind": "object",
+        "errorCode": null
+      }
+    },
+    {
+      "name": "bundle consumer de run positive artifact.exchange",
+      "commandTemplate": "node <installed>/de.mjs run artifact.exchange",
+      "exit": 0,
+      "ms": 142,
+      "summary": {
+        "ok": true,
+        "resultKind": "object",
+        "errorCode": null
+      }
+    },
+    {
+      "name": "bundle consumer de describe agent.handoff.package",
+      "commandTemplate": "node <installed>/de.mjs describe agent.handoff.package",
+      "exit": 0,
+      "ms": 134,
+      "summary": {
+        "ok": true,
+        "resultKind": "object",
+        "errorCode": null
+      }
+    },
+    {
+      "name": "bundle consumer de run positive agent.handoff.package",
+      "commandTemplate": "node <installed>/de.mjs run agent.handoff.package",
+      "exit": 0,
+      "ms": 143,
+      "summary": {
+        "ok": true,
+        "resultKind": "object",
+        "errorCode": null
+      }
+    },
+    {
+      "name": "bundle consumer de run negative storage.rclone",
+      "commandTemplate": "node <installed>/de.mjs run storage.rclone",
+      "exit": 2,
+      "ms": 156,
+      "summary": {
+        "ok": false,
+        "resultKind": null,
+        "errorCode": "OUT_OF_SCOPE"
+      }
+    },
+    {
+      "name": "bundle consumer de run negative artifact.manifest",
+      "commandTemplate": "node <installed>/de.mjs run artifact.manifest",
+      "exit": 2,
+      "ms": 143,
+      "summary": {
+        "ok": false,
+        "resultKind": null,
+        "errorCode": "OUT_OF_SCOPE"
+      }
+    },
+    {
+      "name": "bundle consumer de run negative artifact.exchange",
+      "commandTemplate": "node <installed>/de.mjs run artifact.exchange",
+      "exit": 2,
+      "ms": 133,
+      "summary": {
+        "ok": false,
+        "resultKind": null,
+        "errorCode": "OUT_OF_SCOPE"
+      }
+    },
+    {
+      "name": "bundle consumer de run negative agent.handoff.package",
+      "commandTemplate": "node <installed>/de.mjs run agent.handoff.package",
+      "exit": 2,
+      "ms": 139,
+      "summary": {
+        "ok": false,
+        "resultKind": null,
+        "errorCode": "OUT_OF_SCOPE"
+      }
+    },
+    {
+      "name": "bundle search rclone",
+      "commandTemplate": "node <installed>/de.mjs search rclone",
+      "exit": 0,
+      "ms": 150,
+      "summary": {
+        "ok": true,
+        "resultKind": "array(1)",
+        "errorCode": null
+      }
+    },
+    {
+      "name": "bundle search 清单",
+      "commandTemplate": "node <installed>/de.mjs search 清单",
+      "exit": 0,
+      "ms": 151,
+      "summary": {
+        "ok": true,
+        "resultKind": "array(1)",
+        "errorCode": null
+      }
+    },
+    {
+      "name": "bundle search 状态机",
+      "commandTemplate": "node <installed>/de.mjs search 状态机",
+      "exit": 0,
+      "ms": 139,
+      "summary": {
+        "ok": true,
+        "resultKind": "array(1)",
+        "errorCode": null
+      }
+    },
+    {
+      "name": "bundle search handoff",
+      "commandTemplate": "node <installed>/de.mjs search handoff",
+      "exit": 0,
+      "ms": 124,
+      "summary": {
+        "ok": true,
+        "resultKind": "array(1)",
+        "errorCode": null
+      }
+    },
+    {
+      "name": "bundle resolve storage.rclone",
+      "commandTemplate": "node <installed>/de.mjs resolve storage.rclone",
+      "exit": 0,
+      "ms": 138,
+      "summary": {
+        "ok": true,
+        "resultKind": "array(1)",
+        "errorCode": null
+      }
+    },
+    {
+      "name": "bundle resolve artifact.manifest",
+      "commandTemplate": "node <installed>/de.mjs resolve artifact.manifest",
+      "exit": 0,
+      "ms": 141,
+      "summary": {
+        "ok": true,
+        "resultKind": "array(1)",
+        "errorCode": null
+      }
+    },
+    {
+      "name": "bundle resolve artifact.exchange",
+      "commandTemplate": "node <installed>/de.mjs resolve artifact.exchange",
+      "exit": 0,
+      "ms": 148,
+      "summary": {
+        "ok": true,
+        "resultKind": "array(1)",
+        "errorCode": null
+      }
+    },
+    {
+      "name": "bundle resolve agent.handoff.package",
+      "commandTemplate": "node <installed>/de.mjs resolve agent.handoff.package",
+      "exit": 0,
+      "ms": 122,
+      "summary": {
+        "ok": true,
+        "resultKind": "array(1)",
+        "errorCode": null
+      }
+    },
+    {
+      "name": "bundle mixed resolve negative",
+      "commandTemplate": "node <installed>/de.mjs resolve <incompatible pair>",
+      "exit": 2,
+      "ms": 124,
+      "summary": {
+        "ok": false,
+        "resultKind": null,
+        "errorCode": "INCOMPATIBLE_CONTRACT"
+      }
+    },
+    {
+      "name": "bundle consumer direct ESM import of four capabilities",
+      "commandTemplate": "node --input-type=module -e <import four from de-exchange>",
+      "exit": 0,
+      "ms": 109,
+      "summary": {
+        "types": [
+          "function",
+          "function",
+          "function",
+          "function"
+        ]
+      }
+    }
+  ],
+  "exchangeSourceHashes": {
+    "SKILL.md": {
+      "sha256": "1a5606beebb6e82423bfce2da71daee849c2de3d671c0c483ce7c98d944c7c20",
+      "bytes": 26653,
+      "sha256InTgz": "1a5606beebb6e82423bfce2da71daee849c2de3d671c0c483ce7c98d944c7c20",
+      "matchesInTgz": true,
+      "sha256InStandaloneInstalled": "1a5606beebb6e82423bfce2da71daee849c2de3d671c0c483ce7c98d944c7c20",
+      "sha256InBundleInstalled": "1a5606beebb6e82423bfce2da71daee849c2de3d671c0c483ce7c98d944c7c20"
+    },
+    "elements.json": {
+      "sha256": "1d33ba35bf698cdd940741daaab244f78be28126352cb48de27708234178c07b",
+      "bytes": 18955,
+      "sha256InTgz": "1d33ba35bf698cdd940741daaab244f78be28126352cb48de27708234178c07b",
+      "matchesInTgz": true,
+      "sha256InStandaloneInstalled": "1d33ba35bf698cdd940741daaab244f78be28126352cb48de27708234178c07b",
+      "sha256InBundleInstalled": "1d33ba35bf698cdd940741daaab244f78be28126352cb48de27708234178c07b"
+    },
+    "exchange.mjs": {
+      "sha256": "10c2c5602011e55ec396e0726640ce759cb04532dc119b3e7f5107cba1ce5939",
+      "bytes": 56335,
+      "sha256InTgz": "10c2c5602011e55ec396e0726640ce759cb04532dc119b3e7f5107cba1ce5939",
+      "matchesInTgz": true,
+      "sha256InStandaloneInstalled": "10c2c5602011e55ec396e0726640ce759cb04532dc119b3e7f5107cba1ce5939",
+      "sha256InBundleInstalled": "10c2c5602011e55ec396e0726640ce759cb04532dc119b3e7f5107cba1ce5939"
+    },
+    "handoff.mjs": {
+      "sha256": "8d17528332c592f87cff424ca8153a9ab3076dc299fc883746f00cc842bbad45",
+      "bytes": 28022,
+      "sha256InTgz": "8d17528332c592f87cff424ca8153a9ab3076dc299fc883746f00cc842bbad45",
+      "matchesInTgz": true,
+      "sha256InStandaloneInstalled": "8d17528332c592f87cff424ca8153a9ab3076dc299fc883746f00cc842bbad45",
+      "sha256InBundleInstalled": "8d17528332c592f87cff424ca8153a9ab3076dc299fc883746f00cc842bbad45"
+    },
+    "index.mjs": {
+      "sha256": "1f4c5d1fb34a5873fb6d5b44d39fab4d65f70a6d833dc6f068fd3da712350bc2",
+      "bytes": 587,
+      "sha256InTgz": "1f4c5d1fb34a5873fb6d5b44d39fab4d65f70a6d833dc6f068fd3da712350bc2",
+      "matchesInTgz": true,
+      "sha256InStandaloneInstalled": "1f4c5d1fb34a5873fb6d5b44d39fab4d65f70a6d833dc6f068fd3da712350bc2",
+      "sha256InBundleInstalled": "1f4c5d1fb34a5873fb6d5b44d39fab4d65f70a6d833dc6f068fd3da712350bc2"
+    },
+    "manifest.mjs": {
+      "sha256": "a31bb92ff34983fe5670b21d1222306249ad76a2395986a0d9c780baeefb4e65",
+      "bytes": 23888,
+      "sha256InTgz": "a31bb92ff34983fe5670b21d1222306249ad76a2395986a0d9c780baeefb4e65",
+      "matchesInTgz": true,
+      "sha256InStandaloneInstalled": "a31bb92ff34983fe5670b21d1222306249ad76a2395986a0d9c780baeefb4e65",
+      "sha256InBundleInstalled": "a31bb92ff34983fe5670b21d1222306249ad76a2395986a0d9c780baeefb4e65"
+    },
+    "package.json": {
+      "sha256": "a6487339fd43e97f0a055e3eb0625d33e7b5756ed7fb9babbfae5072397ebe04",
+      "bytes": 271,
+      "sha256InTgz": "a6487339fd43e97f0a055e3eb0625d33e7b5756ed7fb9babbfae5072397ebe04",
+      "matchesInTgz": true,
+      "sha256InStandaloneInstalled": "a6487339fd43e97f0a055e3eb0625d33e7b5756ed7fb9babbfae5072397ebe04",
+      "sha256InBundleInstalled": "a6487339fd43e97f0a055e3eb0625d33e7b5756ed7fb9babbfae5072397ebe04"
+    },
+    "rclone.mjs": {
+      "sha256": "79d1d37e1b21ce156863404886c926ca1c1db25c958a2922356e010cc193ec90",
+      "bytes": 29542,
+      "sha256InTgz": "79d1d37e1b21ce156863404886c926ca1c1db25c958a2922356e010cc193ec90",
+      "matchesInTgz": true,
+      "sha256InStandaloneInstalled": "79d1d37e1b21ce156863404886c926ca1c1db25c958a2922356e010cc193ec90",
+      "sha256InBundleInstalled": "79d1d37e1b21ce156863404886c926ca1c1db25c958a2922356e010cc193ec90"
+    }
+  },
+  "cliSourceHashes": {
+    "bindings.mjs": {
+      "sha256": "6ccc8009fbdc5eb0aa354f29e4814dd8e1aeaffdde052466a245dfb982e79f05",
+      "bytes": 1269,
+      "sha256InTgz": "6ccc8009fbdc5eb0aa354f29e4814dd8e1aeaffdde052466a245dfb982e79f05",
+      "matchesInTgz": true,
+      "sha256InBundleInstalled": "6ccc8009fbdc5eb0aa354f29e4814dd8e1aeaffdde052466a245dfb982e79f05"
+    },
+    "catalog.json": {
+      "sha256": "43c8821051c9523863dd4dc222d4b7580a6b4fabfaffed460614249d041a8e23",
+      "bytes": 278153,
+      "sha256InTgz": "43c8821051c9523863dd4dc222d4b7580a6b4fabfaffed460614249d041a8e23",
+      "matchesInTgz": true,
+      "sha256InBundleInstalled": "43c8821051c9523863dd4dc222d4b7580a6b4fabfaffed460614249d041a8e23"
+    },
+    "contracts.mjs": {
+      "sha256": "7f063cecc3f62eddf5d29e1d8d441cae6552705f5cfa64c1371df188c2b5afcf",
+      "bytes": 19176,
+      "sha256InTgz": "7f063cecc3f62eddf5d29e1d8d441cae6552705f5cfa64c1371df188c2b5afcf",
+      "matchesInTgz": true,
+      "sha256InBundleInstalled": "7f063cecc3f62eddf5d29e1d8d441cae6552705f5cfa64c1371df188c2b5afcf"
+    },
+    "de.mjs": {
+      "sha256": "a9af6a98defdcefda6f72610c15e563a656cf1886a2c15ac127c15f92738218d",
+      "bytes": 1587,
+      "sha256InTgz": "a9af6a98defdcefda6f72610c15e563a656cf1886a2c15ac127c15f92738218d",
+      "matchesInTgz": true,
+      "sha256InBundleInstalled": "a9af6a98defdcefda6f72610c15e563a656cf1886a2c15ac127c15f92738218d"
+    },
+    "feedback.mjs": {
+      "sha256": "ff8a02193f133dfbf5abffe109bdbc378fc5d23316439bf95e98771d2ba787d5",
+      "bytes": 3609,
+      "sha256InTgz": "ff8a02193f133dfbf5abffe109bdbc378fc5d23316439bf95e98771d2ba787d5",
+      "matchesInTgz": true,
+      "sha256InBundleInstalled": "ff8a02193f133dfbf5abffe109bdbc378fc5d23316439bf95e98771d2ba787d5"
+    },
+    "package.json": {
+      "sha256": "03a3409ae8dfd99b26c05fe35c5eb21c4124f652ab751bfd1fb3a35ae68d8378",
+      "bytes": 553,
+      "sha256InTgz": "03a3409ae8dfd99b26c05fe35c5eb21c4124f652ab751bfd1fb3a35ae68d8378",
+      "matchesInTgz": true,
+      "sha256InBundleInstalled": "03a3409ae8dfd99b26c05fe35c5eb21c4124f652ab751bfd1fb3a35ae68d8378"
+    },
+    "registry.mjs": {
+      "sha256": "94f1c684a14abc540bc29ebc8dbb994602bc83cf8a7cda02c329421fb6a5d0e4",
+      "bytes": 4924,
+      "sha256InTgz": "94f1c684a14abc540bc29ebc8dbb994602bc83cf8a7cda02c329421fb6a5d0e4",
+      "matchesInTgz": true,
+      "sha256InBundleInstalled": "94f1c684a14abc540bc29ebc8dbb994602bc83cf8a7cda02c329421fb6a5d0e4"
+    }
+  },
+  "standaloneConsumer": {
+    "exchangeOnlyInstalled": true,
+    "cliNotInstalled": true,
+    "importCalls": {
+      "argv": [
+        "lsjson",
+        "--hash",
+        "--",
+        "drive:root"
+      ],
+      "manifestSha256": "6feab0ce3dbab885ce0d7f886c90b4ab36f79ddf81e7153e06ff0108f1281038",
+      "state": "APPROVED",
+      "handoffFiles": 4
+    },
+    "installedHashesMatchedSource": true
+  },
+  "bundleConsumer": {
+    "verifyReturnedCount": 18,
+    "verifyReturnedIds": [
+      "agent.context.window",
+      "agent.handoff.package",
+      "agent.llm.fields",
+      "agent.llm.route",
+      "artifact.exchange",
+      "artifact.manifest",
+      "core.draft.sync",
+      "core.json.canonical",
+      "data.pairs.dedup",
+      "data.text.dedup",
+      "data.text.nonempty",
+      "data.text.normalize",
+      "engineering.testing.boundaries",
+      "engineering.testing.counterexamples",
+      "storage.rclone",
+      "ui.chat.page",
+      "ui.dag.page",
+      "ui.list.page"
+    ],
+    "positiveRuns": [
+      {
+        "id": "storage.rclone",
+        "describeOk": true,
+        "positiveRunMatchedExpected": true
+      },
+      {
+        "id": "artifact.manifest",
+        "describeOk": true,
+        "positiveRunMatchedExpected": true
+      },
+      {
+        "id": "artifact.exchange",
+        "describeOk": true,
+        "positiveRunMatchedExpected": true
+      },
+      {
+        "id": "agent.handoff.package",
+        "describeOk": true,
+        "positiveRunMatchedExpected": true
+      }
+    ],
+    "negativeRuns": [
+      {
+        "id": "storage.rclone",
+        "exitCode": 2,
+        "errorCode": "OUT_OF_SCOPE"
+      },
+      {
+        "id": "artifact.manifest",
+        "exitCode": 2,
+        "errorCode": "OUT_OF_SCOPE"
+      },
+      {
+        "id": "artifact.exchange",
+        "exitCode": 2,
+        "errorCode": "OUT_OF_SCOPE"
+      },
+      {
+        "id": "agent.handoff.package",
+        "exitCode": 2,
+        "errorCode": "OUT_OF_SCOPE"
+      }
+    ],
+    "searchTopIdsOk": true,
+    "singleResolveOk": true,
+    "mixedResolveRejectedWith": "INCOMPATIBLE_CONTRACT",
+    "directImportTypes": [
+      "function",
+      "function",
+      "function",
+      "function"
+    ],
+    "installedExchangeAndCliHashesMatchedSource": true
+  }
+}

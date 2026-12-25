@@ -1,0 +1,640 @@
+{
+  "ok": true,
+  "result": {
+    "id": "artifact.manifest",
+    "symbol": "manifest",
+    "inputContract": "manifest-request-v1",
+    "outputContract": "manifest-result-v1",
+    "capabilities": [
+      "manifest-build",
+      "manifest-verify",
+      "sha256-integrity",
+      "utf8-byte-order"
+    ],
+    "origin": {
+      "kind": "local",
+      "sourceRef": "kaicreator-mm/domain-elements@eb6610ed0610a1f6faf5e6b8c85e3e66b8c53747:packages/exchange/elements.json#artifact.manifest"
+    },
+    "summary": "Canonical manifest build, parse and SHA-256 verify over injected byte streams / 规范清单构建与基于注入字节流的 SHA-256 完整性校验",
+    "terms": [
+      "manifest",
+      "sha256",
+      "清单",
+      "完整性",
+      "摘要",
+      "utf8",
+      "payload",
+      "清单构建"
+    ],
+    "avoid": "Reading local files itself, self-referencing manifest.json/READY.json, treating MD5 or mtime as SHA-256, or accepting path traversal and case-fold collisions",
+    "example": {
+      "operation": "build",
+      "header": {
+        "packageId": "pkg-001",
+        "direction": "outbox",
+        "peer": "gemini",
+        "handoffId": "h-001",
+        "replyTo": null,
+        "scope": {
+          "projectId": "p1",
+          "versionId": "v1",
+          "repoId": "r1",
+          "ref": "feature/a"
+        },
+        "source": {
+          "repository": "example/demo",
+          "commit": "1111111111111111111111111111111111111111",
+          "tree": "2222222222222222222222222222222222222222"
+        }
+      },
+      "files": [
+        {
+          "path": "payload.txt",
+          "kind": "text",
+          "data": "abc"
+        }
+      ]
+    },
+    "expected": {
+      "manifest": {
+        "schema": "agent-exchange/v1",
+        "packageId": "pkg-001",
+        "direction": "outbox",
+        "peer": "gemini",
+        "handoffId": "h-001",
+        "replyTo": null,
+        "scope": {
+          "projectId": "p1",
+          "versionId": "v1",
+          "repoId": "r1",
+          "ref": "feature/a"
+        },
+        "source": {
+          "repository": "example/demo",
+          "commit": "1111111111111111111111111111111111111111",
+          "tree": "2222222222222222222222222222222222222222"
+        },
+        "files": [
+          {
+            "path": "payload.txt",
+            "kind": "text",
+            "bytes": 3,
+            "sha256": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+          }
+        ]
+      },
+      "json": "{\"schema\":\"agent-exchange/v1\",\"packageId\":\"pkg-001\",\"direction\":\"outbox\",\"peer\":\"gemini\",\"handoffId\":\"h-001\",\"replyTo\":null,\"scope\":{\"projectId\":\"p1\",\"versionId\":\"v1\",\"repoId\":\"r1\",\"ref\":\"feature/a\"},\"source\":{\"repository\":\"example/demo\",\"commit\":\"1111111111111111111111111111111111111111\",\"tree\":\"2222222222222222222222222222222222222222\"},\"files\":[{\"path\":\"payload.txt\",\"kind\":\"text\",\"bytes\":3,\"sha256\":\"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad\"}]}\n",
+      "manifestSha256": "49bf0dfa204e248a8f73db26cdb097ae5db5e41a96851939303d9ffce1a906a7",
+      "byteLength": 475,
+      "fileCount": 1,
+      "totalBytes": 3
+    },
+    "package": "@kaicreator/de-exchange",
+    "version": "0.1.0-alpha.4",
+    "input": {
+      "type": "object",
+      "properties": {
+        "operation": {
+          "enum": [
+            "build",
+            "verify"
+          ]
+        },
+        "header": {
+          "type": "object",
+          "properties": {
+            "schema": {
+              "type": "string"
+            },
+            "packageId": {
+              "type": "string"
+            },
+            "direction": {
+              "enum": [
+                "outbox",
+                "inbox"
+              ]
+            },
+            "peer": {
+              "type": "string"
+            },
+            "handoffId": {
+              "type": "string"
+            },
+            "replyTo": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "enum": [
+                    null
+                  ]
+                }
+              ]
+            },
+            "scope": {
+              "type": "object",
+              "properties": {
+                "projectId": {
+                  "type": "string"
+                },
+                "versionId": {
+                  "type": "string"
+                },
+                "repoId": {
+                  "type": "string"
+                },
+                "ref": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "projectId",
+                "versionId",
+                "repoId",
+                "ref"
+              ],
+              "additionalProperties": false
+            },
+            "source": {
+              "type": "object",
+              "properties": {
+                "repository": {
+                  "type": "string"
+                },
+                "commit": {
+                  "type": "string"
+                },
+                "tree": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "repository",
+                "commit",
+                "tree"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "packageId",
+            "direction",
+            "peer",
+            "handoffId",
+            "scope",
+            "source"
+          ],
+          "additionalProperties": false
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "data": {
+                "type": "string"
+              },
+              "bytes": {
+                "type": "integer"
+              },
+              "sha256": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              },
+              "symlink": {
+                "type": "boolean"
+              },
+              "reparsePoint": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "path"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 10000
+        },
+        "manifest": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "schema": {
+                  "type": "string"
+                },
+                "packageId": {
+                  "type": "string"
+                },
+                "direction": {
+                  "enum": [
+                    "outbox",
+                    "inbox"
+                  ]
+                },
+                "peer": {
+                  "type": "string"
+                },
+                "handoffId": {
+                  "type": "string"
+                },
+                "replyTo": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "enum": [
+                        null
+                      ]
+                    }
+                  ]
+                },
+                "scope": {
+                  "type": "object",
+                  "properties": {
+                    "projectId": {
+                      "type": "string"
+                    },
+                    "versionId": {
+                      "type": "string"
+                    },
+                    "repoId": {
+                      "type": "string"
+                    },
+                    "ref": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "projectId",
+                    "versionId",
+                    "repoId",
+                    "ref"
+                  ],
+                  "additionalProperties": false
+                },
+                "source": {
+                  "type": "object",
+                  "properties": {
+                    "repository": {
+                      "type": "string"
+                    },
+                    "commit": {
+                      "type": "string"
+                    },
+                    "tree": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "repository",
+                    "commit",
+                    "tree"
+                  ],
+                  "additionalProperties": false
+                },
+                "files": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      },
+                      "kind": {
+                        "type": "string"
+                      },
+                      "bytes": {
+                        "type": "integer"
+                      },
+                      "sha256": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "path",
+                      "kind",
+                      "bytes",
+                      "sha256"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "maxItems": 10000
+                }
+              },
+              "required": [
+                "schema",
+                "packageId",
+                "direction",
+                "peer",
+                "handoffId",
+                "replyTo",
+                "scope",
+                "source",
+                "files"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "expectedManifestHash": {
+          "type": "string"
+        },
+        "limits": {
+          "type": "object",
+          "properties": {
+            "maxFiles": {
+              "type": "integer"
+            },
+            "maxFileBytes": {
+              "type": "integer"
+            },
+            "maxTotalBytes": {
+              "type": "integer"
+            },
+            "maxManifestBytes": {
+              "type": "integer"
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "strict": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "operation"
+      ],
+      "additionalProperties": false
+    },
+    "output": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "manifest": {
+              "type": "object",
+              "properties": {
+                "schema": {
+                  "type": "string"
+                },
+                "packageId": {
+                  "type": "string"
+                },
+                "direction": {
+                  "enum": [
+                    "outbox",
+                    "inbox"
+                  ]
+                },
+                "peer": {
+                  "type": "string"
+                },
+                "handoffId": {
+                  "type": "string"
+                },
+                "replyTo": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "enum": [
+                        null
+                      ]
+                    }
+                  ]
+                },
+                "scope": {
+                  "type": "object",
+                  "properties": {
+                    "projectId": {
+                      "type": "string"
+                    },
+                    "versionId": {
+                      "type": "string"
+                    },
+                    "repoId": {
+                      "type": "string"
+                    },
+                    "ref": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "projectId",
+                    "versionId",
+                    "repoId",
+                    "ref"
+                  ],
+                  "additionalProperties": false
+                },
+                "source": {
+                  "type": "object",
+                  "properties": {
+                    "repository": {
+                      "type": "string"
+                    },
+                    "commit": {
+                      "type": "string"
+                    },
+                    "tree": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "repository",
+                    "commit",
+                    "tree"
+                  ],
+                  "additionalProperties": false
+                },
+                "files": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      },
+                      "kind": {
+                        "type": "string"
+                      },
+                      "bytes": {
+                        "type": "integer"
+                      },
+                      "sha256": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "path",
+                      "kind",
+                      "bytes",
+                      "sha256"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "maxItems": 10000
+                }
+              },
+              "required": [
+                "schema",
+                "packageId",
+                "direction",
+                "peer",
+                "handoffId",
+                "replyTo",
+                "scope",
+                "source",
+                "files"
+              ],
+              "additionalProperties": false
+            },
+            "json": {
+              "type": "string"
+            },
+            "manifestSha256": {
+              "type": "string"
+            },
+            "byteLength": {
+              "type": "integer"
+            },
+            "fileCount": {
+              "type": "integer"
+            },
+            "totalBytes": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "manifest",
+            "json",
+            "manifestSha256",
+            "byteLength",
+            "fileCount",
+            "totalBytes"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "verified": {
+              "type": "boolean"
+            },
+            "verifiedFrom": {
+              "enum": [
+                "bytes",
+                "descriptors",
+                "mixed"
+              ]
+            },
+            "manifestSha256": {
+              "type": "string"
+            },
+            "manifestHashMatched": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "enum": [
+                    null
+                  ]
+                }
+              ]
+            },
+            "headerMismatch": {
+              "type": "boolean"
+            },
+            "controlFiles": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 10000
+            },
+            "missing": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 10000
+            },
+            "unexpected": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 10000
+            },
+            "mismatch": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "expectedBytes": {
+                    "type": "integer"
+                  },
+                  "actualBytes": {
+                    "type": "integer"
+                  },
+                  "expectedSha256": {
+                    "type": "string"
+                  },
+                  "actualSha256": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path",
+                  "expectedBytes",
+                  "actualBytes",
+                  "expectedSha256",
+                  "actualSha256"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 10000
+            }
+          },
+          "required": [
+            "verified",
+            "verifiedFrom",
+            "manifestSha256",
+            "manifestHashMatched",
+            "headerMismatch",
+            "controlFiles",
+            "missing",
+            "unexpected",
+            "mismatch"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "runtime": "node>=24",
+    "effects": [],
+    "maturity": "experimental",
+    "skill": "@kaicreator/de-exchange/SKILL.md"
+  }
+}

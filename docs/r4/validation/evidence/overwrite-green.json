@@ -1,0 +1,40 @@
+{
+  "ok": true,
+  "layer": "real-rclone-local",
+  "rcloneVersion": "v1.75.1",
+  "argvPut": [
+    "copyto",
+    "--ignore-existing",
+    "--max-transfer",
+    "104857600",
+    "--",
+    "<upload-local-file>",
+    "<local-test-remote>"
+  ],
+  "argvPull": [
+    "copyto",
+    "--ignore-existing",
+    "--max-transfer",
+    "104857600",
+    "--",
+    "<local-test-remote>",
+    "<download-local-file>"
+  ],
+  "shellFalse": true,
+  "putAOk": true,
+  "sha256A": "6469e5a41909e019eac17bbc6031d0718645d80da238ab9b4aca537939e4c87e",
+  "sha256B": "961055dddf9a79eaf70dd4a09730e6d9b7312acb590b23bca826dd8c290e68bb",
+  "remoteShaAfterFirstPut": "6469e5a41909e019eac17bbc6031d0718645d80da238ab9b4aca537939e4c87e",
+  "secondPutBOkExitZeroDueToSkip": true,
+  "transferHashCheckedOnExitZeroReceipt": false,
+  "remoteShaAfterSecondPut": "6469e5a41909e019eac17bbc6031d0718645d80da238ab9b4aca537939e4c87e",
+  "remoteStillByteIdenticalToA": true,
+  "hostReadbackMatchesB": false,
+  "hostReadbackDetectsConflictForB": true,
+  "sameBytesSecondPutDedupeKeepsA": true,
+  "pullFirstOk": true,
+  "pullPulledSha256MatchesA": true,
+  "pullSecondSameTargetPreflightCode": "CONFLICT",
+  "pulledLocalUnchanged": true,
+  "sourceCommit": "c0b03c7362f665f5b3ec2837173e9ea341631660"
+}

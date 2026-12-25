@@ -1,0 +1,36 @@
+E04 committed-source offline verification log (paths sanitized to command placeholders; no machine absolute paths).
+Bundle archives: 7 (6 capability packages + CLI), verify format: 2
+[exit=0] (6131 ms) node tools/bundle.mjs export <fresh-empty-bundle-dir> :: official bundle export (6 capability packages + CLI = 7 archives) :: {"ok":true,"resultKind":"object","errorCode":null}
+[exit=0] (148 ms) node tools/bundle.mjs verify <bundle-dir> :: official bundle verify :: {"ok":true,"resultKind":"object","errorCode":null}
+[exit=0] (1050 ms) npm install <exchange.tgz> --offline --ignore-scripts --no-audit --no-fund --loglevel=error --cache <fresh-empty-cache> :: standalone exchange offline install (fresh empty npm cache) :: {"npmExit":0}
+[exit=0] (125 ms) node --input-type=module -e <import and call script> :: standalone import and call all four capabilities :: {"argv":["lsjson","--hash","--","drive:root"],"manifestSha256":"6feab0ce3dbab885ce0d7f886c90b4ab36f79ddf81e7153e06ff0108f1281038","state":"APPROVED","handoffFiles":4}
+[exit=0] (1212 ms) npm install <7 bundle .tgz paths> --offline --ignore-scripts --no-audit --no-fund --loglevel=error --cache <fresh-empty-cache> :: full 7-archive bundle offline install (fresh empty npm cache) :: {"npmExit":0}
+[exit=0] (197 ms) node <installed>/de.mjs verify :: bundle consumer de verify (all 18) :: {"ok":true,"resultKind":"array(18)","errorCode":null}
+[exit=0] (140 ms) node <installed>/de.mjs describe storage.rclone :: bundle consumer de describe storage.rclone :: {"ok":true,"resultKind":"object","errorCode":null}
+[exit=0] (135 ms) node <installed>/de.mjs run storage.rclone :: bundle consumer de run positive storage.rclone :: {"ok":true,"resultKind":"object","errorCode":null}
+[exit=0] (137 ms) node <installed>/de.mjs describe artifact.manifest :: bundle consumer de describe artifact.manifest :: {"ok":true,"resultKind":"object","errorCode":null}
+[exit=0] (179 ms) node <installed>/de.mjs run artifact.manifest :: bundle consumer de run positive artifact.manifest :: {"ok":true,"resultKind":"object","errorCode":null}
+[exit=0] (127 ms) node <installed>/de.mjs describe artifact.exchange :: bundle consumer de describe artifact.exchange :: {"ok":true,"resultKind":"object","errorCode":null}
+[exit=0] (142 ms) node <installed>/de.mjs run artifact.exchange :: bundle consumer de run positive artifact.exchange :: {"ok":true,"resultKind":"object","errorCode":null}
+[exit=0] (134 ms) node <installed>/de.mjs describe agent.handoff.package :: bundle consumer de describe agent.handoff.package :: {"ok":true,"resultKind":"object","errorCode":null}
+[exit=0] (143 ms) node <installed>/de.mjs run agent.handoff.package :: bundle consumer de run positive agent.handoff.package :: {"ok":true,"resultKind":"object","errorCode":null}
+[exit=2] (156 ms) node <installed>/de.mjs run storage.rclone :: bundle consumer de run negative storage.rclone :: {"ok":false,"resultKind":null,"errorCode":"OUT_OF_SCOPE"}
+[exit=2] (143 ms) node <installed>/de.mjs run artifact.manifest :: bundle consumer de run negative artifact.manifest :: {"ok":false,"resultKind":null,"errorCode":"OUT_OF_SCOPE"}
+[exit=2] (133 ms) node <installed>/de.mjs run artifact.exchange :: bundle consumer de run negative artifact.exchange :: {"ok":false,"resultKind":null,"errorCode":"OUT_OF_SCOPE"}
+[exit=2] (139 ms) node <installed>/de.mjs run agent.handoff.package :: bundle consumer de run negative agent.handoff.package :: {"ok":false,"resultKind":null,"errorCode":"OUT_OF_SCOPE"}
+[exit=0] (150 ms) node <installed>/de.mjs search rclone :: bundle search rclone :: {"ok":true,"resultKind":"array(1)","errorCode":null}
+[exit=0] (151 ms) node <installed>/de.mjs search 清单 :: bundle search 清单 :: {"ok":true,"resultKind":"array(1)","errorCode":null}
+[exit=0] (139 ms) node <installed>/de.mjs search 状态机 :: bundle search 状态机 :: {"ok":true,"resultKind":"array(1)","errorCode":null}
+[exit=0] (124 ms) node <installed>/de.mjs search handoff :: bundle search handoff :: {"ok":true,"resultKind":"array(1)","errorCode":null}
+[exit=0] (138 ms) node <installed>/de.mjs resolve storage.rclone :: bundle resolve storage.rclone :: {"ok":true,"resultKind":"array(1)","errorCode":null}
+[exit=0] (141 ms) node <installed>/de.mjs resolve artifact.manifest :: bundle resolve artifact.manifest :: {"ok":true,"resultKind":"array(1)","errorCode":null}
+[exit=0] (148 ms) node <installed>/de.mjs resolve artifact.exchange :: bundle resolve artifact.exchange :: {"ok":true,"resultKind":"array(1)","errorCode":null}
+[exit=0] (122 ms) node <installed>/de.mjs resolve agent.handoff.package :: bundle resolve agent.handoff.package :: {"ok":true,"resultKind":"array(1)","errorCode":null}
+[exit=2] (124 ms) node <installed>/de.mjs resolve <incompatible pair> :: bundle mixed resolve negative :: {"ok":false,"resultKind":null,"errorCode":"INCOMPATIBLE_CONTRACT"}
+[exit=0] (109 ms) node --input-type=module -e <import four from de-exchange> :: bundle consumer direct ESM import of four capabilities :: {"types":["function","function","function","function"]}
+Installed de verify count: 18
+Positives matched expected: storage.rclone, artifact.manifest, artifact.exchange, agent.handoff.package
+Negatives exit=2 codes: storage.rclone:OUT_OF_SCOPE, artifact.manifest:OUT_OF_SCOPE, artifact.exchange:OUT_OF_SCOPE, agent.handoff.package:OUT_OF_SCOPE
+Mixed resolve rejected: INCOMPATIBLE_CONTRACT
+Direct import types: function,function,function,function
+All per-file installed SHA-256 matched source SHA-256.

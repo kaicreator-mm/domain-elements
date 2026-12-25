@@ -1,0 +1,46 @@
+✔ all four R4 IDs and contracts are registered with real bounded schemas and explicit bindings (32.2239ms)
+✔ tools catalog generation is clean via npm run catalog and catalog.json has 18 entries (163.582ms)
+✔ CLI search finds the four R4 IDs and does not disturb R3 search behavior (1507.0761ms)
+✔ four real CLI describe positive and negative cases plus resolve positive/negative (1556.7622ms)
+✔ CLI run storage.rclone positive plan/parse and negative bounds/errors with single JSON envelope (885.0501ms)
+✔ CLI run artifact.manifest positive build/verify and negative integrity/limits/shape (699.5264ms)
+✔ CLI run artifact.exchange positive transitions and negatives (550.6636ms)
+✔ R3 IDs and legacy verify smoke list remain intact and usable (159.2821ms)
+✔ handoffPackage render generates docs, attachments, launchText and E02-ready manifestInput deterministically (6.0123ms)
+✔ handoffPackage supports English locale, taskKey and nullable replyTo (1.0985ms)
+✔ handoffPackage warns on missing context, unbound source/scope and never fabricates them (0.5394ms)
+✔ handoffPackage plain-text attachments enforce limits, paths, duplicates and reserved names (2.4087ms)
+✔ handoffPackage treats embedded commands and links as untrusted text only and never executes them (6.0292ms)
+✔ handoffPackage inspect verifies manifest/digests/READY, preserves bindings and never elevates trust (5.2288ms)
+✔ CLI run agent.handoff.package render/inspect positive and negative envelopes (694.5671ms)
+✔ offline standalone exchange package installs into fresh empty cache and imports four capabilities (1853.9147ms)
+✔ offline full 7-package CLI consumer runs four IDs via de CLI and import, and keeps all 14 R3 IDs (8828.9268ms)
+✖ review E04: malicious scope keys never produce traversal or absolute default replyPath (1.5673ms)
+ℹ tests 18
+ℹ suites 0
+ℹ pass 17
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 17175.3399
+
+✖ failing tests:
+
+test at tests\exchange-E04.test.mjs:709:1
+✖ review E04: malicious scope keys never produce traversal or absolute default replyPath (1.5673ms)
+  AssertionError [ERR_ASSERTION]: Missing expected exception.
+      at throwsCode (fil<abs-path>)
+      at TestContext.<anonymous> (fil<abs-path>)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    operator: 'throws',
+    diff: 'simple'
+  }

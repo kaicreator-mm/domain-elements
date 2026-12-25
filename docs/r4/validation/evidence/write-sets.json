@@ -1,0 +1,127 @@
+{
+  "note": "Repo-relative paths from git diff-tree; parents recorded for audit.",
+  "commits": [
+    {
+      "node": "E01",
+      "sha": "a7a914051e84b0102b0f6a12abfe3d6460578206",
+      "tree": "001f517996f01a1d641e3f65d9cbe3eff74b62cb",
+      "parent": "31ae40b61fe39d686f549cf43ab23e975c6c569c",
+      "changedFiles": [
+        "package-lock.json",
+        "packages/exchange/SKILL.md",
+        "packages/exchange/elements.json",
+        "packages/exchange/index.mjs",
+        "packages/exchange/package.json",
+        "packages/exchange/rclone.mjs",
+        "tests/exchange-E01.test.mjs"
+      ]
+    },
+    {
+      "node": "E02",
+      "sha": "289bb4b67bc75845ded9eb3040f3bdd1f8d46851",
+      "tree": "077ba6c480cebd14adad45654734969512f03e6b",
+      "parent": "a7a914051e84b0102b0f6a12abfe3d6460578206",
+      "changedFiles": [
+        "packages/exchange/manifest.mjs",
+        "tests/exchange-E02.test.mjs"
+      ]
+    },
+    {
+      "node": "E03",
+      "sha": "eb6610ed0610a1f6faf5e6b8c85e3e66b8c53747",
+      "tree": "7288097bd7de5381213cd5fe04dc102dc3860d83",
+      "parent": "289bb4b67bc75845ded9eb3040f3bdd1f8d46851",
+      "changedFiles": [
+        "packages/exchange/exchange.mjs",
+        "tests/exchange-E03.test.mjs"
+      ]
+    },
+    {
+      "node": "E04_registration",
+      "sha": "752486f875518efb5f90f484184af7568d8a6487",
+      "tree": "4639efdc9a64a023e2e6bd067c421583504e0557",
+      "parent": "eb6610ed0610a1f6faf5e6b8c85e3e66b8c53747",
+      "changedFiles": [
+        ".agents/skills/domain-elements/SKILL.md",
+        "package-lock.json",
+        "packages/cli/bindings.mjs",
+        "packages/cli/catalog.json",
+        "packages/cli/contracts.mjs",
+        "packages/cli/package.json",
+        "packages/exchange/SKILL.md",
+        "packages/exchange/elements.json",
+        "packages/exchange/handoff.mjs",
+        "packages/exchange/index.mjs",
+        "tests/accumulation.test.mjs",
+        "tests/agent-offline.test.mjs",
+        "tests/bundle.test.mjs",
+        "tests/consumer.test.mjs",
+        "tests/core.test.mjs",
+        "tests/exchange-E01.test.mjs",
+        "tests/exchange-E04.test.mjs",
+        "tests/fix-gate.test.mjs",
+        "tests/installed-feedback.test.mjs",
+        "tests/io-contracts.test.mjs",
+        "tests/journey.test.mjs",
+        "tests/multi-catalog.test.mjs",
+        "tests/npm-cli.test.mjs",
+        "tests/pairs.test.mjs",
+        "tests/suite-v2.test.mjs",
+        "tools/catalog.mjs",
+        "tools/packages.mjs",
+        "tools/validate.mjs"
+      ]
+    },
+    {
+      "node": "P1_overwrite_fix",
+      "sha": "c0b03c7362f665f5b3ec2837173e9ea341631660",
+      "tree": "4d540012d87e3aa8bc4f06650a5b8ff5c3dd1fcc",
+      "parent": "752486f875518efb5f90f484184af7568d8a6487",
+      "changedFiles": [
+        "packages/exchange/SKILL.md",
+        "packages/exchange/rclone.mjs",
+        "tests/exchange-E01.test.mjs",
+        "tests/exchange-E04.test.mjs"
+      ]
+    }
+  ],
+  "e04AllCommitsDiffFromE03": [
+    ".agents/skills/domain-elements/SKILL.md",
+    "package-lock.json",
+    "packages/cli/bindings.mjs",
+    "packages/cli/catalog.json",
+    "packages/cli/contracts.mjs",
+    "packages/cli/package.json",
+    "packages/exchange/SKILL.md",
+    "packages/exchange/elements.json",
+    "packages/exchange/handoff.mjs",
+    "packages/exchange/index.mjs",
+    "packages/exchange/rclone.mjs",
+    "tests/accumulation.test.mjs",
+    "tests/agent-offline.test.mjs",
+    "tests/bundle.test.mjs",
+    "tests/consumer.test.mjs",
+    "tests/core.test.mjs",
+    "tests/exchange-E01.test.mjs",
+    "tests/exchange-E04.test.mjs",
+    "tests/fix-gate.test.mjs",
+    "tests/installed-feedback.test.mjs",
+    "tests/io-contracts.test.mjs",
+    "tests/journey.test.mjs",
+    "tests/multi-catalog.test.mjs",
+    "tests/npm-cli.test.mjs",
+    "tests/pairs.test.mjs",
+    "tests/suite-v2.test.mjs",
+    "tools/catalog.mjs",
+    "tools/packages.mjs",
+    "tools/validate.mjs"
+  ],
+  "p1LinearFixDiffFromE04Registration": [
+    "packages/exchange/SKILL.md",
+    "packages/exchange/rclone.mjs",
+    "tests/exchange-E01.test.mjs",
+    "tests/exchange-E04.test.mjs"
+  ],
+  "registryJsUnchangedFromE03ToFinal": true,
+  "e01ManifestEntryUnchangedFromE01Commit": true
+}
