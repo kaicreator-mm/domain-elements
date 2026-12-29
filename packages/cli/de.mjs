@@ -12,6 +12,10 @@ async function input() {
   catch {reject('INVALID_JSON')}
 }
 async function main([command,...args]) {
+  if(command==='dag'&&args.length===0){
+    const {analyzeDag}=await import('@kaicreator/de-core/dag')
+    return analyzeDag(await input())
+  }
   if(command==="components" && args.length<=1)return components(args[0])
   if(command==='search') {
     const query=[]

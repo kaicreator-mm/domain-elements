@@ -105,8 +105,8 @@ import {components} from '../packages/cli/registry.mjs'
 test('component descriptors resolve real exports without extending the run whitelist',async()=>{
   assert.deepEqual(components('not-an-element'),[])
   const all=components()
-  assert.equal(all.length,13)
-  assert.equal(new Set(all.map(c=>c.id)).size,13)
+  assert.equal(all.length,33)
+  assert.equal(new Set(all.map(c=>c.id)).size,33)
   for(const c of all)assert.equal(typeof (await import(c.entry))[c.symbol],'function')
 })
 
