@@ -1,6 +1,6 @@
 # SDK 0.11.11 核验（DE03）
 
-`@kaicreator/de-data/workflow` 的 `CleanTextElement` 是唯一依赖真实 `@kaicreator/domain-harness` 的子路径。本文件记录 0.11.11 SDK 的来源核验方式与实际验收结果。
+`@kaicreator/de-data/workflow` 的 `CleanTextElement`、`@kaicreator/de-executor/workflow` 与 `@kaicreator/de-file/workflow` 依赖真实 `@kaicreator/domain-harness`。本文件记录 0.11.11 SDK 的来源核验方式与实际验收结果。
 
 ## 输入契约
 
@@ -43,3 +43,7 @@
 - SDK 验收通过不代表真实业务项目已采用;业务采用仍按 consumer-kit 指南单独验证。
 - 依赖解析经 npm cache 离线完成;新环境若 cache 无 `@photostructure/sqlite`、`yaml`,离线安装会失败,属环境准备问题而非验收失败。
 - 本文件不记录任何用户数据或私有样例。
+
+## 2026-12-30 R8 独立复核
+
+使用上述既有真实 0.11.11 tgz 并锁定同一 SHA-256，离线安装 data、exchange、executor、file 与 SDK。除上述 CleanText 和 session 检查外，Executor 与 File 的真实 `WorkflowElement`、文件写入/摘要/拒绝以及 `StandardWorkflowSession` 集成均通过，结果为 `{executor:true,file:true,valid:true,reject:true,exceptional:true,routing:true,coreEquality:true}`。未使用 mock，临时消费项目已清理。

@@ -70,7 +70,7 @@ const assertKeys = (obj, allowed, code) => {
 
 const validSegment = seg => {
   if (!seg || seg === '.' || seg === '..' || seg.length > 255) return false
-  if (seg.includes('/') || seg.includes('\\') || seg.includes(':') || CONTROL_RE.test(seg)) return false
+  if (seg.includes('/') || seg.includes('\\') || seg.includes(':') || /[<>?"|*]/.test(seg) || CONTROL_RE.test(seg)) return false
   if (seg.trim() !== seg || seg.endsWith('.')) return false
   if (WINDOWS_RESERVED.has(seg.split('.')[0].toUpperCase())) return false
   return true
@@ -115,7 +115,7 @@ const parseAbsolutePath = value => {
     const parts = trimmed.slice(2).split('\\')
     if (parts.length < 3 || parts.some(seg => !seg || seg === '.' || seg === '..' || seg.endsWith('.') || seg.trim() !== seg))
       fail('OUT_OF_SCOPE')
-    const [, server, share, ...segments] = parts
+    const [server, share, ...segments] = parts
     return {style: 'windows', rootPrefix: `\\\\${server}\\${share}\\`, segments}
   }
   if (value.startsWith('/')) {
@@ -643,7 +643,13 @@ export async function executeRclone(request, host, options = {}) {
   }
 
   try {
-    if (winner && hasOwn(winner, 'raceError')) throw winner.raceError
+    if (winner && hasOwn(winner, 'raceError')) {
+      // Give a killed child a bounded opportunity to close before callers remove staging.
+      let graceTimer
+      await Promise.race([workPromise, new Promise(resolve => { graceTimer = setTimeout(resolve, 1000) })])
+      clearTimeout(graceTimer)
+      throw winner.raceError
+    }
     if (!winner || winner.ran !== true) {
       const err = winner?.error
       if (timedOut) fail('TIMEOUT')

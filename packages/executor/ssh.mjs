@@ -5,7 +5,8 @@ import {execute,requireValid,validate} from './process.mjs'
 const quote=s=>"'"+s.replaceAll("'","'\\''")+"'"
 export function ssh({host,config,executable='ssh',maxOutput}){
   requireValid(typeof host==='string'&&/^[a-zA-Z0-9_][a-zA-Z0-9_.-]*$/.test(host))
-  requireValid(config===undefined||typeof config==='string'&&isAbsolute(config))
+  requireValid(typeof executable==='string'&&executable.length&&!executable.includes('\0'))
+  requireValid(config===undefined||typeof config==='string'&&!config.includes('\0')&&isAbsolute(config))
   const options=['-T','-o','BatchMode=yes','-o','StrictHostKeyChecking=yes',
     ...(config?['-F',config]:[]),'--',host]
   async function run(input,signal){

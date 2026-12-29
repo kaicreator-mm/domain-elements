@@ -1,6 +1,6 @@
 # Domain Elements
 
-面向 LLM 与编码 Agent 的离线能力库。当前工作版本 0.1.0-alpha.11，未发布。Node 24、npm 11、ESM；八个能力包均无第三方 npm 运行依赖，无需 Tally、模型或网络服务。
+面向 LLM 与编码 Agent 的离线能力库。当前工作版本 0.1.0-alpha.11，未发布。Node 24、npm 11、ESM；九个能力包均无第三方 npm 运行依赖，无需 Tally、模型或网络服务。
 
 ## R8 Executor 与 File
 
@@ -93,7 +93,7 @@ console.log(run(['data.text.nonempty','data.text.dedup'],['a','','a']))
 - 共享合同：text-lines-v1、parallel-pairs-v1、observations-v1、decisions-v1、boundary-pairs-v1。resolve 预先拒绝异型混用，run 逐步检查输入输出。
 - search 只返回 id/summary/avoid/score，最多五项；需要详情再 describe。反馈仅含封闭字段，stats 输出 byVersion、byElement 与人工建议，不上传、不自动升级成熟度。
 - 派生先经 tools/scaffold.mjs 和 tools/candidate.mjs；候选通过不等于可采纳。显式登记、Catalog 重建、独立消费者和回退实验见 docs/r2/accumulation.md。
-- @kaicreator/de-data/workflow 保留实验性 CleanTextElement，仅该子路径需要真实 DomainHarness 0.11.11；工程包不依赖 SDK。SDK 重放见 docs/r2/sdk-replay.md。
+- @kaicreator/de-data/workflow、@kaicreator/de-executor/workflow 与 @kaicreator/de-file/workflow 子路径需要真实 DomainHarness 0.11.11；工程包不依赖 SDK。SDK 核验见 docs/sdk.md。
 
 ## 边界与维护
 

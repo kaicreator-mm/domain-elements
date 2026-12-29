@@ -24,7 +24,9 @@ test('E01 literal argv, input, env, working directory and nonzero exit',async t=
   assert.equal(result.status,'failed')
   assert.equal(result.stdout,'中文')
   assert.equal(result.stderr.trim(),'a $b;x')
-  await assert.rejects(run(targets,{target:'missing',program:'true'}),/UNKNOWN_TARGET/)
+  await assert.rejects(run(targets,{target:'missing',program:'true'}),error=>error.code==='UNKNOWN_TARGET')
+  await assert.rejects(run(targets,null),error=>error.code==='INVALID_REQUEST')
+  await assert.rejects(run(null,{target:'missing',program:'true'}),error=>error.code==='INVALID_REQUEST')
 })
 
 test('E01 bounded output, spawn failure, timeout and cancellation',async()=>{
@@ -37,8 +39,38 @@ test('E01 bounded output, spawn failure, timeout and cancellation',async()=>{
   assert.equal((await exec.run({...wait,args:['-e','console.log("x".repeat(1000))']})).status,'limit')
 })
 
+test('E01 signal termination has a stable code',async()=>{
+  const result=await local().run({program:process.execPath,args:['-e','process.kill(process.pid,"SIGTERM")']})
+  assert.equal(result.status,'failed')
+  if(process.platform==='win32')assert.equal(typeof result.exitCode,'number')
+  else{
+    assert.equal(result.exitCode,null)
+    assert.equal(result.code,'SIGNAL')
+  }
+})
+
+test('E01 early stdin close preserves exits and env overrides follow platform casing',async()=>{
+  const exec=local()
+  const completed=await exec.run({program:process.execPath,args:['-e','0'],stdin:Buffer.alloc(1048576,65)})
+  assert.equal(completed.status,'completed')
+  assert.equal(completed.exitCode,0)
+  const failed=await exec.run({program:process.execPath,args:['-e','process.exit(7)'],stdin:Buffer.alloc(1048576,65)})
+  assert.equal(failed.status,'failed')
+  assert.equal(failed.exitCode,7)
+  const key=process.platform==='win32'?'Path':'DE_R8_CASE'
+  const read=process.platform==='win32'?'PATH':'DE_R8_CASE'
+  const env=await exec.run({program:process.execPath,
+    args:['-e',`process.stdout.write(process.env.${read}??'')`],env:{[key]:'de-r8-custom'}})
+  assert.equal(env.stdout,'de-r8-custom')
+  if(process.platform==='win32')await assert.rejects(exec.run({program:process.execPath,args:['-e','0'],
+    env:{DE_R8_DUP:'a',de_r8_dup:'b'}}),error=>error.code==='INVALID_REQUEST')
+})
+
 test('E02 transport errors and invalid definitions',async()=>{
   assert.throws(()=>ssh({host:'-bad'}),/INVALID/)
+  for(const options of [{host:'loop',executable:null},{host:'loop',executable:'ssh\0'},
+    {host:'loop',config:'/tmp/bad\0config'}])
+    assert.throws(()=>ssh(options),error=>error.code==='INVALID_REQUEST')
   const remote=ssh({host:'loop',executable:process.execPath})
   await assert.rejects(remote.run({program:'true',env:{'bad name':'a'}}),/INVALID/)
   await assert.rejects(remote.run({program:'true',args:['a\0']}),/INVALID/)
@@ -69,6 +101,20 @@ test('F01 scope, read-only, interrupted writes',async t=>{
   assert.deepEqual(await fs.list(),[])
   await symlink(root,join(root,'link'),'junction')
   await assert.rejects(fs.write('link/x',Buffer.alloc(0)),/OUT_OF_SCOPE/)
+})
+
+test('F01 rejects platform-invalid names and preserves input stream failures',async t=>{
+  const {fs}=await fixture(t)
+  for(const path of ['a?b','a*b','a<b','a>b','a"b','a|b','a\u007fb','a\u2028b',
+    'CLOCK$','CONIN$.txt','CONOUT$','x'.repeat(256)])
+    await assert.rejects(fs.write(path,Buffer.alloc(0)),error=>error.code==='OUT_OF_SCOPE')
+  async function* broken(){throw Object.assign(Error('source-failed'),{code:'EEXIST'})}
+  await assert.rejects(fs.write('target',broken()),error=>error.message==='source-failed'&&error.code==='EEXIST')
+  assert.equal(await fs.stat('target'),null)
+  async function consume(iterable){for await(const chunk of iterable)void chunk}
+  for(const operation of [()=>consume(fs.read('missing')),()=>fs.list('missing'),
+    ()=>fs.write('missing/x',Buffer.alloc(0))])
+    await assert.rejects(operation(),error=>error.code==='NOT_FOUND'&&error.message==='NOT_FOUND')
 })
 
 test('I01 nine host descriptors, never executable via synchronous CLI',()=>{

@@ -6,8 +6,8 @@ import {createReadStream} from 'node:fs'
 
 export function fail(code){throw Object.assign(Error(code),{code})}
 export function relative(path){
-  if(typeof path!=='string'||!path||path.split('/').some(p=>
-    !p||p==='.'||/[. ]$|[\\:\x00-\x1f]/.test(p)||/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\.|$)/i.test(p)))
+  if(typeof path!=='string'||!path||path.length>1024||path.split('/').some(p=>
+    !p||p==='.'||p.length>255||/[. ]$|[\\:\x00-\x1f\x7f-\x9f<>?"|*\u2028\u2029]/.test(p)||/^(con|prn|aux|nul|clock\$|conin\$|conout\$|com[1-9]|lpt[1-9])(\.|$)/i.test(p)))
     fail('OUT_OF_SCOPE')
   return path
 }
@@ -23,7 +23,11 @@ export function local(root,{readOnly=false}={}){
       if(i)full=join(full,parts[i-1])
       let stat
       try{stat=await lstat(full)}catch(e){
-        if(i>0&&e.code==='ENOENT'&&allowMissing)return null
+        if(e.code==='ENOENT'){
+          if(i>0&&allowMissing)return null
+          fail('NOT_FOUND')
+        }
+        if(e.code==='ENOTDIR')fail('NOT_DIRECTORY')
         throw e
       }
       if(stat.isSymbolicLink()||!(stat.isDirectory()||stat.isFile()))fail('OUT_OF_SCOPE')
@@ -60,13 +64,17 @@ export function local(root,{readOnly=false}={}){
     }
     const full=join(root,path)
     const temp=join(dirname(full),'.de-'+randomUUID())
-    const handle=await open(temp,'wx',0o600)
+    let handle
+    try{handle=await open(temp,'wx',0o600)}catch(e){
+      if(e.code==='ENOENT')fail('NOT_FOUND')
+      throw e
+    }
     try{
       await pipeline(chunks(),handle.createWriteStream())
-      await link(temp,full)
-    }catch(e){
-      if(e.code==='EEXIST')fail('CONFLICT')
-      throw e
+      try{await link(temp,full)}catch(e){
+        if(e.code==='EEXIST')fail('CONFLICT')
+        throw e
+      }
     }finally{
       await handle.close()
       await unlink(temp)

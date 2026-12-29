@@ -196,6 +196,7 @@ test('remoteKey and relativePath reject traversal, absolute, drive, control and 
     '/abs', 'C:/x', 'c:x', 'C:\\x', '..\\x', '../secret', 'a/../../b', './a', 'a/./b', '.',
     'sub\\file', 'a//b', 'a/', '/a', 'NUL', 'con', 'CON.txt', 'com1.log', 'LPT9', 'lpt1.txt', 'AUX.dat',
     'CLOCK$', 'CONIN$', 'file.txt ', 'dir /f', 'file.', 'dir./f', 'bad\0name', 'bad\nname', 'a\tb',
+    'a?b', 'a*b', 'a<b', 'a>b', 'a"b', 'a|b',
     'a\u007f' + 'b', 'a\u2028b', ' lead', 'lead ', 'x'.repeat(256)
   ]
   for (const relativePath of badPaths) {
@@ -237,6 +238,21 @@ test('host remote target specs and staging roots are strictly validated', () => 
   throwsCode(() => rclone({operation: 'pull', remoteKey: 'exchange', relativePath: 'a.txt', stagingKey: 's'}, {
     ...HOST, staging: {s: {root: '/tmp/s', readOnly: 'yes'}}
   }), 'INVALID_REQUEST')
+})
+
+test('UNC staging roots preserve server and share components', () => {
+  const root = '\\\\server\\share\\dir\\sub'
+  const plan = planRclone({operation: 'pull', remoteKey: 'exchange', relativePath: 'a/b.txt', stagingKey: 'unc'}, {
+    ...HOST, staging: {unc: root}
+  })
+  assert.equal(plan.stagingRoot, root)
+  assert.equal(plan.local, root + '\\a\\b.txt')
+})
+
+test('one-character remote aliases are rejected as Windows drive ambiguity', () => {
+  throwsCode(() => planRclone({operation: 'list', remoteKey: 'exchange'}, {
+    ...HOST, remotes: {exchange: 'a:'}
+  }), 'OUT_OF_SCOPE')
 })
 
 test('read-only staging blocks pull with DENIED before any runner invocation', async () => {
@@ -605,6 +621,23 @@ test('executeRclone handles pre-aborted signal, mid-flight AbortSignal and timeo
   })
   assert.equal(coopRes.ok, false)
   assert.equal(coopRes.error.code, 'TIMEOUT')
+})
+
+test('executeRclone waits briefly for cooperative runner settlement after timeout', async () => {
+  let settled = false
+  const res = await executeRclone({operation: 'list', remoteKey: 'exchange', timeoutMs: 20}, HOST, {
+    runner: (executable, argv, opts) => new Promise(resolveRun => {
+      opts.signal.addEventListener('abort', () => {
+        setTimeout(() => {
+          settled = true
+          resolveRun({exitCode: null, timedOut: true, stdout: '', stderr: ''})
+        }, 50)
+      }, {once: true})
+    })
+  })
+  assert.equal(res.ok, false)
+  assert.equal(res.error.code, 'TIMEOUT')
+  assert.equal(settled, true, 'staging cleanup must not race a cooperative child exit')
 })
 
 test('executeRclone classifies thrown runner errors and malformed runner return without leaking', async () => {

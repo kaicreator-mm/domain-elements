@@ -53,9 +53,10 @@ export async function execute(command,args,{cwd,env,stdin,timeoutMs},signal,maxO
       if(spawnError)return resolve(receipt('failed',null,spawnError))
       if(reason)return resolve(receipt(remote?'unknown':reason,null,reason.toUpperCase()))
       if(remote&&(exit===255||exit===null))return resolve(receipt('unknown',exit,'SSH_TRANSPORT'))
+      if(exit===null)return resolve(receipt('failed',null,'SIGNAL'))
       resolve(receipt(exit===0?'completed':'failed',exit))
     })
-    child.stdin.on('error',err=>{if(err.code!=='EPIPE')stop('io')})
+    child.stdin.on('error',err=>{if(!['EPIPE','EOF','ECONNRESET'].includes(err.code))stop('io')})
     child.stdin.end(stdin)
   })
 }
