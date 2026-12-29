@@ -34,6 +34,18 @@ export function memoryGraphStore(){
     }finally{busy=false}
   }
 }
+// Borrow a synchronous transaction. The owner installs the table and rolls back errors.
+export function borrowedGraphStore(tx){
+  let used=false
+  return fn=>{
+    check(!used&&tx.active===true,"TX_CLOSED")
+    used=true
+    const result=during(fn,k=>tx.get("SELECT body FROM de_graph_v1 WHERE k=?",[k])?.body,
+      (k,v)=>tx.run("INSERT INTO de_graph_v1 VALUES (?,?) ON CONFLICT(k) DO UPDATE SET body=excluded.body",[k,v]))
+    check(tx.active===true,"TX_CLOSED")
+    return result
+  }
+}
 export function sqliteGraphStore(db,{busyTimeout=3000}={}){
   check(Number.isInteger(busyTimeout)&&busyTimeout>=0&&busyTimeout<=30000,'TIMEOUT')
   db.exec('PRAGMA busy_timeout='+busyTimeout)

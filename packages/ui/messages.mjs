@@ -1,10 +1,9 @@
 import {mountDag,mountList} from './browser.mjs'
 
-function check(ok,code){
-  if(!ok)throw Object.assign(new TypeError(code),{code})
-}
-const key=x=>typeof x==='string'&&x.trim()&&x.length<=256
-
+import {check,key,node,root} from './shared.mjs'
+import {mountEditor} from './editor.mjs'
+import {mountForm} from './form.mjs'
+export {mountForm,mountEditor}
 // Key order is irrelevant when a JSON envelope is redelivered after reconnect.
 function canonical(value){
   return JSON.stringify(value,(_,v)=>v&&typeof v==='object'&&!Array.isArray(v)
@@ -39,96 +38,6 @@ export function messageStore(conversationId,{after=0}={}){
     messages:()=>structuredClone([...seq.values()].sort((a,b)=>a.sequence-b.sequence))
   }
 }
-const node=(tag,text)=>{
-  const el=document.createElement(tag)
-  if(text!==undefined)el.textContent=text
-  return el
-}
-function root(host,css){
-  const shadow=host.shadowRoot??host.attachShadow({mode:'open'})
-  const box=node('section')
-  shadow.replaceChildren(node('style',`
-    :host{display:block;color:var(--de-ink,#183832);font:14px/1.55 system-ui;overflow-wrap:anywhere}
-    *{box-sizing:border-box;min-width:0}
-    section{border:1px solid #d6e4e1;border-radius:14px;background:white}
-    input,button,select,textarea{font:inherit;border-radius:8px;border:1px solid #b2c9c4;padding:8px;max-width:100%}
-    button{background:var(--de-accent,#066353);color:white;cursor:pointer;padding-inline:16px}
-    button:disabled{opacity:.6;cursor:default}
-    :focus-visible{outline:3px solid #4783c0}
-    output,small{color:#48625d}
-  `+css),box)
-  return box
-}
-export function mountForm(host,{title='填写信息',fields,onSubmit}){
-  check(Array.isArray(fields)&&fields.length&&fields.length<=128,'FIELDS')
-  const controls=new Map()
-  const form=node('form'),submit=node('button','提交'),status=node('output')
-  form.append(node('strong',title))
-  for(const f of fields){
-    check(key(f.name)&&!controls.has(f.name)&&['integer','number','string','boolean'].includes(f.type),'SCHEMA')
-    const label=node('label',f.label??f.name)
-    const options=f.enum??(f.type==='boolean'?[true,false]:null)
-    const field=node(options?'select':'input')
-    if(options){
-      check(Array.isArray(options)&&options.length&&options.length<=256&&options.every(v=>
-        f.type==='integer'?Number.isSafeInteger(v):typeof v===f.type),'OPTIONS')
-      field.add(new Option('请选择',''))
-      options.forEach((v,i)=>field.add(new Option(String(v),String(i))))
-      if(f.value!==undefined&&f.value!==null){
-        check(options.includes(f.value),'VALUE')
-        field.value=String(options.indexOf(f.value))
-      }
-    }else{
-      if(f.type!=='string'){
-        field.type='number';field.step=f.type==='integer'?'1':'any'
-        if(f.min!==undefined)field.min=f.min
-        if(f.max!==undefined)field.max=f.max
-      }
-      field.value=f.value??''
-    }
-    field.required=!!f.required
-    field.name=f.name
-    label.append(field)
-    const clear=node('input')
-    clear.type='checkbox'
-    if(f.nullable&&!f.required){
-      const row=node('label','清除 '+(f.label??f.name))
-      clear.checked=f.value===null
-      field.disabled=clear.checked
-      clear.onchange=()=>{field.disabled=clear.checked}
-      row.prepend(clear)
-      form.append(label,row)
-    }else form.append(label)
-    let touched=f.value!==undefined&&f.value!==null
-    field.oninput=()=>{touched=true}
-    controls.set(f.name,()=>{
-      if(clear.checked)return null
-      if(field.value==='')return !options&&f.type==='string'&&touched?'':undefined
-      return options?options[Number(field.value)]:f.type==='string'?field.value:field.valueAsNumber
-    })
-  }
-  const box=root(host,'form{display:grid;gap:10px;padding:14px}label{display:grid;gap:4px}label:has(input[type=checkbox]){display:flex}')
-  form.append(status,submit);box.append(form)
-  let active=true,busy=false,dirty=false
-  form.addEventListener('input',()=>{dirty=true})
-  function lock(){active=false;for(const c of form.elements)c.disabled=true}
-  if(!onSubmit)lock()
-  const readValues=()=>Object.fromEntries([...controls].map(([k,get])=>[k,get()]).filter(([,v])=>v!==undefined))
-  form.onsubmit=async e=>{
-    e.preventDefault()
-    if(!active||busy)return
-    const values=readValues()
-    if(!Object.keys(values).length){status.textContent='请填写字段';return}
-    busy=submit.disabled=form.inert=true
-    try{
-      await onSubmit(values)
-      if(active){status.textContent='已发送，等待回执';lock()}
-    }catch{if(active)status.textContent='未确认，请核对后重试'}
-    finally{busy=form.inert=false;submit.disabled=!active}
-  }
-  return {readValues,isDirty:()=>active&&(dirty||busy),lock,destroy(){lock();box.remove()}}
-}
-
 export function elementRegistry(){
   const entries=new Map()
   function register(name,version,mount){
@@ -141,24 +50,6 @@ export function elementRegistry(){
   return register('ui.form',1,(host,p,emit)=>mountForm(host,{...p,onSubmit:emit}))
     .register('ui.dag',1,(host,p)=>mountDag(host,{title:p.title,tasks:p.tasks}))
     .register('ui.list',1,(host,p)=>mountList(host,{...p,onOpen:undefined}))
-}
-
-export function mountEditor(host,{value='',placeholder='输入消息',submit}={}){
-  const field=node('textarea')
-  field.placeholder=placeholder
-  field.setAttribute('aria-label','消息')
-  field.rows=2
-  field.value=value
-  field.onkeydown=e=>{
-    if(submit&&!e.isComposing&&e.key==='Enter'&&(e.ctrlKey||e.metaKey)){
-      e.preventDefault()
-      submit()
-    }
-  }
-  host.append(field)
-  return {getValue:()=>field.value,setValue:v=>{field.value=v},clear:()=>{field.value=''},
-    isDirty:()=>field.value!==value,setReadonly:v=>{field.readOnly=v},
-    focus:()=>field.focus(),destroy:()=>field.remove()}
 }
 
 // Preserve unresolved IDs across views of the same channel. A host journal

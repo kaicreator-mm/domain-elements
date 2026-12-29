@@ -33,7 +33,7 @@ test('additional derived element is registered only in an isolated copy and reus
   writeFileSync(join(draft,'elements.draft.json'),JSON.stringify(manifest,null,2))
   manifest[0].origin.parentVersion='0.0.0';writeFileSync(join(draft,'elements.draft.json'),JSON.stringify(manifest))
   assert.throws(()=>inspectCandidate(draft),error=>error.code==='PARENT_VERSION')
-  manifest[0].origin.parentVersion='0.1.0-alpha.2';manifest[0].expected='wrong-shape'
+  manifest[0].origin.parentVersion='0.1.0-alpha.10';manifest[0].expected='wrong-shape'
   writeFileSync(join(draft,'elements.draft.json'),JSON.stringify(manifest))
   assert.throws(()=>inspectCandidate(draft),error=>error.code==='SAMPLE_MISMATCH')
   manifest[0].expected=['keep','keep','x'];writeFileSync(join(draft,'elements.draft.json'),JSON.stringify(manifest))

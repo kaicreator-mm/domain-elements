@@ -1,0 +1,185 @@
+{
+  "api": {
+    "@kaicreator/de-core": [
+      "canonicalRowJson",
+      "reconcileDraft"
+    ],
+    "@kaicreator/de-core/task": [
+      "applySubmission",
+      "defineTask",
+      "flowTask",
+      "structuredTask",
+      "submission",
+      "taskCard",
+      "taskProcessor"
+    ],
+    "@kaicreator/de-core/history": [
+      "memoryHistory",
+      "sqliteHistory"
+    ],
+    "@kaicreator/de-core/graph": [
+      "canonical",
+      "check",
+      "equal",
+      "graphIndex",
+      "id",
+      "immutable",
+      "record",
+      "reference",
+      "shape"
+    ],
+    "@kaicreator/de-core/dag": [
+      "analyzeDag",
+      "validateDag"
+    ],
+    "@kaicreator/de-core/task-dag": [
+      "bindTask",
+      "decodeSelection",
+      "projectTasks",
+      "runCursor",
+      "selectionIndex"
+    ],
+    "@kaicreator/de-core/graph-change": [
+      "applyChanges",
+      "graphDiff"
+    ],
+    "@kaicreator/de-core/graph-store": [
+      "graphService",
+      "memoryGraphStore",
+      "sqliteGraphStore"
+    ],
+    "@kaicreator/de-agent": [
+      "fitHistory",
+      "parseReply",
+      "selectModel"
+    ],
+    "@kaicreator/de-engineering": [
+      "selectBoundaries",
+      "selectCounterexamples"
+    ],
+    "@kaicreator/de-data": [
+      "deduplicate",
+      "deduplicatePairs",
+      "nonempty",
+      "normalize",
+      "validate",
+      "validatePairs"
+    ],
+    "@kaicreator/de-data/workflow": [
+      "CleanTextElement"
+    ],
+    "@kaicreator/de-exchange": [
+      "DEFAULT_HANDOFF_LIMITS",
+      "DEFAULT_LIMITS",
+      "DEFAULT_MANIFEST_LIMITS",
+      "ERROR_CATALOG",
+      "EXCHANGE_ERRORS",
+      "EXCHANGE_EVENT_TYPES",
+      "EXCHANGE_STATES",
+      "HANDOFF_ERRORS",
+      "MANIFEST_ERRORS",
+      "artifactManifest",
+      "buildManifest",
+      "exchange",
+      "executeRclone",
+      "handoffPackage",
+      "inspectHandoff",
+      "manifest",
+      "parseManifest",
+      "parseRcloneResult",
+      "planRclone",
+      "rclone",
+      "reduceExchange",
+      "renderHandoff",
+      "serializeManifest",
+      "verifyManifest",
+      "verifyManifestHash"
+    ],
+    "@kaicreator/de-exchange/rclone": [
+      "DEFAULT_LIMITS",
+      "ERROR_CATALOG",
+      "executeRclone",
+      "parseRcloneResult",
+      "planRclone",
+      "rclone"
+    ],
+    "@kaicreator/de-ui": [
+      "chatPage",
+      "dagPage",
+      "listPage"
+    ],
+    "@kaicreator/de-ui/browser": [
+      "mountChat",
+      "mountDag",
+      "mountList"
+    ],
+    "@kaicreator/de-ui/messages": [
+      "elementRegistry",
+      "messageStore",
+      "mountEditor",
+      "mountForm",
+      "mountMessages"
+    ],
+    "@kaicreator/de-ui/graph": [
+      "control",
+      "layeredLayout",
+      "locator",
+      "mountGraph",
+      "nodeStatus",
+      "renderers"
+    ],
+    "@kaicreator/de-ui/graph-editor": [
+      "draftJournal",
+      "mountGraphEditor"
+    ],
+    "@kaicreator/de-ui/task-dag": [
+      "mountReview",
+      "mountTaskDag",
+      "registerDagCard"
+    ],
+    "@kaicreator/domain-elements-cli": [
+      "components",
+      "describe",
+      "plan",
+      "reject",
+      "run",
+      "search",
+      "verify"
+    ]
+  },
+  "components": [
+    "core.graph.graphIndex",
+    "core.dag.analyzeDag",
+    "core.dag.validateDag",
+    "core.task-dag.bindTask",
+    "core.task-dag.selectionIndex",
+    "core.task-dag.projectTasks",
+    "core.task-dag.runCursor",
+    "core.graph-change.graphDiff",
+    "core.graph-change.applyChanges",
+    "core.graph-store.memoryGraphStore",
+    "core.graph-store.sqliteGraphStore",
+    "core.graph-store.graphService",
+    "ui.graph.mountGraph",
+    "ui.graph.renderers",
+    "ui.graph.layeredLayout",
+    "ui.graph-editor.draftJournal",
+    "ui.graph-editor.mountGraphEditor",
+    "ui.task-dag.mountTaskDag",
+    "ui.task-dag.mountReview",
+    "ui.task-dag.registerDagCard",
+    "ui.editor",
+    "core.task.definition",
+    "core.history.memory",
+    "core.history.sqlite",
+    "ui.messages",
+    "ui.form",
+    "ui.registry",
+    "ui.history",
+    "core.task.structured",
+    "core.task.flow",
+    "core.task.processor",
+    "core.task.card",
+    "core.task.submit"
+  ]
+}

@@ -59,8 +59,8 @@ function filter(head,placeholder,update){
   return field
 }
 const empty=label=>el('div',label,'empty')
-export function mountChat(host,{title='对话',messages=[],onSend}={}){
-  let history=chatPage({messages}).visible,busy=false,closed=false,controller
+export function mountChat(host,{title='对话',messages=[],onSend,refresh}={}){
+  let history=chatPage({messages}).visible,busy=false,closed=false,controller,pending
   const {head,body,foot,destroy}=frame(host,title)
   const names={user:'我',assistant:'助手',system:'系统'}
   body.setAttribute('role','log')
@@ -85,6 +85,7 @@ export function mountChat(host,{title='对话',messages=[],onSend}={}){
     e.preventDefault()
     const text=draft.value.trim()
     if(!text||busy||closed||!onSend)return
+    const initialIds=new Set(history.map(m=>m.id))
     busy=true;draft.readOnly=send.disabled=true;status.textContent='发送中…'
     controller=new AbortController()
     try{
@@ -95,18 +96,41 @@ export function mountChat(host,{title='对话',messages=[],onSend}={}){
       history=chatPage({messages:[...history,...batch]}).visible
       draft.value=field.value=status.textContent='';paint()
     }catch{if(!closed)status.textContent='未确认，请核对后重试'}
-    finally{busy=false;draft.readOnly=send.disabled=false;if(!closed)draft.focus()}
+    finally{
+      if(!closed&&pending){
+        try{
+          if(refresh){
+            while(!closed){
+              const observed=pending
+              const snapshot=await refresh({signal:controller.signal})
+              if(closed)break
+              if(observed!==pending)continue
+              history=chatPage({messages:snapshot}).visible
+              break
+            }
+          }else{
+            const ids=new Set(pending.map(m=>m.id))
+            history=chatPage({messages:[...pending,...history.filter(m=>!ids.has(m.id)&&!initialIds.has(m.id))]}).visible
+          }
+          if(!closed)paint()
+        }catch{if(!closed)status.textContent='请重新加载记录'}
+        pending=null
+      }
+      busy=false;draft.readOnly=send.disabled=false;if(!closed)draft.focus()
+    }
   }
   paint()
-  return {update(messages){if(busy||closed)return false;history=chatPage({messages}).visible;paint();return true},
+  return {update(messages){if(closed)return false;if(busy){pending=chatPage({messages}).visible;return false}history=chatPage({messages}).visible;paint();return true},
     destroy(){closed=true;controller?.abort();destroy()}}
 }
 
 export function mountList(host,{title='列表',columns,rows,size=10,labels={},onOpen}){
   const {head,body,foot,destroy}=frame(host,title)
-  let state={columns,rows,size,query:'',page:1}
+  let closed=false,generation=0,state={columns,rows,size,query:'',page:1}
   filter(head,'搜索列表',query=>paint({...state,query,page:1}))
   function paint(next){
+    if(closed)return
+    const token=++generation
     const result=listPage(next)
     state={...next,page:result.page}
     const table=el('table'),thead=el('thead'),tr=el('tr'),tbody=el('tbody')
@@ -125,7 +149,7 @@ export function mountList(host,{title='列表',columns,rows,size=10,labels={},on
       for(const k of columns)line.append(el('td',row[k]))
       if(onOpen){
         const td=el('td')
-        td.append(button('打开',()=>onOpen(row.id)))
+        td.append(button('打开',()=>{if(!closed&&token===generation)onOpen(row.id)}))
         line.append(td)
       }
       tbody.append(line)
@@ -139,15 +163,17 @@ export function mountList(host,{title='列表',columns,rows,size=10,labels={},on
     foot.replaceChildren(el('output','共 '+result.total+' 条 · '+result.page+' / '+result.pages),prev,nextPage)
   }
   paint(state)
-  return {update(rows){paint({...state,rows})},destroy}
+  return {update(rows){paint({...state,rows})},destroy(){closed=true;destroy()}}
 }
 
 export function mountDag(host,{title='任务依赖',tasks,onSelect}){
   const {head,body,foot,destroy}=frame(host,title)
   const detail=el('div',undefined,'detail'),summary=el('small')
   head.append(summary);foot.replaceWith(detail)
-  let selected
+  let selected,closed=false,generation=0
   function paint(records){
+    if(closed)return
+    const token=++generation
     const {layers,ready,blocked}=dagPage(records)
     const map=new Map(records.map(r=>[r.id,r]))
     const names={done:'已完成',running:'执行中',failed:'失败',pending:'待处理',ready:'可开始',blocked:'等待依赖'}
@@ -159,6 +185,7 @@ export function mountDag(host,{title='任务依赖',tasks,onSelect}){
     svg.setAttribute('aria-hidden','true');canvas.append(svg)
     const nodes=new Map()
     function select(id,notify){
+      if(closed||token!==generation)return
       selected=id
       for(const [key,b] of nodes)b.setAttribute('aria-pressed',String(key===id))
       const task=map.get(id)
@@ -188,5 +215,5 @@ export function mountDag(host,{title='任务依赖',tasks,onSelect}){
     body.replaceChildren(canvas);select(map.has(selected)?selected:ready[0]??records[0]?.id,false)
   }
   paint(tasks)
-  return {update:paint,destroy}
+  return {update:paint,destroy(){closed=true;destroy()}}
 }

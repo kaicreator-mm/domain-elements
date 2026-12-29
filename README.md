@@ -1,6 +1,10 @@
 # Domain Elements
 
-面向 LLM 与编码 Agent 的离线能力库。当前工作版本 0.1.0-alpha.9，未发布。Node 24、npm 11、ESM；六个能力包均无第三方运行依赖，无需 Tally、模型或网络服务。
+面向 LLM 与编码 Agent 的离线能力库。当前工作版本 0.1.0-alpha.10，未发布。Node 24、npm 11、ESM；六个能力包均无第三方运行依赖，无需 Tally、模型或网络服务。
+
+## R7 组件体系
+
+[组件归属、迁移与独立审核](docs/r7.md) · `node packages/cli/de.mjs inspect` 查询 67 个入口。原 CLI 执行白名单保持 18 项。
 
 ## R6 Task DAG
 
@@ -63,9 +67,9 @@
 
 v2 套件包含 data、engineering、ui、core、agent、exchange 和 CLI 七包、packages.json、VERSION 和覆盖全部元数据及 tgz 的 SHA256SUMS。只需普通函数时可单独安装所需能力包；使用 de 时安装完整七包：
 
-    npm install --offline --ignore-scripts --no-audit --no-fund ./kaicreator-de-data-0.1.0-alpha.2.tgz ./kaicreator-de-engineering-0.1.0-alpha.2.tgz ./kaicreator-de-ui-0.1.0-alpha.9.tgz ./kaicreator-de-core-0.1.0-alpha.9.tgz ./kaicreator-de-agent-0.1.0-alpha.4.tgz ./kaicreator-de-exchange-0.1.0-alpha.4.tgz ./kaicreator-domain-elements-cli-0.1.0-alpha.9.tgz
+    npm install --offline --ignore-scripts --no-audit --no-fund ./kaicreator-de-data-0.1.0-alpha.10.tgz ./kaicreator-de-engineering-0.1.0-alpha.10.tgz ./kaicreator-de-ui-0.1.0-alpha.10.tgz ./kaicreator-de-core-0.1.0-alpha.10.tgz ./kaicreator-de-agent-0.1.0-alpha.10.tgz ./kaicreator-de-exchange-0.1.0-alpha.10.tgz ./kaicreator-domain-elements-cli-0.1.0-alpha.10.tgz
     npm exec --offline -- de search "decision boundary pairs"
-    echo '{"id":"data.text.dedup","version":"0.1.0-alpha.2","result":"ok","ms":1}' | npm exec --offline -- de feedback record
+    echo '{"id":"data.text.dedup","version":"0.1.0-alpha.10","result":"ok","ms":1}' | npm exec --offline -- de feedback record
     npm exec --offline -- de feedback stats
 
 ~~~js

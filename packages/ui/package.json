@@ -1,6 +1,6 @@
 {
   "name": "@kaicreator/de-ui",
-  "version": "0.1.0-alpha.9",
+  "version": "0.1.0-alpha.10",
   "type": "module",
   "engines": {
     "node": ">=24"
@@ -11,7 +11,11 @@
     "./messages": "./messages.mjs",
     "./graph": "./graph.mjs",
     "./graph-editor": "./graph-editor.mjs",
-    "./task-dag": "./task-dag.mjs"
+    "./task-dag": "./task-dag.mjs",
+    "./editor": "./editor.mjs",
+    "./form": "./form.mjs",
+    "./collection": "./collection.mjs",
+    "./lifecycle": "./lifecycle.mjs"
   },
   "files": [
     "*.mjs",

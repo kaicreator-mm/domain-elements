@@ -1,45 +1,6 @@
 import {control} from './graph.mjs'
 
-// No write endpoint here. The host owns the draft, including across unmounts.
-export function draftJournal(limit=100){
-  const slots=new Map(),used=new Set()
-  if(!Number.isSafeInteger(limit)||limit<1||limit>1000)throw Error('LIMIT')
-  function slot(actor,selection,conversation){
-    if(!actor||!selection?.ref||!conversation)throw Error('TARGET')
-    const key=JSON.stringify([actor,selection,conversation],(_,v)=>
-      v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v)
-    if(!slots.has(key))slots.set(key,{past:[],future:[],value:null,epoch:0,pending:new Map()})
-    const s=slots.get(key)
-    const read=()=>structuredClone({value:s.value,epoch:s.epoch,pending:[...s.pending.keys()]})
-    function move(from,to){
-      if(from.length){to.push(s.value);s.value=from.pop();s.epoch++}
-      return read()
-    }
-    return {binding:structuredClone(selection),read,edit(value){
-      const copy=structuredClone(value)
-      s.past.push(s.value);if(s.past.length>limit)s.past.shift()
-      s.future=[];s.value=copy;s.epoch++
-      return read()
-    },undo:()=>move(s.past,s.future),redo:()=>move(s.future,s.past),
-    begin(request){
-      if(typeof request!=='string'||!request.trim()||used.has(request))throw Error('REQUEST')
-      used.add(request)
-      s.pending.set(request,s.epoch)
-      return read()
-    },settle(request,state){
-      if(!s.pending.has(request))return false
-      if(['waiting','requested','unknown'].includes(state))return false
-      if(!['applied','rejected'].includes(state))throw Error('STATE')
-      const epoch=s.pending.get(request);s.pending.delete(request)
-      if(epoch===s.epoch&&state==='applied'){
-        s.value=null;s.past=[];s.future=[];s.epoch++
-        return true
-      }
-      return false
-    }}
-  }
-  return {slot}
-}
+export {draftJournal} from './draft-kernel.mjs'
 export function mountGraphEditor(host,{graph,slot,preflight,intent,complete,editable,invalidate}){
   const target=slot.binding
   if(target.projection!=='source'||complete!==true||editable!==true||

@@ -64,7 +64,7 @@ test('v2 rejects missing engineering, extras, duplicates, metadata drift and ope
   for(const file of files)copyFileSync(join(out,file),join(legacy,file))
   writeFileSync(join(legacy,'VERSION'),bundle.version+'\n')
   writeFileSync(join(legacy,'SHA256SUMS'),files.map(file=>`${createHash('sha256').update(readFileSync(join(legacy,file))).digest('hex')}  ${file}\n`).join(''))
-  assert.throws(()=>verifyBundle(legacy),error=>error.code==='VERSION_MISMATCH')
+  assert.throws(()=>verifyBundle(legacy),error=>error.code==='DEPENDENCY_NOT_CLOSED')
 })
 
 test('a real closed two-package v1 fixture verifies and installs with an empty cache',t=>{
