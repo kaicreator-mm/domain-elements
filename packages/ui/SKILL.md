@@ -5,3 +5,14 @@ Use ui.chat.page, ui.dag.page and ui.list.page with de describe for the exact JS
 - mountDag(div,{title,tasks,onSelect}) renders layered dependencies with task selection. update(tasks) replaces the graph. Normalize unresolved or cross-version edges before calling. No mutation of task state. Intended for small and medium graphs.
 - mountList(div,{title,columns,labels,rows,size,onOpen}) searches visible columns, sorts and pages locally. Use distinct string row IDs. update(rows) preserves filter and clamps page. Provide only fields the viewer may read. No server query.
 - For React, mount inside useEffect on a ref, keep the returned handle, use update for data and destroy in cleanup. Do not bind HTML from a model.
+
+## R5 message components
+Use @kaicreator/de-ui/messages for mountMessages, mountForm, messageStore and
+elementRegistry. mountChat stays text-only. Register trusted renderers locally.
+Use one conversation per mount. Deliver committed v1 messages through update or
+subscribe, resume after cursor(), destroy on switch. Do not trust a browser
+receipt for authorization. No channel.send means read-only.
+
+R5.1: mountEditor is independently reusable. Check view.isDirty() before
+confirming, replacing a card or switching instances. Supply after when mounting
+a new history window. Keep pending requests across reloads in the host.

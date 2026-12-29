@@ -94,3 +94,26 @@ export function verify() {
     return id
   })
 }
+
+// Browser components and composable factories are not serializable de run functions.
+// Describe only; never import or evaluate an entry supplied by a caller.
+export function components(query=''){
+  if(typeof query!=='string'||query.length>256)reject('INVALID_QUERY')
+  const records=[
+    ['ui.editor','ui/messages','mountEditor','独立文本编辑器 / Task Chat'],
+    ['core.task.definition','core/task','defineTask','任务定义与实例 / Task Chat DAG'],
+    ['core.history.memory','core/history','memoryHistory','内存消息存储 / Task Chat'],
+    ['core.history.sqlite','core/history','sqliteHistory','SQLite 消息存储 / Task Chat'],
+    ['ui.messages','ui/messages','mountMessages','IM 消息列表、输入与增量回执 / Task Chat'],
+    ['ui.form','ui/messages','mountForm','独立表单与消息卡片 / Task Chat Form'],
+    ['ui.registry','ui/messages','elementRegistry','组件渲染器，内置 Form、DAG 和 List / Task Chat'],
+    ['ui.history','ui/messages','messageStore','按序去重与补读游标 / Task Chat'],
+    ['core.task.structured','core/task','structuredTask','结构驱动任务 / Task Chat'],
+    ['core.task.flow','core/task','flowTask','纯函数依赖组合 / Task data flow'],
+    ['core.task.processor','core/task','taskProcessor','输入路由和候选建议 / Task Chat'],
+    ['core.task.card','core/task','taskCard','任务字段投影与服务端绑定 / Task Chat'],
+    ['core.task.submit','core/task','applySubmission','草案提交与回执重放 / Task Chat']
+  ]
+  return records.filter(row=>row.join(' ').toLowerCase().includes(query.trim().toLowerCase()))
+    .map(([id,path,symbol,summary])=>({id,entry:'@kaicreator/de-'+path,symbol,summary}))
+}

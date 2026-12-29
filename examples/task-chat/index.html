@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Task Chat · 组件演示</title>
+<style>
+body{background:#f2f6f5;color:#183832;font:15px/1.6 system-ui;margin:0}
+main{max-width:700px;margin:5vh auto;padding:0 14px}
+h1{font-size:26px;margin:.4em 0}
+nav{display:flex;gap:12px;flex-wrap:wrap;margin:20px 0}
+button{font:inherit;border:1px solid #acbfba;border-radius:20px;background:white;padding:6px 18px;cursor:pointer}
+[aria-pressed=true]{color:white;background:#066353}
+small{color:#476661}
+</style>
+<main>
+<small>DOMAIN ELEMENTS　/　R5.1</small>
+<h1>Task Chat 组件演示</h1>
+<p>本地样例数据，仅更新内存草案。切换场景会重置，确认不会启动训练或派发任务。</p>
+<nav><button id="model">微调配置</button><button id="plan">任务拆解</button></nav>
+<div id="chat"></div>
+<p id="summary" aria-live="polite"></p>
+<p role="status" id="notice"></p>
+<button id="accept">确认当前草案</button>
+</main>
+<script type="module">
+import {mountMessages} from '../../packages/ui/messages.mjs'
+import {defineTask,structuredTask,taskProcessor,applySubmission,taskCard} from '../../packages/core/task.mjs'
+const byId=id=>document.getElementById(id)
+let view
+function start(mode,prior){
+  if(view?.isDirty()){byId('notice').textContent='请先提交修改或清空待发送文本。';return}
+  byId('notice').textContent=''
+  byId('accept').textContent='确认当前草案'
+  view?.destroy()
+  const model=mode==='model'
+  for(const id of ['plan','model'])byId(id).setAttribute('aria-pressed',String(id===mode))
+  const fields=model?[{name:'rank',label:'LoRA Rank',type:'integer',enum:[16,32],required:true},
+    {name:'budget',label:'预算（元）',type:'number',min:0,required:true}]:
+    [{name:'name',label:'新增任务',type:'string',required:true},{name:'review',label:'独立验收',type:'boolean',required:true}]
+  const task=defineTask({id:mode,goal:model?'微调配置':'拆解任务',version:'1',
+    implementation:structuredTask({fields,validate:v=>!model&&!v.name?.trim()?['name']:[],output:v=>model?v:graph(v)}),
+    checkResult:v=>model?v.budget>=0:Array.isArray(v)&&v.length>1})
+  function graph(v){
+    const tasks=[{id:'A',label:'接口设计',status:'done',dependsOn:[]},
+      {id:'B',label:v.name,status:'pending',dependsOn:['A']}]
+    if(v.review)tasks.push({id:'C',label:'独立验收',status:'pending',dependsOn:['B']})
+    return tasks
+  }
+  const processor=taskProcessor(task,{parse:text=>model&&/^预算\s*\d+$/.test(text)?{budget:Number(text.slice(2))}:null})
+  const conversationId=crypto.randomUUID(),uid=()=>crypto.randomUUID()
+  const initial={id:uid(),nodeId:mode,contextVersion:'demo-1',
+    values:prior?.values??(model?{rank:16,budget:100}:{name:'实现接口',review:true})}
+  let state=prior?task.follow(prior,initial):task.start(initial)
+  let shown
+  let sequence=0,active,listener
+  const base=(type,payload,senderId='助手')=>({id:uid(),v:1,type,payload,conversationId,sequence:++sequence,senderId})
+  const say=text=>base('text',{text})
+  function card(){
+    active=taskCard(task,state,{actor:'我',senderId:'助手',conversationId,messageId:uid(),sequence:++sequence,
+      interactionId:uid(),token:uid(),title:model?'微调参数':'任务与验收'})
+    return active.message
+  }
+  const summary=()=>{
+    shown=task.preview(state)
+    byId('notice').textContent=''
+    byId('summary').textContent=(state.relation?'关联修订 · ':'')+'草案 r'+state.revision+'　'+
+      Object.values(state.values).join(' · ')+'　输入 '+state.used+'/'+state.maxMessages
+  }
+  const history=[]
+  const channel={
+    subscribe(fn){listener=fn;return ()=>{listener=null}},
+    async send(msg){
+      if(state.used>=state.maxMessages){
+        byId('notice').textContent='交互预算已用尽，请确认已保存的草案。'
+        throw Object.assign(Error('BUDGET'),{definitive:true})
+      }
+      const form=msg.type==='element.submit'
+      if(form&&view.hasText()&&state.used+1===state.maxMessages){
+        byId('notice').textContent='只剩一次输入，请先备份并清空待发文本。'
+        throw Object.assign(Error('LIMIT'),{definitive:true})
+      }
+      let next
+      try{next=form?applySubmission(task,state,msg,active.binding):processor.process(state,msg,active.binding)}
+      catch(error){error.definitive=true;throw error}
+      const events=[{...base('text',{text:form?'提交字段':msg.payload.text},'我'),id:msg.id}]
+      if(next.request){
+        state=task.advance(state,{...task.snapshot(state),kind:'message'}).state
+        events.push({...base('receipt',{status:'replaced'}),replyTo:active.message.id},
+          say('当前为离线演示，请使用表单修改。'),card())
+        summary()
+      }
+      else{
+        state=next.state
+        events.push({...base('receipt',{requestId:msg.id,status:form?'accepted':'replaced'}),replyTo:active.message.id})
+        if(!model)events.push(base('element',{element:'ui.dag',version:1,props:{tasks:graph(state.values)}}))
+        if(state.used<state.maxMessages)events.push(card())
+        summary()
+      }
+      history.push(...events)
+      listener(events)
+      if(state.used===state.maxMessages){
+        queueMicrotask(()=>{
+          view.destroy()
+          view=mountMessages(byId('chat'),{title:'交互预算已用尽',selfId:'我',conversationId,messages:history})
+        })
+      }
+    }
+  }
+  history.push(say(model?'可直接填写表单，也可以输入“预算 80”。':'修改任务名称和验收要求，提交后预览依赖图。'),card())
+  view=mountMessages(byId('chat'),{title:model?'生成微调配置':'调整任务草案',selfId:'我',conversationId,channel,messages:history})
+  summary()
+  byId('accept').disabled=false
+  byId('accept').onclick=()=>{
+    if(view.isDirty()){byId('notice').textContent='尚有未提交的修改，请先提交。';return}
+    let next
+    try{next=task.confirm(state,shown)}
+    catch{byId('notice').textContent='请检查必填字段并重新提交。';return}
+    state=next.state
+    byId('accept').textContent='新建关联修订'
+    byId('accept').onclick=()=>start(mode,state)
+    view.destroy()
+    view=mountMessages(byId('chat'),{title:'已确认 · 未执行',selfId:'我',conversationId,
+      messages:[...history,say(JSON.stringify(next.result))]})
+    byId('notice').textContent=''
+    byId('summary').textContent='结果已返回本地宿主。'
+  }
+}
+for(const id of ['model','plan'])byId(id).onclick=()=>start(id)
+start('model')
+</script>
+</html>

@@ -19,3 +19,7 @@ R4 file exchange (@kaicreator/de-exchange, four pure elements):
 - artifact.manifest (manifest-request-v1 -> manifest-result-v1) builds canonical LF manifest bytes and verifies SHA-256 over Host-supplied bytes or descriptors. Host must compute real readback hashes and supply external manifestSha256 to READY.json; descriptors alone do not prove independent byte verification.
 - artifact.exchange (exchange-request-v1 -> exchange-result-v1) is a pure state/event/identity/attempt reducer returning newState/nextState and at most one effect (effects[0] or effect). Host persists nextState atomically with effect dispatch, executes effects idempotently (no-overwrite uploads, private staging downloads, dedupeKey local apply) and feeds outcomes back. Timeout/lost response goes to UNKNOWN_REMOTE and probes before filling missing items; cancel never cleans remote; READY is written last.
 - agent.handoff.package (handoff-request-v1 -> handoff-result-v1) renders START-HERE.md/prompt.md/task.json/expected-output.md plus optional context/references, launchText and manifestInput, or inspects received manifest/files/READY. Embedded commands and links are untrusted text only (flagged by warning, never executed). inspect keeps trust unverified and executable false. Host binds scope/source/executable/staging and writes files.
+
+R5 component discovery: run de components or de components "Task Chat" for
+versioned browser and headless subpath exports. See docs/task-chat.md. These
+are composition APIs, not de run targets. Use de verify for the 18 pure IDs.

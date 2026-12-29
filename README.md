@@ -1,6 +1,12 @@
 # Domain Elements
 
-面向 LLM 与编码 Agent 的离线能力库。当前工作版本 0.1.0-alpha.4，未发布。Node 24、npm 11、ESM；五个能力包均无第三方运行依赖，无需 Tally、模型或网络服务。
+面向 LLM 与编码 Agent 的离线能力库。当前工作版本 0.1.0-alpha.8，未发布。Node 24、npm 11、ESM；六个能力包均无第三方运行依赖，无需 Tally、模型或网络服务。
+
+## R5.1 Task Chat
+
+[R5.1 对抗审核、回归证据与升级说明](docs/task-chat-audit.md)
+
+[统一 Task 接入](docs/task-chat-v03.md) · [组件接口、离线演示与采用边界](docs/task-chat.md) · 运行 `node packages/cli/de.mjs components` 查看 13 个可组合入口。原有 `mountChat` 和 18 项 CLI 函数保持独立。
 
 [Agent 入口](.agents/skills/domain-elements/SKILL.md) · [R2 设计](docs/r2/DESIGN.md) · [R2 执行提示](docs/r2/LOCAL_AGENT.md) · [R2 验收](docs/r2/acceptance.md)
 
@@ -51,9 +57,9 @@
     node tools/bundle.mjs export <空目录>
     node tools/bundle.mjs verify <目录>
 
-v2 套件包含 data、engineering、ui、core、agent 和 CLI 六包、packages.json、VERSION 和覆盖全部元数据及 tgz 的 SHA256SUMS。只需普通函数时可单独安装所需能力包；使用 de 时安装完整六包：
+v2 套件包含 data、engineering、ui、core、agent、exchange 和 CLI 七包、packages.json、VERSION 和覆盖全部元数据及 tgz 的 SHA256SUMS。只需普通函数时可单独安装所需能力包；使用 de 时安装完整七包：
 
-    npm install --offline --ignore-scripts --no-audit --no-fund ./kaicreator-de-data-0.1.0-alpha.2.tgz ./kaicreator-de-engineering-0.1.0-alpha.2.tgz ./kaicreator-de-ui-0.1.0-alpha.4.tgz ./kaicreator-de-core-0.1.0-alpha.4.tgz ./kaicreator-de-agent-0.1.0-alpha.4.tgz ./kaicreator-domain-elements-cli-0.1.0-alpha.4.tgz
+    npm install --offline --ignore-scripts --no-audit --no-fund ./kaicreator-de-data-0.1.0-alpha.2.tgz ./kaicreator-de-engineering-0.1.0-alpha.2.tgz ./kaicreator-de-ui-0.1.0-alpha.8.tgz ./kaicreator-de-core-0.1.0-alpha.8.tgz ./kaicreator-de-agent-0.1.0-alpha.4.tgz ./kaicreator-de-exchange-0.1.0-alpha.4.tgz ./kaicreator-domain-elements-cli-0.1.0-alpha.8.tgz
     npm exec --offline -- de search "decision boundary pairs"
     echo '{"id":"data.text.dedup","version":"0.1.0-alpha.2","result":"ok","ms":1}' | npm exec --offline -- de feedback record
     npm exec --offline -- de feedback stats

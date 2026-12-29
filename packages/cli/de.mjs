@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import {search,describe,plan,run,verify,reject} from './registry.mjs'
+import {components,search,describe,plan,run,verify,reject} from './registry.mjs'
 import {record as recordFeedback,stats as feedbackStats} from './feedback.mjs'
 async function input() {
   let size=0
@@ -12,6 +12,7 @@ async function input() {
   catch {reject('INVALID_JSON')}
 }
 async function main([command,...args]) {
+  if(command==="components" && args.length<=1)return components(args[0])
   if(command==='search') {
     const query=[]
     let inputContract
