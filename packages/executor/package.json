@@ -1,0 +1,27 @@
+{
+  "name": "@kaicreator/de-executor",
+  "version": "0.1.0-alpha.11",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "exports": {
+    ".": "./index.mjs",
+    "./local": "./local.mjs",
+    "./ssh": "./ssh.mjs",
+    "./workflow": "./workflow.mjs"
+  },
+  "files": [
+    "*.mjs",
+    "elements.json",
+    "SKILL.md"
+  ],
+  "peerDependencies": {
+    "@kaicreator/domain-harness": "0.11.11"
+  },
+  "peerDependenciesMeta": {
+    "@kaicreator/domain-harness": {
+      "optional": true
+    }
+  }
+}

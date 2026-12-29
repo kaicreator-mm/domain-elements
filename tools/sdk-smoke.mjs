@@ -49,11 +49,14 @@ export async function runSmoke({tgz = process.env.DH_SDK_TGZ, expectedSha = proc
   const tmp = mkdtempSync(join(tmpdir(),'de-sdk-'))
   try {
     writeFileSync(join(tmp,'package.json'),'{"private":true,"type":"module"}')
-    const [deData] = JSON.parse(execFileSync(process.execPath,[npmCli(),'pack',
-      fileURLToPath(new URL('../packages/data',import.meta.url)),'--json','--pack-destination',tmp,...NPM_FLAGS],
-      {encoding:'utf8'}))
+    const packages=['data','exchange','executor','file'].map(name=>{
+      const [pkg]=JSON.parse(execFileSync(process.execPath,[npmCli(),'pack',
+        fileURLToPath(new URL('../packages/'+name,import.meta.url)),'--json','--pack-destination',tmp,...NPM_FLAGS],
+        {encoding:'utf8'}))
+      return join(tmp,pkg.filename)
+    })
     try {
-      execFileSync(process.execPath,[npmCli(),'install',tgz,join(tmp,deData.filename),...NPM_FLAGS],{cwd:tmp,encoding:'utf8'})
+      execFileSync(process.execPath,[npmCli(),'install',resolve(tgz),...packages,...NPM_FLAGS],{cwd:tmp,encoding:'utf8'})
     } catch (error) {
       const output=`${error.stderr??''}\n${error.stdout??''}\n${error.message}`
       if (/ENOTCACHED|No cached version|offline.*(?:missing|unavailable)/i.test(output))
@@ -113,7 +116,23 @@ const boom = await session().run(() => { throw new Error('boom') })
 assert.equal(boom.status,'FAILED')
 assert.equal(boom.reason.code,'WORKFLOW_COMPLETION_REQUIRED')
 
-process.stdout.write(JSON.stringify({valid:true,reject:true,exceptional:true,routing:true,coreEquality:true}))
+import {executorElement} from '@kaicreator/de-executor/workflow'
+import {fileElement} from '@kaicreator/de-file/workflow'
+import {local as localExecutor} from '@kaicreator/de-executor'
+import {local as localFile} from '@kaicreator/de-file'
+const targets=new Map([['here',localExecutor()]])
+const files=new Map([['work',localFile(process.cwd())]])
+const ref={endpoint:'work',path:'proof.bin'}
+const execute=executorElement(targets)
+const receipt=await execute.run({target:'here',program:process.execPath,args:['-e','0']})
+assert.equal(receipt.status,'COMPLETE')
+assert.equal((await fileElement(files,'write').run({...ref,data:Buffer.from('abc')})).status,'COMPLETE')
+const digest=await session().run(root=>root.invokeOutcome(()=>fileElement(files,'hash').run(ref)),
+  {goal:'hash proof',requiredKnowledge:[],terminalReads:0,validate:()=>ok(undefined)})
+assert.equal(digest.status,'COMPLETE')
+assert.equal(digest.value,'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad')
+assert.equal((await fileElement(files,'verify').run({...ref,sha256:'0'.repeat(64)})).status,'REJECT')
+process.stdout.write(JSON.stringify({executor:true,file:true,valid:true,reject:true,exceptional:true,routing:true,coreEquality:true}))
 `
 
 const [cmd] = process.argv.slice(2)

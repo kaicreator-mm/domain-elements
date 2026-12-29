@@ -1,10 +1,14 @@
 # Domain Elements
 
-面向 LLM 与编码 Agent 的离线能力库。当前工作版本 0.1.0-alpha.10，未发布。Node 24、npm 11、ESM；六个能力包均无第三方运行依赖，无需 Tally、模型或网络服务。
+面向 LLM 与编码 Agent 的离线能力库。当前工作版本 0.1.0-alpha.11，未发布。Node 24、npm 11、ESM；八个能力包均无第三方 npm 运行依赖，无需 Tally、模型或网络服务。
+
+## R8 Executor 与 File
+
+[接口、验证与适用边界](docs/r8.md) · `node packages/cli/de.mjs inspect executor` 或 `node packages/cli/de.mjs inspect file` 查找九个 Host 操作。共 76 个入口。实际调用由宿主显式绑定，原有 18 个同步 CLI 操作不变。
 
 ## R7 组件体系
 
-[组件归属、迁移与独立审核](docs/r7.md) · `node packages/cli/de.mjs inspect` 查询 67 个入口。原 CLI 执行白名单保持 18 项。
+[组件归属、迁移与独立审核](docs/r7.md) · `node packages/cli/de.mjs inspect` 在 R7 基线查询 67 个入口。原 CLI 执行白名单保持 18 项。
 
 ## R6 Task DAG
 
@@ -65,11 +69,11 @@
     node tools/bundle.mjs export <空目录>
     node tools/bundle.mjs verify <目录>
 
-v2 套件包含 data、engineering、ui、core、agent、exchange 和 CLI 七包、packages.json、VERSION 和覆盖全部元数据及 tgz 的 SHA256SUMS。只需普通函数时可单独安装所需能力包；使用 de 时安装完整七包：
+v2 套件包含 data、engineering、ui、core、agent、exchange、executor、file 和 CLI 九包、packages.json、VERSION 和覆盖全部元数据及 tgz 的 SHA256SUMS。只需普通函数时可单独安装所需能力包；完整安装示例：
 
-    npm install --offline --ignore-scripts --no-audit --no-fund ./kaicreator-de-data-0.1.0-alpha.10.tgz ./kaicreator-de-engineering-0.1.0-alpha.10.tgz ./kaicreator-de-ui-0.1.0-alpha.10.tgz ./kaicreator-de-core-0.1.0-alpha.10.tgz ./kaicreator-de-agent-0.1.0-alpha.10.tgz ./kaicreator-de-exchange-0.1.0-alpha.10.tgz ./kaicreator-domain-elements-cli-0.1.0-alpha.10.tgz
+    npm install --offline --ignore-scripts --no-audit --no-fund ./kaicreator-de-data-0.1.0-alpha.11.tgz ./kaicreator-de-engineering-0.1.0-alpha.11.tgz ./kaicreator-de-ui-0.1.0-alpha.11.tgz ./kaicreator-de-core-0.1.0-alpha.11.tgz ./kaicreator-de-agent-0.1.0-alpha.11.tgz ./kaicreator-de-exchange-0.1.0-alpha.11.tgz ./kaicreator-de-executor-0.1.0-alpha.11.tgz ./kaicreator-de-file-0.1.0-alpha.11.tgz ./kaicreator-domain-elements-cli-0.1.0-alpha.11.tgz
     npm exec --offline -- de search "decision boundary pairs"
-    echo '{"id":"data.text.dedup","version":"0.1.0-alpha.10","result":"ok","ms":1}' | npm exec --offline -- de feedback record
+    echo '{"id":"data.text.dedup","version":"0.1.0-alpha.11","result":"ok","ms":1}' | npm exec --offline -- de feedback record
     npm exec --offline -- de feedback stats
 
 ~~~js

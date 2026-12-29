@@ -1,0 +1,9 @@
+[
+  {"id":"file.stat","symbol":"stat","input":"reference","output":"metadata","aliases":["文件信息"]},
+  {"id":"file.list","symbol":"list","input":"directory","output":"entries","aliases":["列出目录"]},
+  {"id":"file.read","symbol":"read","input":"reference","output":"stream","aliases":["读取文件"]},
+  {"id":"file.write","symbol":"write","input":"write","output":"completion","aliases":["写入文件"]},
+  {"id":"file.copy","symbol":"copy","input":"copy","output":"receipt","aliases":["文件复制","上传","下载","upload","download","rclone copy"]},
+  {"id":"file.hash","symbol":"hash","input":"reference","output":"sha256","aliases":["文件摘要"]},
+  {"id":"file.verify","symbol":"verify","input":"digest","output":"boolean","aliases":["文件校验"]}
+]

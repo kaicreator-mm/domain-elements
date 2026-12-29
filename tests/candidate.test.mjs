@@ -28,7 +28,7 @@ test('text, pairs and directional engineering parents generate independent execu
     const generated=scaffold(id,out,{from:parent})
     assert.equal(generated.parentId,parent)
     const manifest=JSON.parse(readFileSync(join(out,'elements.draft.json'),'utf8'))
-    assert.equal(manifest[0].origin.parentVersion,'0.1.0-alpha.10')
+    assert.equal(manifest[0].origin.parentVersion,'0.1.0-alpha.11')
     assert.throws(()=>inspectCandidate(out),error=>error.code==='INCOMPLETE_CANDIDATE')
     const selftest=spawnSync(process.execPath,['--test',join(out,'element.test.mjs')],{encoding:'utf8'})
     assert.equal(selftest.status,0,selftest.stderr)
@@ -50,7 +50,7 @@ test('unknown parent version and incompatible contract changes are rejected',t=>
   manifest[0].origin.parentVersion='0.0.0'
   writeFileSync(join(out,'elements.draft.json'),JSON.stringify(manifest))
   assert.throws(()=>inspectCandidate(out),error=>error.code==='PARENT_VERSION')
-  manifest[0].origin.parentVersion='0.1.0-alpha.10';manifest[0].outputContract='parallel-pairs-v1'
+  manifest[0].origin.parentVersion='0.1.0-alpha.11';manifest[0].outputContract='parallel-pairs-v1'
   writeFileSync(join(out,'elements.draft.json'),JSON.stringify(manifest))
   assert.throws(()=>inspectCandidate(out),error=>error.code==='INCOMPATIBLE_CONTRACT')
 })

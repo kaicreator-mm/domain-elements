@@ -1,3 +1,5 @@
+import {readFileSync} from 'node:fs'
+import {HOST_SOURCES} from './packages.mjs'
 export const legacy=[
     ['core.graph.graphIndex','core/graph','graphIndex','图索引与子图 / Graph DAG'],
     ['core.dag.analyzeDag','core/dag','analyzeDag','分层与环诊断 / Graph DAG'],
@@ -71,6 +73,20 @@ export function buildIndex(entries,versions){
     if(symbol==='mountTaskDag')d.requires.push({id:'ui.graph.mountGraph',version:'1',optional:false})
     if(symbol==='registerDagCard')d.requires.push({id:'ui.registry',version:'1',optional:false})
     descriptors.push(d)
+  }
+  for(const {directory,package:name} of HOST_SOURCES){
+    const load=file=>JSON.parse(readFileSync(new URL('../packages/'+directory+'/'+file,import.meta.url),'utf8'))
+    const pkg=load('package.json')
+    if(pkg.name!==name)throw Error('PACKAGE')
+    for(const {id,symbol,input,output,aliases} of load('elements.json')){
+      if(id!==directory+'.'+symbol||!input||!output)throw Error('HOST_CONTRACT')
+      const d=descriptor(id,name,'.',symbol,'host-only','node',['storage','network','process','host-callback'],'adapter')
+      d.packageVersion=pkg.version
+      d.inputs=[{id:directory+'-'+input,revision:1}]
+      d.outputs=[{id:directory+'-'+output,revision:1}]
+      d.aliases=aliases
+      descriptors.push(d)
+    }
   }
   for(const d of descriptors){
     if(!d.packageVersion)throw Error('PACKAGE')

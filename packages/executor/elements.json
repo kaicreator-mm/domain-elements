@@ -1,0 +1,4 @@
+[
+  {"id":"executor.check","symbol":"check","input":"target","output":"receipt","aliases":["执行检查","ssh check"]},
+  {"id":"executor.run","symbol":"run","input":"command","output":"receipt","aliases":["执行程序","远程执行","ssh run"]}
+]

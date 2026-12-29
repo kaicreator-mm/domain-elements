@@ -10,14 +10,14 @@ import {isDeepStrictEqual} from 'node:util'
 import rootPkg from '../package.json' with {type:'json'}
 import cliPkg from '../packages/cli/package.json' with {type:'json'}
 import {npmCli} from './npm-cli.mjs'
-import {PACKAGE_SOURCES} from './packages.mjs'
+import {PACKAGE_SOURCES,HOST_SOURCES} from './packages.mjs'
 export {npmCli}
 
 export function reject(code) { throw Object.assign(new Error(code),{code}) }
 const SAFE_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]*$/
 const NPM_FLAGS = ['--offline','--ignore-scripts','--no-audit','--no-fund','--loglevel=error']
 const LEGACY_PREFIXES = ['kaicreator-de-data-','kaicreator-domain-elements-cli-']
-const SUITE_SOURCES = [...PACKAGE_SOURCES,{directory:'cli',package:cliPkg.name}]
+const SUITE_SOURCES = [...PACKAGE_SOURCES,...HOST_SOURCES,{directory:'cli',package:cliPkg.name}]
 const EXPECTED_PACKAGES = new Set(SUITE_SOURCES.map(source=>source.package))
 const pkgUrl = (directory,file) => new URL(`../packages/${directory}/${file}`,import.meta.url)
 const hash = path => createHash('sha256').update(readFileSync(path)).digest('hex')

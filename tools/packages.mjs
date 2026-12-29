@@ -20,3 +20,8 @@ export const PACKAGE_SOURCES = [
   {"directory":"agent","package":"@kaicreator/de-agent","domain":"agent","manifest":"elements.json","exports":["selectModel","parseReply","fitHistory"]},
   {"directory":"exchange","package":"@kaicreator/de-exchange","domain":"exchange","domains":["storage","artifact","agent"],"manifest":"elements.json","exports":["rclone","manifest","exchange","handoffPackage"]}
 ]
+
+// Optional Node adapters ship in the offline suite, outside the CLI execution whitelist.
+export const HOST_SOURCES=['executor','file'].map(directory=>({
+  directory,package:'@kaicreator/de-'+directory
+}))

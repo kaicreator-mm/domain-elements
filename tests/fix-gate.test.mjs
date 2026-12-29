@@ -18,12 +18,24 @@ test('fix gate: direct bundle, clean install and installed feedback without npm_
     assert.equal(result.status,0,result.stderr+result.stdout)
   }
   const names=readFileSync(join(out,'SHA256SUMS'),'utf8').trim().split('\n').map(line=>line.slice(66)).filter(name=>name.endsWith('.tgz'))
-  assert.equal(names.length,7)
+  assert.equal(names.length,9)
   const cwd=join(tmp,'consumer');mkdirSync(cwd)
   writeFileSync(join(cwd,'package.json'),'{"private":true,"type":"module"}')
   const install=run([npmCli(),'install',...names.map(name=>join(out,name)),
     '--offline','--ignore-scripts','--no-audit','--no-fund','--loglevel=error'],{cwd})
   assert.equal(install.status,0,install.stderr+install.stdout)
+  const host=run(['--input-type=module','-e',`
+    import {local} from '@kaicreator/de-executor/local'
+    import {local as disk} from '@kaicreator/de-file/local'
+    import {rclone} from '@kaicreator/de-file/rclone'
+    import {inspect} from '@kaicreator/domain-elements-cli'
+    import assert from 'node:assert/strict'
+    assert.equal((await local().check()).status,'completed')
+    assert.equal(typeof rclone,'function')
+    assert.equal((await disk(process.cwd()).stat('package.json')).type,'file')
+    assert.equal(inspect('上传')[0].id,'file.copy')
+  `],{cwd})
+  assert.equal(host.status,0,host.stderr)
   const bin=join(cwd,'node_modules/@kaicreator/domain-elements-cli/de.mjs')
   const version=JSON.parse(readFileSync(join(cwd,'node_modules/@kaicreator/de-data/package.json'),'utf8')).version
   const record=run([bin,'feedback','record'],{cwd,input:JSON.stringify({id:'data.text.dedup',version,result:'ok',ms:1})})

@@ -11,10 +11,10 @@ const fresh=t=>{const tmp=mkdtempSync(join(tmpdir(),'de-bundle-'));t.after(()=>r
 
 test('export fills an empty dir with seven packages, metadata and covered SHA256SUMS',t=>{
   const {out}=fresh(t);const b=exportBundle(out)
-  assert.equal(b.version,'0.1.0-alpha.10');assert.equal(b.format,2);assert.equal(b.files.length,7)
+  assert.equal(b.version,'0.1.0-alpha.11');assert.equal(b.format,2);assert.equal(b.files.length,9)
   const sums=readFileSync(join(out,'SHA256SUMS'),'utf8')
   for(const file of [...b.files,'VERSION','packages.json'])assert.match(sums,new RegExp(`^([0-9a-f]{64})  ${file}$`,'m'))
-  assert.equal(JSON.parse(readFileSync(join(out,'packages.json'),'utf8')).packages.length,7)
+  assert.equal(JSON.parse(readFileSync(join(out,'packages.json'),'utf8')).packages.length,9)
   assert.equal(verifyBundle(out).format,2)
 })
 

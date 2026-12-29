@@ -23,3 +23,7 @@ R4 file exchange (@kaicreator/de-exchange, four pure elements):
 R5 component discovery: run de components or de components "Task Chat" for
 versioned browser and headless subpath exports. See docs/task-chat.md. These
 are composition APIs, not de run targets. Use de verify for the 18 pure IDs.
+
+R8: for foreground execution or file operations, use de inspect executor or de inspect file.
+These nine host-only operations have separate SKILL.md files in @kaicreator/de-executor and @kaicreator/de-file.
+Select by a trusted Host map. Never feed their descriptors into de run. See docs/r8.md for receipts and readback.
