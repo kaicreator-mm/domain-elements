@@ -1,4 +1,5 @@
 import {randomUUID} from 'node:crypto'
+import {setTimeout as sleep} from 'node:timers/promises'
 
 function fail(code){throw Object.assign(Error(code),{code})}
 function unit(id){
@@ -29,7 +30,11 @@ export async function status(host,{id},signal){
   if(p.LoadState!=='loaded'||!/^[0-9a-f]{32}$/.test(p.InvocationID))return {id,state:'unknown',code:'NO_RECORD'}
   const common={id,invocation:p.InvocationID}
   const exited=p.ExecMainCode==='1'&&/^\d+$/.test(p.ExecMainStatus)
-  if(p.ActiveState==='failed')return {...common,state:'failed',reason:p.Result,exitCode:exited?Number(p.ExecMainStatus):null}
+  const signaled=['2','3'].includes(p.ExecMainCode)&&/^\d+$/.test(p.ExecMainStatus)&&Number(p.ExecMainStatus)>0
+  if(p.ActiveState==='failed')return {...common,state:'failed',reason:p.Result,exitCode:exited?Number(p.ExecMainStatus):null,
+    ...(signaled?{signal:Number(p.ExecMainStatus)}:{})}
+  if(p.ActiveState==='active'&&p.SubState==='exited'&&signaled)
+    return {...common,state:'stopped',reason:p.Result,signal:Number(p.ExecMainStatus)}
   if(p.ActiveState==='active'&&p.SubState==='exited'&&p.Result==='success'&&exited&&p.ExecMainStatus==='0')
     return {...common,state:'completed',exitCode:0}
   if(p.ActiveState==='active'&&p.SubState==='running')return {...common,state:'running'}
@@ -46,12 +51,22 @@ export async function logs(host,{id,lines=100},signal){
 }
 export async function result(host,{id},signal){
   const current=await status(host,{id},signal)
-  return {...current,terminal:['completed','failed'].includes(current.state)}
+  return {...current,terminal:['completed','failed','stopped'].includes(current.state)}
 }
 export async function cancel(host,{id},signal){
-  const current=await status(host,{id},signal)
+  const current=await result(host,{id},signal)
   if(!['starting','running'].includes(current.state))return current
-  const r=await invoke(host,'systemctl',['stop',unit(id)],signal)
-  // stop cannot establish whether the program finished just before cancellation.
-  return r.status==='completed'?{id,state:'stopped',invocation:current.invocation}:unavailable(id,r)
+  // stop can unload a transient unit; a terminal signal preserves its invocation record.
+  const r=await invoke(host,'systemctl',['kill','--kill-whom=all','--signal=SIGTERM',unit(id)],signal)
+  if(r.status!=='completed')return unavailable(id,r)
+  const deadline=Date.now()+3000
+  let settled=current
+  for(;;){
+    settled=await result(host,{id},signal)
+    if(settled.terminal||!['starting','running'].includes(settled.state))return settled
+    const remaining=deadline-Date.now()
+    if(remaining<=0)return {...settled,state:'unknown',code:'CANCEL_PENDING',terminal:false}
+    try{await sleep(Math.min(100,remaining),undefined,{signal})}
+    catch{return {...settled,state:'unknown',code:'CANCELLED',terminal:false}}
+  }
 }

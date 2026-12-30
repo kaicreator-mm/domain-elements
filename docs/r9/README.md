@@ -51,5 +51,5 @@ create 和 verify 对清单所列字节进行流式摘要。inspect 与 resolve 
 
 - Git 需要支持 porcelain -z、--end-of-options 和 worktree 的 Git CLI。宿主绑定仓库、配置、钩子和独占 slots。使用 UTF-8 路径。仅新增分离工作树，移除时拒绝主树、非分离树和 Git 判定为脏的工作树，不强制删除。提交范围用 from、to 固定。树变更丢失回执后先 list。
 - Net 默认 GET、4 MiB、30 秒。请求体及读取后的响应体分别计量。流式调用需消费完毕、提前退出迭代或在未读取时调用 cancel。检查 ok/status，网络失败不表示远端写入未发生。源、凭据、路径授权及网络出口策略由 Host 约束。
-- Job 需要 Linux 用户管理器、用户 journal 和支持 --expand-environment=no 的 systemd-run。用户服务继承管理器环境，和 SSH 登录 shell 的 cwd、env 可以不同。宿主配置 recipes 及参数授权，保存目标与任务 ID 并隔离不同用户的作业。使用随机单元名、固定参数和 InvocationID 日志过滤，取最近 1–1000 行。成功的短作业以 RemainAfterExit 保留状态。停止后、日志轮转、管理器退出或主机重启可能丢失记录。stopped 只表明 stop 成功；unknown 先查证，禁止自动重新提交。保留最终回执后由 Host 清理自己的终态单元。首版不承诺跨重启恢复。
+- Job 需要 Linux 用户管理器、用户 journal 和支持 --expand-environment=no 的 systemd-run。用户服务继承管理器环境，和 SSH 登录 shell 的 cwd、env 可以不同。宿主配置 recipes 及参数授权，保存目标与任务 ID 并隔离不同用户的作业。使用随机单元名、固定参数和 InvocationID 日志过滤，取最近 1–1000 行。成功的短作业以 RemainAfterExit 保留状态。取消使用 systemctl kill 向单元全部进程发送 SIGTERM 并有限等待；stopped 带 signal 且 terminal=true，只表示观测到信号终态，不证明由取消触发或业务成功。程序处理 SIGTERM 后正常退出可为 completed。CANCEL_PENDING 或 unknown 先查证，禁止自动重新提交。日志轮转、管理器退出或主机重启可能丢失记录。保留最终回执后由 Host 清理自己的终态单元。首版不承诺跨重启恢复。
 - 各包用法见 packages 下的 SKILL.md。复用 R8 的小接口，不新增调度、数据库、动态加载或领域决策。

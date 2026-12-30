@@ -28,4 +28,35 @@ node tools/r9-job-smoke.mjs local
 DE_SSH_TARGET=已配置别名 node tools/r9-job-smoke.mjs ssh
 ~~~
 
-可用 DE_SSH_CONFIG 指向已核验主机的绝对配置路径。脚本只使用 echo、false 和 sleep 的随机 de- 用户服务。验证成功终态、日志字面量、失败退出、重新绑定与取消。最后核对本次单元已停止，脚本尝试清理已确认创建的单元。若提交状态未知，使用返回 ID 先查证，避免盲目重跑。不得将系统级服务替代用户级验证。
+可用 DE_SSH_CONFIG 指向已核验主机的绝对配置路径。脚本只使用 echo、false、sh 和 sleep 的随机 de- 用户服务。验证成功终态、日志字面量、失败退出、退出 7、重新绑定、取消及取消后的终态回读。最后核对本次单元已停止，脚本尝试清理已确认创建的单元。若提交状态未知，使用返回 ID 先查证，避免盲目重跑。不得将系统级服务替代用户级验证。
+
+## 独立复验与整改（2026-12-30）
+
+上文保留原实施方证据；其 J01/V01 PARTIAL 已被本节真实验证更新，不代表最终状态。本次从 GitHub `task/domain-elements-r9-foundation` 建立独立工位，原 HEAD `b857b1418a6b33d93f1d05d7ebea1c16d6cdd827`、TREE `47487e71ba9c8eb7a95b9d64bf5836196d151fc4` 和 BASE 均精确匹配。
+
+### 最终环境与证据
+
+| 项目 | 最终结果 | 实证与边界 |
+|---|---|---|
+| 基础与集成 | PASS | Windows Node 24.21.0、npm 11.19.0、Git 2.52.0；`npm ci --offline --ignore-scripts --no-audit --no-fund` 成功。原 HEAD `npm run check` 307/307、R9 7/7；整改后累计 311/311、R9 11/11，均 0 跳过。92 个描述符、16 个新增 host-only 操作、18 个旧同步 ID 验证通过；13 包离线 bundle 安装与旧 CLI 消费回归通过 |
+| Artifact Windows | PASS | 中文、空格、单引号及跨项目目录；来源篡改、同长内容篡改、缺失/不完整发布拒绝。64 MiB 文件 Create/Verify 实际最大读取块 65,536 字节；GC 后 RSS 66,433,024 字节、基线 61,358,080 字节。RSS 峰值采样不是基准测试，流式结论以实际块边界为准 |
+| Git Windows / SSH | PASS | 真实 Git CLI、空仓库、脏树、分离 HEAD、主树保护及 worktree 添加/移除。Windows 与 V100 SSH 均覆盖中文、空格、单引号和尾部分隔符；SSH 使用固定到 `192.168.100.200` 的临时 Host 配置。Windows 不允许双引号文件名，未虚构该用例 |
+| Net Windows | PASS | 真实回环 HTTP 流、POST、超时、取消、限额、302 不跟随、503 响应分类和网络中断；中断写入目标不存在 |
+| Job V100 local / SSH | PASS | V100 systemd 259、Node 24.24.0，用户管理器 running、linger=yes、journal 可读且支持 `--expand-environment`。最终 `node tools/r9-job-smoke.mjs local` 与配置 `DE_SSH_TARGET=V100 DE_SSH_CONFIG=<临时绝对配置>` 的 SSH 模式均通过退出 0/1/7、日志、运行中取消和取消后再查询 |
+| Job 重接与清理 | PASS | 提交 Node 进程退出且 SSH 连接关闭后，新 Node 进程仅凭保存 ID 查询到 running；取消前后 InvocationID 不变，`stopped/signal=15/terminal=true` 一致回读。最终本次 `de-*.service` 列表为空 |
+| 跨 Element 消费 | PASS | V100 独立临时目录：真实 Git commit/tree → HTTP 合成 CSV → File 发布 → systemd `/usr/bin/sha256sum` → journal 摘要 → Artifact Create/Verify → 另一项目 Resolve/Verify → File 回读。Job、Manifest 与回读摘要一致 |
+
+### 失败、修复与可复用经验
+
+1. **Git 路径合同复现失败。** 新增尾部分隔符 slot 移除和相对 root/slot 拒绝用例，分别得到 `NOT_DETACHED_SLOT` 和“未拒绝”。实现改为调用前校验绝对路径，只对 slot 身份做规范化，保持远端 POSIX 语义；Windows 盘符/UNC 做斜线、尾部分隔符和大小写归一。首次使用 `posix.normalize` 仍失败，因为其保留尾部 `/`；显式去除后 Windows 与 SSH 均通过。复审补充缺失 cwd 和 UNC 分支，错误统一为 `INVALID_ROOT`。
+2. **取消后真实终态丢失。** 原实现 `cancel` 返回 stopped，但随后 `result` 为 `NO_RECORD/unknown/terminal=false`。真实 `systemctl show` 证明 `systemctl stop` 会卸载 transient unit。`CollectMode=none` 被 systemd 259 拒绝，未采用。改用原生 `systemctl kill --kill-whom=all --signal=SIGTERM`，保留 InvocationID 和 `ExecMainCode=2/ExecMainStatus=15`；Adapter 识别 stopped/signal 终态，有限等待并允许 `CANCEL_PENDING`，不推断业务成功。补充 failed 信号、重复 cancel 和取消后重查测试，local/SSH 与新进程重接均通过。
+3. **SSH 别名是环境问题，不改 Adapter。** 首次 `V100` 只解析到不可达的 `v100`，submit 返回 `SSH_TRANSPORT`，未创建单元。按主机规范用临时配置固定 HostName/HostKeyAlias 到已核验 IP 后通过，不修改私有 SSH 配置。
+4. **Git Bash 参数转换需显式处理。** POSIX 远程路径被改写成 Windows TEMP；禁止转换又使 `/d/...` 脚本路径失效。最终使用原生 Windows 脚本绝对路径，并仅对远程参数禁止 MSYS 改写，Git SSH 探针通过。
+5. **临时探针自身的准备错误不计为产品缺陷。** 一次 JSON 路径被原生 Node 解释为 `D:\d\...`，两次 File 探针分别缺少端点目录和 truncate 目标文件；改为原生路径、预建目录并先创建空文件后通过。失败输出保留在会话工具记录中。
+6. **内存结论必须有直接证据。** 初次 64 MiB 验证的采样 RSS 增量接近文件大小，不能据此判定整文件读取或泄漏。加入读取块计数和 GC 后 retained RSS，确认 64 KiB 流式块及约 4.84 MiB 保留增量。
+7. **清理不能只做 reset-failed。** 手工 kill 探针在 `reset-failed` 后仍为 active/exited；补做 `systemctl --user stop` 后单元消失。最终所有本次单元均已停止并核对无残留。
+8. **审核边界。** R4 Manifest、R8 File/Executor、Git CLI、Fetch、systemd/journal 均为成熟能力复用；未新增 npm 运行依赖、第二运行时、调度系统或协议实现。recipes 参数、作业所有权、HTTP 路径与凭据授权仍由 Host 包装层负责，Adapter 不接受清单动态绑定。
+
+### 剩余限制
+
+仅实测 Windows 与 V100 systemd 259，未承诺其他 systemd 版本或主机重启恢复。SIGTERM 被忽略时返回待查证状态，不自动升级 SIGKILL；starting 阶段 kill 失败同样保持 unknown。未做 Windows 原生 Job Provider，未访问外部业务网络、Tally、训练或 GPU 队列，未修改系统级服务和常驻任务。HTTP 均为合成回环数据。

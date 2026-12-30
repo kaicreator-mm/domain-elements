@@ -4,7 +4,7 @@ import {inspect,plan,resolveEffects} from '@kaicreator/domain-elements-cli'
 import {readFileSync} from 'node:fs'
 import {mkdtemp,rm,writeFile} from 'node:fs/promises'
 import {tmpdir} from 'node:os'
-import {join} from 'node:path'
+import {join,sep} from 'node:path'
 import {execFileSync} from 'node:child_process'
 import {createServer} from 'node:http'
 import {once} from 'node:events'
@@ -82,6 +82,28 @@ test('G01 real Git history, literal names, detached worktree and dirty removal',
   assert.equal((await git.worktree(host)).length,1)
 })
 
+test('G01 normalizes a detached slot alias for removal',async t=>{
+  const root=await temp(t)
+  const cwd=join(root,'主 仓')
+  const slot=join(root,"副本 '引号'")
+  execFileSync('git',['init','-q',cwd])
+  execFileSync('git',['-c','user.email=demo@example.invalid','-c','user.name=Demo',
+    '-c','commit.gpgsign=false','commit','--allow-empty','-qm','initial'],{cwd})
+  const host={executor:local(),cwd,slots:new Map([['scratch',slot+sep]])}
+  await git.worktree(host,{action:'add',slot:'scratch'})
+  assert.equal((await git.worktree(host)).length,2)
+  await git.worktree(host,{action:'remove',slot:'scratch'})
+  assert.equal((await git.worktree(host)).length,1)
+})
+
+test('G01 rejects relative repository roots and slots before invoking Git',async t=>{
+  const root=await temp(t)
+  const host={executor:local(),cwd:'.',slots:new Map([['scratch','relative']])}
+  await assert.rejects(git.status(host),e=>e.code==='INVALID_ROOT')
+  await assert.rejects(git.worktree({...host,cwd:root},{action:'add',slot:'scratch'}),e=>e.code==='UNKNOWN_SLOT')
+  await assert.rejects(git.worktree({executor:local(),slots:new Map([['scratch',root]])},{action:'add',slot:'scratch'}),e=>e.code==='INVALID_ROOT')
+})
+
 test('N01 real Fetch streams, bounded reads, origin and redirect isolation',async t=>{
   let calls=0
   const server=createServer((req,res)=>{
@@ -120,10 +142,12 @@ test('J01 manager transcript: literal argv, reconnect, logs, exit and guarded st
     calls.push(request)
     const result={status:'completed',stdout:''}
     if(request.program==='journalctl')return {...result,stdout:'example'}
+    if(request.args.includes('kill')){state='stopped';return result}
     if(!request.args.includes('show'))return result
     const active=state==='failed'?'failed':'active'
     return {...result,stdout:['LoadState=loaded','InvocationID='+invocation,'ActiveState='+active,
-      'SubState='+state,'ExecMainCode=1','ExecMainStatus='+(state==='failed'?7:0),
+      'SubState='+(state==='stopped'?'exited':state),'ExecMainCode='+(state==='stopped'?2:1),
+      'ExecMainStatus='+(state==='failed'?7:state==='stopped'?15:0),
       'Result='+(state==='failed'?'exit-code':'success')].join('\n')}
   }}
   const host={executor,recipes:new Map([['echo','/usr/bin/echo']])}
@@ -143,7 +167,40 @@ test('J01 manager transcript: literal argv, reconnect, logs, exit and guarded st
   state='failed'
   assert.equal((await job.result(recovered,receipt)).exitCode,7)
   assert.equal((await job.cancel(recovered,receipt)).state,'failed')
-  assert.equal(calls.filter(r=>r.args.includes('stop')).length,1)
+  assert.equal(calls.filter(r=>r.args.includes('kill')).length,1)
+})
+test('J01 signal cancellation remains queryable as a terminal non-success',async()=>{
+  const id='de-'+'b'.repeat(32)
+  const invocation='c'.repeat(32)
+  const calls=[]
+  let state='running'
+  const host={executor:{async run(request){
+    calls.push(request)
+    if(request.args.includes('kill')){state='stopped';return {status:'completed',stdout:''}}
+    return {status:'completed',stdout:['LoadState=loaded','InvocationID='+invocation,
+      'ActiveState=active','SubState='+(state==='stopped'?'exited':state),
+      'ExecMainCode='+(state==='stopped'?2:1),'ExecMainStatus='+(state==='stopped'?15:0),
+      'Result=success'].join('\n')}
+  }}}
+  const stopped=await job.cancel(host,{id})
+  assert.equal(stopped.state,'stopped')
+  assert.ok(calls.some(r=>r.args.includes('kill')))
+  const final=await job.result(host,{id})
+  assert.equal(final.state,'stopped')
+  assert.equal(final.signal,15)
+  assert.equal(final.terminal,true)
+  assert.equal((await job.cancel(host,{id})).terminal,true)
+})
+test('J01 failed signal retains its signal without inventing an exit code',async()=>{
+  const id='de-'+'d'.repeat(32)
+  const host={executor:{run:async()=>({status:'completed',stdout:[
+    'LoadState=loaded','InvocationID='+'e'.repeat(32),'ActiveState=failed','SubState=failed',
+    'ExecMainCode=3','ExecMainStatus=11','Result=core-dump'].join('\n')})}}
+  const final=await job.result(host,{id})
+  assert.equal(final.state,'failed')
+  assert.equal(final.signal,11)
+  assert.equal(final.exitCode,null)
+  assert.equal(final.terminal,true)
 })
 test('J01 lost reply preserves job ID, never retries or infers success',async()=>{
   let calls=0

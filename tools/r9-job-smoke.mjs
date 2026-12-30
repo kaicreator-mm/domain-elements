@@ -7,7 +7,7 @@ import {submit,result,logs,cancel} from '@kaicreator/de-job'
 const mode=process.argv[2]
 assert(['local','ssh'].includes(mode),'select local or ssh')
 const bind=()=>mode==='local'?local():ssh({host:process.env.DE_SSH_TARGET,config:process.env.DE_SSH_CONFIG})
-const host={executor:bind(),recipes:new Map([['print','/usr/bin/echo'],['fail','/usr/bin/false'],['wait','/usr/bin/sleep']])}
+const host={executor:bind(),recipes:new Map([['print','/usr/bin/echo'],['fail','/usr/bin/false'],['fail7','/bin/sh'],['wait','/usr/bin/sleep']])}
 const created=[]
 async function start(recipe,args=[]){
   const item=await submit(host,{recipe,args})
@@ -36,10 +36,15 @@ try{
   assert.equal(proof.journal,true)
   proof.failed=await poll(await start('fail'),r=>r.terminal)
   assert.equal(proof.failed.exitCode,1)
+  proof.failed7=await poll(await start('fail7',['-c','exit 7']),r=>r.terminal)
+  assert.equal(proof.failed7.exitCode,7)
   const running=await start('wait',['25'])
   await poll(running,r=>r.state==='running')
   proof.cancel=await cancel(host,running)
   assert.equal(proof.cancel.state,'stopped')
+  proof.cancelResult=await poll(running,r=>r.terminal)
+  assert.equal(proof.cancelResult.state,'stopped')
+  assert.equal(proof.cancelResult.invocation,proof.cancel.invocation)
 }finally{
   for(const {id} of created){
     const name=id+'.service'

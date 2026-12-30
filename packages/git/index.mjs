@@ -1,8 +1,10 @@
+import {isAbsolute,posix} from 'node:path'
+
 // A trusted R8 Executor binds the local or SSH host. Never accept free Git flags.
 function fail(code){throw Object.assign(Error(code),{code})}
 async function invoke(host,args,signal){
   const {executor,cwd,program='git',timeoutMs}=host
-  if(typeof cwd!=='string'||!cwd)fail('INVALID_ROOT')
+  if(typeof cwd!=='string'||!cwd||!isAbsolute(cwd))fail('INVALID_ROOT')
   const r=await executor.run({program,cwd,args:['--no-pager','--no-optional-locks',...args],
     env:{GIT_TERMINAL_PROMPT:'0',LC_ALL:'C'},timeoutMs},signal)
   if(r.status!=='completed')fail(r.status==='failed'?'GIT_FAILED':'GIT_UNKNOWN')
@@ -45,9 +47,14 @@ export async function log(host,{ref='HEAD',limit=20}={},signal){
   }
   return rows
 }
-// Git for Windows reports slash-separated paths even when given native paths.
-const slotPath=path=>/^[A-Za-z]:[\\/]/.test(path)?path.replaceAll('\\','/'):path
+// Normalize host spelling without converting remote POSIX paths to Windows paths.
+const slotPath=path=>{
+  const windows=/^(?:[A-Za-z]:[\\/]|\\\\)/.test(path)||(process.platform==='win32'&&path.startsWith('//'))
+  const normalized=posix.normalize(windows?path.replaceAll('\\','/'):path).replace(/\/+$/,'')||'/'
+  return windows?normalized.toLowerCase():normalized
+}
 export async function worktree(host,{action='list',slot,ref='HEAD'}={},signal){
+  if(typeof host.cwd!=='string'||!host.cwd||!isAbsolute(host.cwd))fail('INVALID_ROOT')
   if(action==='list'){
     const raw=await invoke(host,['worktree','list','--porcelain','-z'],signal)
     return raw.split('\0\0').filter(Boolean).map(record=>{
@@ -57,7 +64,7 @@ export async function worktree(host,{action='list',slot,ref='HEAD'}={},signal){
     })
   }
   const path=host.slots?.get(slot)
-  if(typeof path!=='string'||!path||path.startsWith('-')||path===host.cwd)fail('UNKNOWN_SLOT')
+  if(typeof path!=='string'||!path||!isAbsolute(path)||path.startsWith('-')||slotPath(path)===slotPath(host.cwd))fail('UNKNOWN_SLOT')
   if(action==='add'){
     const pin=await resolve(host,{ref},signal)
     await invoke(host,['worktree','add','--detach','--',path,pin.commit],signal)
