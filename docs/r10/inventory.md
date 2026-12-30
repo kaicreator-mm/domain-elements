@@ -1,11 +1,11 @@
-# R10.2 · 92 项入口逐项归类
+# R10 · 95 项入口逐项归类
 
-来源为 [groups.json](groups.json) 与 R9.1 的 CLI 索引。执行 npm run r10:render 更新。动作是后续建议，所有 ID 现阶段兼容。
+来源为 [groups.json](groups.json) 与 当前 CLI 索引（R9.1 原有 92 项保持不变）。执行 npm run r10:render 更新。动作是后续建议，所有 ID 现阶段兼容。
 
 | 主类 | 入口数 | 逻辑域 |
 |---|---:|---|
-| Infrastructure | 14 | File、Executor、Net、Storage |
-| Data | 7 | Schema、Serialization、Text、Dataset |
+| Infrastructure | 16 | File、Executor、Net、Storage |
+| Data | 8 | Schema、Serialization、Text、Dataset |
 | Content | 0 | 尚无独立入口 |
 | Intelligence | 8 | Context、Model、Candidate、Evaluation |
 | Logic | 17 | Graph、DAG、Task、Draft |
@@ -48,6 +48,15 @@ HTTP 有界请求及流式响应
 | `net.http.request` | `host-only` | `@kaicreator/de-net` | `request` |
 | `net.http.stream` | `host-only` | `@kaicreator/de-net` | `stream` |
 
+### Storage · keep
+
+按作用域授权存取 JSON 快照，宿主提供 Map 或 SQLite
+
+| 现有 ID | 使用形式 | 导入路径 | 导出符号 |
+|---|---|---|---|
+| `core.kv.memoryStorage` | `factory` | `@kaicreator/de-core/kv` | `memoryStorage` |
+| `core.kv.sqliteStorage` | `factory` | `@kaicreator/de-core/kv` | `sqliteStorage` |
+
 ### Storage · generalize
 
 内存与 SQLite 的图持久化和宿主事务，尚非通用记录库
@@ -60,6 +69,14 @@ HTTP 有界请求及流式响应
 
 
 ## Data
+
+### Schema · keep
+
+嵌套结构校验，返回首个错误的代码和字段路径
+
+| 现有 ID | 使用形式 | 导入路径 | 导出符号 |
+|---|---|---|---|
+| `core.fields.validateSchema` | `factory` | `@kaicreator/de-core/fields` | `validateSchema` |
 
 ### Schema · generalize
 

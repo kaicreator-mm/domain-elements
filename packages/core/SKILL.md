@@ -12,3 +12,20 @@ R5.1: defineTask wraps structuredTask with shared Chat/DAG identity, snapshot
 checks and a default 100-input policy. @kaicreator/de-core/history exports
 memoryHistory and sqliteHistory(db). Persist sanitized history only. The caller
 owns transactions, durable receipts, domain authorization and external effects.
+
+## R10.4 Schema and scoped storage
+
+Import validateSchema from @kaicreator/de-core/fields. Pass the existing fields
+dialect and a plain JSON value. On success use result.value, a detached copy.
+On mismatch read result.error.code and .path (string keys and zero-based
+numeric indices). Invalid rules and non-JSON inputs can throw. Use validateFields
+for legacy throwing validation. Do not pass JSON Schema documents directly.
+
+Import memoryStorage or sqliteStorage from @kaicreator/de-core/kv. Pass a
+dedicated Map or open Node DatabaseSync, a trusted {host,tenant,actor,kind,target}
+and a synchronous (scope,key,op) => boolean policy. Grant only on literal true.
+Only expose the returned facade. get(key) returns {found:false} or
+{found:true,value}, set(key,json) replaces a snapshot, delete(key) reports
+whether it existed. First authorized SQLite access may create de_kv_v1.
+The Host controls connection and transactions. Map does not survive reload.
+See examples/r104 and docs/r10/r104.md in the repository.

@@ -2,6 +2,16 @@ import {check,id,record,canonical,shape} from './graph.mjs'
 
 const safe=k=>id(k)&&!['__proto__','prototype','constructor'].includes(k)
 export function validateFields(schema,value){
+  return validate(schema,value,false)
+}
+
+// Only value mismatches are expected results. Invalid contracts and non-JSON
+// inputs retain the existing throwing preconditions.
+export function validateSchema(schema,value){
+  return validate(schema,value,true)
+}
+
+function validate(schema,value,diagnostic){
   canonical(schema);canonical(value)
   function schemaCheck(s,depth){
     check(record(s)&&depth<=12,'SCHEMA')
@@ -26,15 +36,20 @@ export function validateFields(schema,value){
     }
   }
   schemaCheck(schema,0)
-  let budget=10000
+  let budget=10000,location=[]
   function visit(s,v,path,depth){
+    location=path
     check(record(s)&&depth<=12&&--budget>=0,'FIELD_LIMIT')
     check(['object','array','integer','number','boolean','string','reference'].includes(s.type),'TYPE')
     if(v===null&&s.nullable===true)return
     if(s.type==='object'){
       check(record(v)&&record(s.properties)&&Object.keys(s.properties).length<=128,'OBJECT')
-      for(const k of Object.keys(v))check(safe(k)&&Object.hasOwn(s.properties,k),'UNKNOWN_FIELD')
+      for(const k of Object.keys(v)){
+        location=[...path,k]
+        check(safe(k)&&Object.hasOwn(s.properties,k),'UNKNOWN_FIELD')
+      }
       for(const [k,f] of Object.entries(s.properties)){
+        location=[...path,k]
         check(safe(k)&&record(f),'FIELD')
         if(Object.hasOwn(v,k))visit(f,v[k],[...path,k],depth+1)
         else check(!f.required,'REQUIRED')
@@ -44,10 +59,11 @@ export function validateFields(schema,value){
       const seen=new Set()
       v.forEach((item,i)=>{
         if(s.itemKey){
+          location=[...path,i,s.itemKey]
           check(safe(s.itemKey)&&record(item)&&id(item[s.itemKey])&&!seen.has(item[s.itemKey]),'ITEM_ID')
           seen.add(item[s.itemKey])
         }
-        visit(s.items,item,[...path,s.itemKey?item[s.itemKey]:i],depth+1)
+        visit(s.items,item,[...path,i],depth+1)
       })
     }else{
       check(s.type==='integer'?Number.isSafeInteger(v):s.type==='reference'?id(v):typeof v===s.type,'VALUE')
@@ -56,8 +72,14 @@ export function validateFields(schema,value){
       if(s.enum)check(Array.isArray(s.enum)&&s.enum.includes(v),'ENUM')
     }
   }
-  visit(schema,value,[],0)
-  return structuredClone(value)
+  try{
+    visit(schema,value,[],0)
+  }catch(error){
+    if(!diagnostic||!(error instanceof TypeError)||!error.code)throw error
+    return {ok:false,error:{code:error.code,path:location}}
+  }
+  const copy=structuredClone(value)
+  return diagnostic?{ok:true,value:copy}:copy
 }
 
 // Keep SDK actions distinct. The actual SDK still checks scope and captures the reply.

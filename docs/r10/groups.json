@@ -3,9 +3,11 @@
     ["File","keep","访问、传输及校验文件字节",["file.stat","file.list","file.read","file.write","file.copy","file.hash","file.verify"]],
     ["Executor","keep","前台执行与目标检查",["executor.check","executor.run"]],
     ["Net","keep","HTTP 有界请求及流式响应",["net.http.request","net.http.stream"]],
+    ["Storage","keep","按作用域授权存取 JSON 快照，宿主提供 Map 或 SQLite",["core.kv.memoryStorage","core.kv.sqliteStorage"]],
     ["Storage","generalize","内存与 SQLite 的图持久化和宿主事务，尚非通用记录库",["core.graph-store.memoryGraphStore","core.graph-store.sqliteGraphStore","core.storage.borrowedGraphStore"]]
   ],
   "Data": [
+    ["Schema","keep","嵌套结构校验，返回首个错误的代码和字段路径",["core.fields.validateSchema"]],
     ["Schema","generalize","嵌套字段校验，待分离表单约定",["core.fields.validateFields"]],
     ["Serialization","keep","规范化 JSON 记录",["core.json.canonical"]],
     ["Text","keep","文本规范化、去空行、精确去重",["data.text.normalize","data.text.nonempty","data.text.dedup"]],

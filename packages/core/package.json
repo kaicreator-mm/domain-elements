@@ -16,6 +16,7 @@
     "./graph-store": "./graph-store.mjs",
     "./fields": "./fields.mjs",
     "./draft": "./draft.mjs",
+    "./kv": "./kv.mjs",
     "./storage": "./storage.mjs"
   },
   "files": [

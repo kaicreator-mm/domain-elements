@@ -4,9 +4,9 @@
 
 ## R10 Domain App Element Architecture
 
-[十项设计原则](docs/design-principles.md) · [参考模型](docs/r10/README.md) · [92 项分类](docs/r10/inventory.md) · [覆盖与建设 DAG](docs/r10/plan.md)
+[十项设计原则](docs/design-principles.md) · [参考模型](docs/r10/README.md) · [95 项分类](docs/r10/inventory.md) · [覆盖与建设 DAG](docs/r10/plan.md)
 
-R10.1–R10.3 为设计与资产梳理。沿用 R9.1 接口、依赖和包版本。新增能力按批次分别验证。
+R10.1–R10.3 为设计与资产梳理。沿用 R9.1 接口、依赖和包版本。[R10.4 Schema 与 Storage](docs/r10/r104.md) 新增三个导入入口，原有 92 项描述符保持一致。
 
 ## R9 Engineering Foundation
 

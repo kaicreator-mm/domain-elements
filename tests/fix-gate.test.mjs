@@ -34,7 +34,17 @@ test('fix gate: direct bundle, clean install and installed feedback without npm_
     assert.equal(typeof rclone,'function')
     assert.equal((await disk(process.cwd()).stat('package.json')).type,'file')
     assert.equal(inspect('上传')[0].id,'file.copy')
-    assert.equal(inspect().length,92)
+    assert.equal(inspect().length,95)
+    import {validateSchema} from '@kaicreator/de-core/fields'
+    import {memoryStorage,sqliteStorage} from '@kaicreator/de-core/kv'
+    import {DatabaseSync} from 'node:sqlite'
+    const db=new DatabaseSync(':memory:')
+    const scope={host:'example',tenant:'team',actor:'user',kind:'settings',target:'view'}
+    for(const store of [memoryStorage(new Map(),scope,()=>true),sqliteStorage(db,scope,()=>true)]){
+      store.set('size',validateSchema({type:'integer',min:1},8).value)
+      assert.deepEqual(store.get('size'),{found:true,value:8})
+    }
+    db.close()
     for(const name of ['artifact','git','net','job']){
       const pkg='@kaicreator/de-'+name
       const mod=await import(pkg)

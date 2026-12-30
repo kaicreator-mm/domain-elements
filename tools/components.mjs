@@ -74,6 +74,11 @@ export function buildIndex(entries,versions){
     if(symbol==='registerDagCard')d.requires.push({id:'ui.registry',version:'1',optional:false})
     descriptors.push(d)
   }
+  const core='@kaicreator/de-core'
+  descriptors.push(descriptor('core.fields.validateSchema',core,'./fields','validateSchema','factory','portable',[],'function'))
+  for(const [symbol,runtime] of [['memoryStorage','portable'],['sqliteStorage','node']]){
+    descriptors.push(descriptor('core.kv.'+symbol,core,'./kv',symbol,'factory',runtime,['storage','host-callback'],'store'))
+  }
   for(const {directory,package:name} of HOST_SOURCES){
     const load=file=>JSON.parse(readFileSync(new URL('../packages/'+directory+'/'+file,import.meta.url),'utf8'))
     const pkg=load('package.json')

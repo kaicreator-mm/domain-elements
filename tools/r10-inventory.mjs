@@ -6,11 +6,14 @@ import groups from '../docs/r10/groups.json' with {type:'json'}
 export const categories='Infrastructure Data Content Intelligence Logic Application Interaction Operation Integration'.split(' ')
 export function inventory(mapping=groups){
   const raw=readFileSync(new URL('../packages/cli/index.json',import.meta.url))
-  assert.equal(createHash('sha256').update(raw).digest('hex'),'24348b1c19ca13c21e359c6a2b9e87eca983bb6fcde5432811d4cb48432678a2','R9.1 index drift')
-  const {descriptors}=JSON.parse(raw)
+  const index=JSON.parse(raw)
+  const added=new Set(['core.fields.validateSchema','core.kv.memoryStorage','core.kv.sqliteStorage'])
+  const baseline={...index,descriptors:index.descriptors.filter(d=>!added.has(d.id))}
+  assert.equal(createHash('sha256').update(JSON.stringify(baseline)+'\n').digest('hex'),'24348b1c19ca13c21e359c6a2b9e87eca983bb6fcde5432811d4cb48432678a2','R9.1 index drift')
+  const {descriptors}=index
   const records=new Map(descriptors.map(d=>[d.id,d]))
-  assert.equal(descriptors.length,92)
-  assert.equal(records.size,92)
+  assert.equal(descriptors.length,92+added.size)
+  assert.equal(records.size,descriptors.length)
   assert.deepEqual(Object.keys(mapping).sort(),[...categories].sort())
   const rows=[]
   for(const category of categories){
@@ -29,7 +32,7 @@ export function inventory(mapping=groups){
 }
 
 export function renderInventory(rows){
-  const lines=['# R10.2 · 92 项入口逐项归类','','来源为 [groups.json](groups.json) 与 R9.1 的 CLI 索引。执行 npm run r10:render 更新。动作是后续建议，所有 ID 现阶段兼容。','','| 主类 | 入口数 | 逻辑域 |','|---|---:|---|']
+  const lines=['# R10 · '+rows.length+' 项入口逐项归类','','来源为 [groups.json](groups.json) 与 当前 CLI 索引（R9.1 原有 92 项保持不变）。执行 npm run r10:render 更新。动作是后续建议，所有 ID 现阶段兼容。','','| 主类 | 入口数 | 逻辑域 |','|---|---:|---|']
   for(const category of categories){
     const items=rows.filter(r=>r.category===category)
     lines.push('| '+category+' | '+items.length+' | '+([...new Set(items.map(r=>r.family))].join('、')||'尚无独立入口')+' |')

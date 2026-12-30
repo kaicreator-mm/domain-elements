@@ -54,7 +54,7 @@ function renderPlan({layers}){
   const table=(...cells)=>'| '+cells.join(' | ')+' |'
   const ordered=tasks.toSorted((a,b)=>a.batch.localeCompare(b.batch))
   return [
-    '# 应用覆盖与建设 DAG','','由 [roadmap.json](roadmap.json) 生成。以下是需求分析与后续计划，未宣称已接入任何应用。',
+    '# 应用覆盖与建设 DAG','','由 [roadmap.json](roadmap.json) 生成。以下为 R10.3 规划时的缺口基线，未宣称已接入任何应用。S01、S02 的当前交付见 [R10.4 验证记录](r104.md)。',
     '','## A08 · 五类参考流程','',
     ...Object.entries(scenarios).map(([name,path])=>'- **'+name+'** '+path),
     '','D 表示当前合同直接覆盖该步骤，P 表示可复用部分能力，M 表示缺该项通用合同，— 表示所选流程不要求。判断针对指定操作，不能推导整个产品已完成。复用线索可在 [入口清单](inventory.md) 查阅。','',

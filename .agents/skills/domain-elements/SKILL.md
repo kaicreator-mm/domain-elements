@@ -34,3 +34,7 @@ These adapters are Host-only. Bind operations in code, never from a manifest.
 
 For cross-domain planning read docs/r10/README.md and inventory.md in that directory.
 Classification guides discovery only. Always check de inspect ID for the actual binding and effects.
+
+For nested validation and scoped JSON snapshots inspect validateSchema,
+memoryStorage and sqliteStorage. Read packages/core/SKILL.md before binding
+a Host policy. These three imports are outside the synchronous CLI allowlist.

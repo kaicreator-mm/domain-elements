@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh"><meta charset="utf-8"><title>R10.4 Schema + Map</title>
+<pre id="result">RUNNING</pre>
+<script type="module">
+import {validateSchema} from '../../packages/core/fields.mjs'
+import {memoryStorage} from '../../packages/core/kv.mjs'
+const result=document.querySelector('#result')
+try{
+  const map=new Map()
+  const schema={type:'array',items:{type:'object',properties:{step:{type:'integer',required:true,min:1}}}}
+  const bind=actor=>memoryStorage(map,{host:'app',tenant:'demo',actor,kind:'progress',target:'course'},
+    (identity,key,op)=>identity.actor!=='blocked')
+  const error=validateSchema(schema,[{step:0}]).error
+  if(error.code!=='RANGE'||JSON.stringify(error.path)!=='[0,"step"]')throw Error('path')
+  const data=validateSchema(schema,[{step:1}]).value
+  bind('a').set('课',data)
+  data[0].step=2
+  if(bind('a').get('课').value[0].step!==1||bind('b').get('课').found)throw Error('isolation')
+  try{bind('blocked').get('课');throw Error('authorization')}catch(e){if(e.code!=='DENIED')throw e}
+  if(!bind('a').delete('课')||bind('a').get('课').found)throw Error('delete')
+  result.textContent='PASS Schema + Map'
+}catch(e){result.textContent='FAIL '+e.message}
+</script></html>
