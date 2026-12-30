@@ -19,3 +19,12 @@ V01 evidence covers CLI examples, direct consumer calls, browser fixtures (DOM),
 | data.text.nonempty | @kaicreator/de-data · nonempty | CLI | json-sync | text-lines-v1@1 → text-lines-v1@1 | node / – | – |
 | data.text.normalize | @kaicreator/de-data · normalize | CLI | json-sync | text-lines-v1@1 → text-lines-v1@1 | node / – | – |
 | data.batch.distinctBatches | @kaicreator/de-data/batch · distinctBatches | import | factory | – → – | portable / host-callback | – |
+
+### Learning (direct import only)
+Import ExactAnswerElement and ChoiceSetElement from @kaicreator/de-data/learning.
+Use new ExactAnswerElement().matches(answer, expected, caseSensitive) for exact text.
+Trim then NFKC, with en-US lowercase only when caseSensitive is false. Empty strings
+compare literally. Use new ChoiceSetElement().resolve(options, zeroBasedKey, caseSensitive=false)
+for at least two nonblank unique strings. Returns original text or throws TypeError on
+malformed or ambiguous input. Pure, synchronous, no I/O. Avoid for fuzzy matching,
+semantic grading, mastery or scheduling. No CLI registration or platform imports.

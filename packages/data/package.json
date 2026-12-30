@@ -8,7 +8,8 @@
   "exports": {
     ".": "./index.mjs",
     "./workflow": "./workflow.mjs",
-    "./batch": "./batch.mjs"
+    "./batch": "./batch.mjs",
+    "./learning": "./learning.mjs"
   },
   "files": [
     "*.mjs",
