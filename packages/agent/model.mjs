@@ -1,3 +1,4 @@
+import {ChatContentElement} from './chat-content.mjs'
 // Host policy selects a model and binds Net. No tools, retries or model fallback.
 import {validateFields,validateSchema,parseJson} from '@kaicreator/de-core/fields'
 
@@ -35,16 +36,6 @@ export async function generate({net,model,path='/v1/chat/completions'},input,sig
   let envelope
   try{envelope=parseJson(new TextDecoder('utf-8',{fatal:true}).decode(responseBody))}
   catch(error){if(error?.code!=='DUPLICATE_FIELD')requireValue(false,'INVALID_RESPONSE');throw error}
-  requireValue(Array.isArray(envelope?.choices)&&envelope.choices.length===1,'INVALID_RESPONSE')
-  const choice=envelope.choices[0]
-  requireValue(choice?.finish_reason!=='length','TRUNCATED')
-  requireValue(choice?.finish_reason==='stop','INCOMPLETE')
-  const msg=choice.message
-  requireValue(msg?.role==='assistant'&&
-    (msg.tool_calls==null||Array.isArray(msg.tool_calls)&&msg.tool_calls.length===0)&&
-    msg.function_call==null,'INVALID_RESPONSE')
-  requireValue(!msg.refusal,'REFUSED')
-  requireValue(typeof msg.content==='string','INVALID_RESPONSE')
-  requireValue(msg.content.length<=65536,'LIMIT')
-  return validateFields(schema,parseJson(msg.content))
+  const content = new ChatContentElement().read(envelope)
+  return validateFields(schema,parseJson(content))
 }

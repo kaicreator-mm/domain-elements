@@ -8,12 +8,17 @@
   "exports": {
     ".": "./index.mjs",
     "./workflow": "./workflow.mjs",
-    "./batch": "./batch.mjs"
+    "./batch": "./batch.mjs",
+    "./learning": "./learning.mjs",
+    "./review": "./review.mjs",
+    "./registry": "./registry.mjs",
+    "./offline": "./offline.mjs"
   },
   "files": [
     "*.mjs",
     "elements.json",
-    "SKILL.md"
+    "SKILL.md",
+    "*.d.mts"
   ],
   "peerDependencies": {
     "@kaicreator/domain-harness": "0.11.11"

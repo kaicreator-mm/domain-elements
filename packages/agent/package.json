@@ -15,12 +15,14 @@
     "@kaicreator/de-net": "0.1.0-alpha.12"
   },
   "exports": {
+    "./chat-content": "./chat-content.mjs",
     ".": "./index.mjs",
     "./model": "./model.mjs",
     "./candidate": "./candidate.mjs"
   },
   "files": [
     "*.mjs",
+    "*.d.mts",
     "elements.json",
     "SKILL.md"
   ]
