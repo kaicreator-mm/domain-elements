@@ -1,6 +1,6 @@
 {
   "name": "@kaicreator/domain-elements-cli",
-  "version": "0.1.0-alpha.10",
+  "version": "0.1.0-alpha.11",
   "type": "module",
   "engines": {
     "node": ">=24"
@@ -12,7 +12,8 @@
   "files": [
     "*.mjs",
     "catalog.json",
-    "index.json"
+    "index.json",
+    "index.v2.json"
   ],
   "dependencies": {
     "@kaicreator/de-data": "0.1.0-alpha.10",
@@ -20,6 +21,6 @@
     "@kaicreator/de-ui": "0.1.0-alpha.10",
     "@kaicreator/de-core": "0.1.0-alpha.10",
     "@kaicreator/de-agent": "0.1.0-alpha.10",
-    "@kaicreator/de-exchange": "0.1.0-alpha.10"
+    "@kaicreator/de-exchange": "0.1.0-alpha.11"
   }
 }

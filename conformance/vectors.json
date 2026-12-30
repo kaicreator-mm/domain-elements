@@ -1,0 +1,1374 @@
+[
+  {
+    "input": {
+      "status": "COMPLETE"
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "COMPLETE",
+      "dispatch": true
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "COMPLETE",
+      "reason": {
+        "code": "C",
+        "message": "M"
+      }
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "COMPLETE",
+      "reason": {
+        "code": "C",
+        "message": "M"
+      },
+      "dispatch": true
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "COMPLETE",
+      "reason": {}
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "COMPLETE",
+      "reason": {},
+      "dispatch": true
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "COMPLETE",
+      "reason": {
+        "code": "C",
+        "message": "M",
+        "extra": 1
+      }
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "COMPLETE",
+      "reason": {
+        "code": "C",
+        "message": "M",
+        "extra": 1
+      },
+      "dispatch": true
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "COMPLETE",
+      "reason": {
+        "code": "",
+        "message": "M"
+      }
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "COMPLETE",
+      "reason": {
+        "code": "",
+        "message": "M"
+      },
+      "dispatch": true
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "COMPLETE",
+      "value": false
+    },
+    "valid": true
+  },
+  {
+    "input": {
+      "status": "COMPLETE",
+      "value": false,
+      "dispatch": true
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "COMPLETE",
+      "value": false,
+      "reason": {
+        "code": "C",
+        "message": "M"
+      }
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "COMPLETE",
+      "value": false,
+      "reason": {
+        "code": "C",
+        "message": "M"
+      },
+      "dispatch": true
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "COMPLETE",
+      "value": false,
+      "reason": {}
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "COMPLETE",
+      "value": false,
+      "reason": {},
+      "dispatch": true
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "COMPLETE",
+      "value": false,
+      "reason": {
+        "code": "C",
+        "message": "M",
+        "extra": 1
+      }
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "COMPLETE",
+      "value": false,
+      "reason": {
+        "code": "C",
+        "message": "M",
+        "extra": 1
+      },
+      "dispatch": true
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "COMPLETE",
+      "value": false,
+      "reason": {
+        "code": "",
+        "message": "M"
+      }
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "COMPLETE",
+      "value": false,
+      "reason": {
+        "code": "",
+        "message": "M"
+      },
+      "dispatch": true
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "ASK"
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "ASK",
+      "dispatch": true
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "ASK",
+      "reason": {
+        "code": "C",
+        "message": "M"
+      }
+    },
+    "valid": true
+  },
+  {
+    "input": {
+      "status": "ASK",
+      "reason": {
+        "code": "C",
+        "message": "M"
+      },
+      "dispatch": true
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "ASK",
+      "reason": {}
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "ASK",
+      "reason": {},
+      "dispatch": true
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "ASK",
+      "reason": {
+        "code": "C",
+        "message": "M",
+        "extra": 1
+      }
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "ASK",
+      "reason": {
+        "code": "C",
+        "message": "M",
+        "extra": 1
+      },
+      "dispatch": true
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "ASK",
+      "reason": {
+        "code": "",
+        "message": "M"
+      }
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "ASK",
+      "reason": {
+        "code": "",
+        "message": "M"
+      },
+      "dispatch": true
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "ASK",
+      "value": false
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "ASK",
+      "value": false,
+      "dispatch": true
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "ASK",
+      "value": false,
+      "reason": {
+        "code": "C",
+        "message": "M"
+      }
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "ASK",
+      "value": false,
+      "reason": {
+        "code": "C",
+        "message": "M"
+      },
+      "dispatch": true
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "ASK",
+      "value": false,
+      "reason": {}
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "ASK",
+      "value": false,
+      "reason": {},
+      "dispatch": true
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "ASK",
+      "value": false,
+      "reason": {
+        "code": "C",
+        "message": "M",
+        "extra": 1
+      }
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "ASK",
+      "value": false,
+      "reason": {
+        "code": "C",
+        "message": "M",
+        "extra": 1
+      },
+      "dispatch": true
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "ASK",
+      "value": false,
+      "reason": {
+        "code": "",
+        "message": "M"
+      }
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "ASK",
+      "value": false,
+      "reason": {
+        "code": "",
+        "message": "M"
+      },
+      "dispatch": true
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "WAIT"
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "WAIT",
+      "dispatch": true
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "WAIT",
+      "reason": {
+        "code": "C",
+        "message": "M"
+      }
+    },
+    "valid": true
+  },
+  {
+    "input": {
+      "status": "WAIT",
+      "reason": {
+        "code": "C",
+        "message": "M"
+      },
+      "dispatch": true
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "WAIT",
+      "reason": {}
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "WAIT",
+      "reason": {},
+      "dispatch": true
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "WAIT",
+      "reason": {
+        "code": "C",
+        "message": "M",
+        "extra": 1
+      }
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "WAIT",
+      "reason": {
+        "code": "C",
+        "message": "M",
+        "extra": 1
+      },
+      "dispatch": true
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "WAIT",
+      "reason": {
+        "code": "",
+        "message": "M"
+      }
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "WAIT",
+      "reason": {
+        "code": "",
+        "message": "M"
+      },
+      "dispatch": true
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "WAIT",
+      "value": false
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "WAIT",
+      "value": false,
+      "dispatch": true
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "WAIT",
+      "value": false,
+      "reason": {
+        "code": "C",
+        "message": "M"
+      }
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "WAIT",
+      "value": false,
+      "reason": {
+        "code": "C",
+        "message": "M"
+      },
+      "dispatch": true
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "WAIT",
+      "value": false,
+      "reason": {}
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "WAIT",
+      "value": false,
+      "reason": {},
+      "dispatch": true
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "WAIT",
+      "value": false,
+      "reason": {
+        "code": "C",
+        "message": "M",
+        "extra": 1
+      }
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "WAIT",
+      "value": false,
+      "reason": {
+        "code": "C",
+        "message": "M",
+        "extra": 1
+      },
+      "dispatch": true
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "WAIT",
+      "value": false,
+      "reason": {
+        "code": "",
+        "message": "M"
+      }
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "WAIT",
+      "value": false,
+      "reason": {
+        "code": "",
+        "message": "M"
+      },
+      "dispatch": true
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "REJECT"
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "REJECT",
+      "dispatch": true
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "REJECT",
+      "reason": {
+        "code": "C",
+        "message": "M"
+      }
+    },
+    "valid": true
+  },
+  {
+    "input": {
+      "status": "REJECT",
+      "reason": {
+        "code": "C",
+        "message": "M"
+      },
+      "dispatch": true
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "REJECT",
+      "reason": {}
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "REJECT",
+      "reason": {},
+      "dispatch": true
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "REJECT",
+      "reason": {
+        "code": "C",
+        "message": "M",
+        "extra": 1
+      }
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "REJECT",
+      "reason": {
+        "code": "C",
+        "message": "M",
+        "extra": 1
+      },
+      "dispatch": true
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "REJECT",
+      "reason": {
+        "code": "",
+        "message": "M"
+      }
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "REJECT",
+      "reason": {
+        "code": "",
+        "message": "M"
+      },
+      "dispatch": true
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "REJECT",
+      "value": false
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "REJECT",
+      "value": false,
+      "dispatch": true
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "REJECT",
+      "value": false,
+      "reason": {
+        "code": "C",
+        "message": "M"
+      }
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "REJECT",
+      "value": false,
+      "reason": {
+        "code": "C",
+        "message": "M"
+      },
+      "dispatch": true
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "REJECT",
+      "value": false,
+      "reason": {}
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "REJECT",
+      "value": false,
+      "reason": {},
+      "dispatch": true
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "REJECT",
+      "value": false,
+      "reason": {
+        "code": "C",
+        "message": "M",
+        "extra": 1
+      }
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "REJECT",
+      "value": false,
+      "reason": {
+        "code": "C",
+        "message": "M",
+        "extra": 1
+      },
+      "dispatch": true
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "REJECT",
+      "value": false,
+      "reason": {
+        "code": "",
+        "message": "M"
+      }
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "REJECT",
+      "value": false,
+      "reason": {
+        "code": "",
+        "message": "M"
+      },
+      "dispatch": true
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "FAILED"
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "FAILED",
+      "dispatch": true
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "FAILED",
+      "reason": {
+        "code": "C",
+        "message": "M"
+      }
+    },
+    "valid": true
+  },
+  {
+    "input": {
+      "status": "FAILED",
+      "reason": {
+        "code": "C",
+        "message": "M"
+      },
+      "dispatch": true
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "FAILED",
+      "reason": {}
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "FAILED",
+      "reason": {},
+      "dispatch": true
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "FAILED",
+      "reason": {
+        "code": "C",
+        "message": "M",
+        "extra": 1
+      }
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "FAILED",
+      "reason": {
+        "code": "C",
+        "message": "M",
+        "extra": 1
+      },
+      "dispatch": true
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "FAILED",
+      "reason": {
+        "code": "",
+        "message": "M"
+      }
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "FAILED",
+      "reason": {
+        "code": "",
+        "message": "M"
+      },
+      "dispatch": true
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "FAILED",
+      "value": false
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "FAILED",
+      "value": false,
+      "dispatch": true
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "FAILED",
+      "value": false,
+      "reason": {
+        "code": "C",
+        "message": "M"
+      }
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "FAILED",
+      "value": false,
+      "reason": {
+        "code": "C",
+        "message": "M"
+      },
+      "dispatch": true
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "FAILED",
+      "value": false,
+      "reason": {}
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "FAILED",
+      "value": false,
+      "reason": {},
+      "dispatch": true
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "FAILED",
+      "value": false,
+      "reason": {
+        "code": "C",
+        "message": "M",
+        "extra": 1
+      }
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "FAILED",
+      "value": false,
+      "reason": {
+        "code": "C",
+        "message": "M",
+        "extra": 1
+      },
+      "dispatch": true
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "FAILED",
+      "value": false,
+      "reason": {
+        "code": "",
+        "message": "M"
+      }
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "FAILED",
+      "value": false,
+      "reason": {
+        "code": "",
+        "message": "M"
+      },
+      "dispatch": true
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "UNKNOWN"
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "UNKNOWN",
+      "dispatch": true
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "UNKNOWN",
+      "reason": {
+        "code": "C",
+        "message": "M"
+      }
+    },
+    "valid": true
+  },
+  {
+    "input": {
+      "status": "UNKNOWN",
+      "reason": {
+        "code": "C",
+        "message": "M"
+      },
+      "dispatch": true
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "UNKNOWN",
+      "reason": {}
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "UNKNOWN",
+      "reason": {},
+      "dispatch": true
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "UNKNOWN",
+      "reason": {
+        "code": "C",
+        "message": "M",
+        "extra": 1
+      }
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "UNKNOWN",
+      "reason": {
+        "code": "C",
+        "message": "M",
+        "extra": 1
+      },
+      "dispatch": true
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "UNKNOWN",
+      "reason": {
+        "code": "",
+        "message": "M"
+      }
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "UNKNOWN",
+      "reason": {
+        "code": "",
+        "message": "M"
+      },
+      "dispatch": true
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "UNKNOWN",
+      "value": false
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "UNKNOWN",
+      "value": false,
+      "dispatch": true
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "UNKNOWN",
+      "value": false,
+      "reason": {
+        "code": "C",
+        "message": "M"
+      }
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "UNKNOWN",
+      "value": false,
+      "reason": {
+        "code": "C",
+        "message": "M"
+      },
+      "dispatch": true
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "UNKNOWN",
+      "value": false,
+      "reason": {}
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "UNKNOWN",
+      "value": false,
+      "reason": {},
+      "dispatch": true
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "UNKNOWN",
+      "value": false,
+      "reason": {
+        "code": "C",
+        "message": "M",
+        "extra": 1
+      }
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "UNKNOWN",
+      "value": false,
+      "reason": {
+        "code": "C",
+        "message": "M",
+        "extra": 1
+      },
+      "dispatch": true
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "UNKNOWN",
+      "value": false,
+      "reason": {
+        "code": "",
+        "message": "M"
+      }
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "UNKNOWN",
+      "value": false,
+      "reason": {
+        "code": "",
+        "message": "M"
+      },
+      "dispatch": true
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "OTHER"
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "OTHER",
+      "dispatch": true
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "OTHER",
+      "reason": {
+        "code": "C",
+        "message": "M"
+      }
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "OTHER",
+      "reason": {
+        "code": "C",
+        "message": "M"
+      },
+      "dispatch": true
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "OTHER",
+      "reason": {}
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "OTHER",
+      "reason": {},
+      "dispatch": true
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "OTHER",
+      "reason": {
+        "code": "C",
+        "message": "M",
+        "extra": 1
+      }
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "OTHER",
+      "reason": {
+        "code": "C",
+        "message": "M",
+        "extra": 1
+      },
+      "dispatch": true
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "OTHER",
+      "reason": {
+        "code": "",
+        "message": "M"
+      }
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "OTHER",
+      "reason": {
+        "code": "",
+        "message": "M"
+      },
+      "dispatch": true
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "OTHER",
+      "value": false
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "OTHER",
+      "value": false,
+      "dispatch": true
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "OTHER",
+      "value": false,
+      "reason": {
+        "code": "C",
+        "message": "M"
+      }
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "OTHER",
+      "value": false,
+      "reason": {
+        "code": "C",
+        "message": "M"
+      },
+      "dispatch": true
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "OTHER",
+      "value": false,
+      "reason": {}
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "OTHER",
+      "value": false,
+      "reason": {},
+      "dispatch": true
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "OTHER",
+      "value": false,
+      "reason": {
+        "code": "C",
+        "message": "M",
+        "extra": 1
+      }
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "OTHER",
+      "value": false,
+      "reason": {
+        "code": "C",
+        "message": "M",
+        "extra": 1
+      },
+      "dispatch": true
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "OTHER",
+      "value": false,
+      "reason": {
+        "code": "",
+        "message": "M"
+      }
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "status": "OTHER",
+      "value": false,
+      "reason": {
+        "code": "",
+        "message": "M"
+      },
+      "dispatch": true
+    },
+    "valid": false
+  }
+]

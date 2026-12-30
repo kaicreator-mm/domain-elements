@@ -1,6 +1,5 @@
 #!/usr/bin/env node
-import {inspect,components,search,describe,plan,run,verify,reject} from './registry.mjs'
-import {record as recordFeedback,stats as feedbackStats} from './feedback.mjs'
+function reject(code){throw Object.assign(Error(code),{code})}
 async function input() {
   let size=0
   const chunks=[]
@@ -12,6 +11,13 @@ async function input() {
   catch {reject('INVALID_JSON')}
 }
 async function main([command,...args]) {
+  if(command==='inspect-v2'){
+    if(args.length>1)reject('USAGE')
+    const {inspectV2}=await import('./discovery.mjs')
+    return inspectV2(args[0])
+  }
+  const {inspect,components,search,describe,plan,run,verify}=await import('./registry.mjs')
+  const {record:recordFeedback,stats:feedbackStats}=await import('./feedback.mjs')
   if(command==='inspect'&&args.length<=1)return inspect(args[0])
   if(command==='dag'&&args.length===0){
     const {analyzeDag}=await import('@kaicreator/de-core/dag')

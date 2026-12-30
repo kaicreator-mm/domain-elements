@@ -7,20 +7,22 @@ export async function deliverArtifact({requestId,artifactRef,scope,digest},host)
   await authorize('read')
   await authorize('transfer')
   const claim=await host.reserve(binding)
-  if(claim==='verified')return {state:'verified',requestId}
+  if(claim==='verified'){await authorize('read');return {state:'verified',requestId}}
   if(!['new','pending'].includes(claim))throw Error('CONFLICT')
   if(claim==='new'){
     try{await authorize('transfer')}catch(error){
       await host.releaseUnstarted(binding)
       throw error
     }
-    try{await host.transfer(binding)}catch{return {state:'unknown',requestId}}
+    try{await host.transfer(binding)}catch{await authorize('read');return {state:'unknown',requestId}}
   }
   await authorize('read')
   let actual
-  try{actual=await host.readbackDigest(binding)}catch{return {state:'unknown',requestId}}
+  try{actual=await host.readbackDigest(binding)}catch{await authorize('read');return {state:'unknown',requestId}}
+  await authorize('read')
   if(actual!==digest)return {state:actual==null?'unknown':'mismatch',requestId}
   await authorize('verify')
   if(await host.markVerified(binding)!==true)throw Error('CONFLICT')
+  await authorize('read')
   return {state:'verified',requestId}
 }

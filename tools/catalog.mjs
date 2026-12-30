@@ -1,3 +1,4 @@
+import {multilingual} from "./multilingual.mjs"
 import {buildIndex} from './components.mjs'
 import assert from 'node:assert/strict'
 import {readFileSync,writeFileSync} from 'node:fs'
@@ -65,7 +66,7 @@ if (process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href) {
   const bytes = renderCatalog()
   const derived=buildIndex(JSON.parse(bytes).entries,cli.dependencies)
   const kernel=readFileSync(new URL("../packages/core/draft.mjs",import.meta.url),"utf8")
-  for(const [file,content] of [["cli/index.json",JSON.stringify(derived)+"\n"],["ui/draft-kernel.mjs",kernel]]){
+  for(const [file,content] of [["cli/index.v2.json",JSON.stringify(multilingual(derived))+"\n"],["cli/index.json",JSON.stringify(derived)+"\n"],["ui/draft-kernel.mjs",kernel]]){
     const target=new URL("../packages/"+file,import.meta.url)
     if(process.argv.includes("--check"))assert.equal(readFileSync(target,"utf8"),content,"stale "+file)
     else writeFileSync(target,content)

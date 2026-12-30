@@ -296,7 +296,7 @@
         }
       },
       "package": "@kaicreator/de-exchange",
-      "version": "0.1.0-alpha.10",
+      "version": "0.1.0-alpha.11",
       "input": {
         "type": "object",
         "properties": {
@@ -1616,7 +1616,7 @@
         }
       },
       "package": "@kaicreator/de-exchange",
-      "version": "0.1.0-alpha.10",
+      "version": "0.1.0-alpha.11",
       "input": {
         "type": "object",
         "properties": {
@@ -6437,7 +6437,7 @@
         "totalBytes": 3
       },
       "package": "@kaicreator/de-exchange",
-      "version": "0.1.0-alpha.10",
+      "version": "0.1.0-alpha.11",
       "input": {
         "type": "object",
         "properties": {
@@ -7835,7 +7835,7 @@
         "stagingRoot": null
       },
       "package": "@kaicreator/de-exchange",
-      "version": "0.1.0-alpha.10",
+      "version": "0.1.0-alpha.11",
       "input": {
         "type": "object",
         "properties": {
