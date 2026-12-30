@@ -29,7 +29,7 @@ export async function create(host,{header,files}){
   if(!Array.isArray(files)||!files.length)fail('INVALID_REQUEST')
   // R4 checks names, duplicates, control paths and limits before any file access.
   const {manifest}=buildManifest({header,limits:host.limits,
-    files:files.map(({path,kind='binary'})=>({path,kind,bytes:0,sha256:'0'.repeat(64)}))})
+    files:files.map(file=>({...file,bytes:0,sha256:'0'.repeat(64)}))})
   const measured=await measure(host,manifest.files)
   const normalized={...manifest}
   delete normalized.files

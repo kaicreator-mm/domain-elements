@@ -111,7 +111,7 @@ const resolveLimits = raw => {
 const validSegment = seg =>
   seg.length > 0 && seg.length <= 255 && seg !== '.' && seg !== '..' &&
   !seg.includes('/') && !seg.includes('\\') && !seg.includes(':') &&
-  !CONTROL_RE.test(seg) && seg.trim() === seg && !seg.endsWith('.') &&
+  !/[<>?"|*]/.test(seg) && !CONTROL_RE.test(seg) && seg.trim() === seg && !seg.endsWith('.') &&
   !WINDOWS_RESERVED.has(seg.split('.')[0].toUpperCase())
 
 const validateFilePath = value => {

@@ -15,7 +15,7 @@ export function localization(dictionaries,{locale='en',fallback=['en']}={}){
     for(const [key,text] of messages)check(id(key)&&typeof text==='string','MESSAGE')
     catalogs.set(code,messages)
   }
-  const defaults=fallback.map(tag)
+  const defaults=Array.from(fallback,tag)
   const fixed=typeof locale==='function'?null:tag(locale)
   const locales=()=>[fixed??tag(locale()),...defaults]
   return Object.freeze({

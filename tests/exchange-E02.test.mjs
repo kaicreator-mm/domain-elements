@@ -420,12 +420,13 @@ test('duplicate, case-fold and NFC-colliding paths rejected with CONFLICT everyw
   throwsCode(() => verifyManifest({manifest: dupManifest, files: [{path: 'same.txt', data: 'x'}]}), 'CONFLICT')
 })
 
-test('path traversal, absolute, drive letters, backslash and Windows reserved names rejected', () => {
+test('path traversal, absolute, drive letters, backslash and Windows-invalid names rejected', () => {
   const badPaths = [
     '../secret', 'a/../b', '..', '.', './a', 'a/./b', '..\\secret', 'a\\b', 'sub\\file.txt',
     '/abs', '/root', '//server/share', 'C:/evil', 'c:x', 'C:\\evil', 'dir:C',
     'a//b', 'a/', '/a', 'CON', 'con.txt', 'PRN', 'AUX.dat', 'NUL', 'nul.txt',
     'COM1', 'com9.log', 'LPT1', 'lpt1.txt', 'CLOCK$', 'CONIN$', 'CONOUT$',
+    'q?.txt', 'q*.txt', 'q".txt', 'q<.txt', 'q>.txt', 'q|.txt',
     'trail.', 'trail ', 'dir./x', 'dir /x', ' lead', 'file.txt\t', 'bad\nname', 'bad\0name',
     '', 'x'.repeat(256), `${'a/'.repeat(40)}b`
   ]

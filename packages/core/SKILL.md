@@ -54,6 +54,8 @@ Keep secrets and arbitrary text outside this interface.
 
 - Import localization from @kaicreator/de-core/localization. Supply trusted
   locale dictionaries and {locale,fallback}. locale may read Config on demand.
+  fallback must be a dense array of valid language tags; sparse entries fail
+  eagerly with LOCALE rather than leaking a later native TypeError.
   lookup(key) returns {text,locale} or null. Use number and date for Intl
   formatting. Dates use epoch milliseconds or Date and default to UTC.
 - Import sqliteSearch from @kaicreator/de-core/search on Node with SQLite
@@ -61,8 +63,14 @@ Keep secrets and arbitrary text outside this interface.
   string field names. Call refresh() before find(query,{limit}) and after
   changes. Hits are checked against the current Record version and policy.
   Refresh builds a new memory index. Always close on disposal or user change.
+  Queries are nonempty single-line strings up to 256 UTF-16 code units; NUL,
+  newlines and lone surrogates fail QUERY. Literal matching is NFC plus
+  JavaScript lowercase only; trigram case-sensitive mode prevents SQLite from
+  adding unrelated Unicode case-fold matches.
 - Import documentBlocks from @kaicreator/de-core/document. Await the complete
   result from an iterable of UTF-8 chunks, for example File.read. For Markdown
   supply {format:'markdown',parser:new Parser()} using a trusted CommonMark
   host adapter. Lines are one-based inclusive. Treat block text as untrusted
-  source, never HTML. Do not publish partial results after errors.
+  source, never HTML. Options must be a plain object with only format, parser,
+  maxBytes and maxBlocks; malformed or unknown options fail OPTIONS before reads.
+  Do not publish partial results after errors.

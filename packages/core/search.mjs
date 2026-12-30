@@ -13,7 +13,8 @@ export function sqliteSearch(records,fields,{maxRows=50000,maxBytes=33554432}={}
     check(!closed,'CLOSED')
     const next=new DatabaseSync(':memory:')
     try{
-      next.exec("CREATE VIRTUAL TABLE docs USING fts5(name UNINDEXED,version UNINDEXED,body,tokenize='trigram')")
+      // JavaScript owns case folding; SQLite must not add extra Unicode folds.
+      next.exec("CREATE VIRTUAL TABLE docs USING fts5(name UNINDEXED,version UNINDEXED,body,tokenize='trigram case_sensitive 1')")
       const insert=next.prepare('INSERT INTO docs VALUES(?,?,?)')
       let after=0,count=0,bytes=0
       do{

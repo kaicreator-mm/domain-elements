@@ -1,4 +1,4 @@
-import {check} from './graph.mjs'
+import {check,record} from './graph.mjs'
 import {validateFields} from './fields.mjs'
 
 const bounds={type:'object',properties:{
@@ -9,7 +9,10 @@ const bounds={type:'object',properties:{
 
 // Consume a File.read stream or any iterable of UTF-8 byte chunks.
 // Keep source lines instead of rendering or executing Markdown.
-export async function documentBlocks(chunks,{format='text',parser,maxBytes=4194304,maxBlocks=4096}={}){
+export async function documentBlocks(chunks,options){
+  check(options===undefined||record(options),'OPTIONS')
+  check(Object.keys(options??{}).every(key=>['format','parser','maxBytes','maxBlocks'].includes(key)),'OPTIONS')
+  const {format='text',parser,maxBytes=4194304,maxBlocks=4096}=options??{}
   validateFields(bounds,{format,maxBytes,maxBlocks})
   if(format==='markdown')check(typeof parser?.parse==='function','PARSER')
   const decoder=new TextDecoder('utf-8',{fatal:true})

@@ -34,6 +34,7 @@ test('APP02 live Config switch, region and fallback, explicit miss',()=>{
 })
 test('APP02 malformed locale and invalid dates fail explicitly',()=>{
   assert.throws(()=>localization({bad_locale:{}}))
+  assert.throws(()=>localization({en:{}},{fallback:[,'en']}),{code:'LOCALE'})
   const i=localization({en:{}})
   assert.throws(()=>i.date(NaN))
   assert.throws(()=>i.number(Infinity))
@@ -91,6 +92,13 @@ test('C01 fatal decode, interrupted input, byte and block caps',async()=>{
   async function* broken(){yield bytes('ok');throw Error('broken')}
   await assert.rejects(documentBlocks(broken()),/broken/)
 })
+test('C01 malformed options fail before consuming input',async()=>{
+  let reads=0
+  const chunks={async *[Symbol.asyncIterator](){reads++;yield bytes('# h')}}
+  for(const options of [null,[],'markdown',{maxByte:1}])
+    await assert.rejects(documentBlocks(chunks,options),{code:'OPTIONS'})
+  assert.equal(reads,0)
+})
 const header={schema:'domain-artifact/v2',packageId:'asset',peer:'reader',direction:'outbox',handoffId:'h',
   scope:{projectId:'demo',versionId:'v1'},source:{kind:'document',id:'lesson',version:'edition-1'}}
 test('O01 File → Document → Artifact, metadata and bytes pinned, strict v1 isolation',async t=>{
@@ -119,6 +127,18 @@ test('O01 reject invalid provenance and unsafe paths before IO',async()=>{
   await assert.rejects(artifact.create({},{header:{...header,source:{...header.source,commit:'fake'}},files:[{path:'x'}]}),{code:'OUT_OF_SCOPE'})
   await assert.rejects(artifact.create({},{header,files:[{path:'../x'}]}),{code:'OUT_OF_SCOPE'})
 })
+test('O01 rejects Windows-invalid manifest path characters before IO',async()=>{
+  const host={endpoints:new Map([['memory',{read:()=>[bytes('data')]}]]),endpoint:'memory'}
+  for(const path of ['q?.txt','q*.txt','q".txt','q<.txt','q>.txt','q|.txt'])
+    await assert.rejects(artifact.create(host,{header,files:[{path}]}),{code:'OUT_OF_SCOPE'},path)
+})
+test('O01 invalid file descriptors retain coded rejection',async()=>{
+  for(const file of [null,undefined])await assert.rejects(artifact.create({},{header,files:[file]}),{code:'INVALID_REQUEST'})
+})
+test('O01 create preserves R4 symlink descriptor rejection',async()=>{
+  const host={endpoints:new Map([['memory',{read:()=>[bytes('data')]}]]),endpoint:'memory'}
+  await assert.rejects(artifact.create(host,{header,files:[{path:'s.txt',symlink:true}]}),{code:'OUT_OF_SCOPE'})
+})
 test('R10.6 import-only descriptors',()=>{
   for(const id of ['core.localization.localization','core.search.sqliteSearch','core.document.documentBlocks']){
     assert.ok(inspect().some(x=>x.id===id))
@@ -139,6 +159,16 @@ test('D01 deterministic multilingual recall and documented non-literal misses',t
       ['學習',[]],['မြန်မာဘာသာ',[]]])
       assert.deepEqual(s.find(q).map(row=>Number(row.id)),ids,q)
   }finally{s.close()}
+})
+test('D01 literal Unicode matching does not inherit extra FTS case folding',t=>{
+  const db=new DatabaseSync(':memory:')
+  const r=sqliteRecords(db,scope,()=>true,schema)
+  const s=sqliteSearch(r,['body'])
+  t.after(()=>{s.close();db.close()})
+  for(const [id,body] of [['ascii','sss'],['sigma','ςςς'],['micro','µµµ']])r.create(id,{body})
+  s.refresh()
+  assert.deepEqual(s.find('SSS').map(row=>row.id),['ascii'])
+  for(const query of ['ſſſ','σσσ','μμμ'])assert.deepEqual(s.find(query),[],query)
 })
 test('D01 failed rebuild preserves complete prior snapshot and filters stale versions',t=>{
   const db=new DatabaseSync(':memory:')
