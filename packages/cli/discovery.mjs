@@ -57,9 +57,16 @@ export function discover(query=''){
       }
     }
     const contains=v=>v.toLowerCase().includes(q)
-    // Broad catalog vocabulary should not displace existing primary matches.
+    const vocabularyContains=v=>{
+      const text=v.toLowerCase()
+      if(!/^[a-z0-9]+(?:\s+[a-z0-9]+)*$/.test(q))return text.includes(q)
+      const escaped=q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')
+      return new RegExp('(?:^|[^a-z0-9])'+escaped).test(text)
+    }
+    // Exact-name matches stay primary. Legacy words need an ASCII boundary so
+    // "table" does not match "Stable" while prefixes such as "read" still work.
     const rank=[!q||id.toLowerCase()===q,primary.some(v=>v.toLowerCase()===q),
-      primary.some(contains),vocabulary.some(contains),tokens.some(contains)].indexOf(true)
+      primary.some(contains),vocabulary.some(vocabularyContains),tokens.some(contains)].indexOf(true)
     if(rank>=0)matches.push({rank,item:{id,use,summary,inputs,outputs}})
   }
   return structuredClone(matches.sort((a,b)=>a.rank-b.rank).map(x=>x.item))

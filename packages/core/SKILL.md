@@ -13,6 +13,29 @@ checks and a default 100-input policy. @kaicreator/de-core/history exports
 memoryHistory and sqliteHistory(db). Persist sanitized history only. The caller
 owns transactions, durable receipts, domain authorization and external effects.
 
+## R11.1 callable returns and nested definitions
+
+Read `de contract ID` before invocation. `signature.definitions` appends the
+object-schema variants and graph-v1 port/endpoint fields without changing the
+legacy parameter ABI. Data edges require matching out/in ports; control and
+reference edges forbid ports. Locale dictionaries map each locale to a flat
+message-key to string map; nested message objects are invalid.
+`additionalFailures` appends newly documented failures without rewriting legacy
+arrays: JSONL value validation can throw VALUE and graph edge/port checks can
+throw PORT or EDGE. Errors delegated to an implementation propagate unchanged.
+
+`signature.result.invoke` describes direct returned functions. memoryGraphStore,
+sqliteGraphStore and borrowedGraphStore accept one synchronous
+`(read,write) => value` transaction callback; do not return a Promise from it.
+selectionIndex returns a locator validator, and flowTask returns an async
+`input => results` function that must be awaited. runCursor remains a direct
+event function, not an object with consume.
+
+structuredTask advance events may bind taskId to the current instance and carry
+a canonical proposal of values. Edits require nonempty values. follow requires
+a distinct successor id and a previous instance that is no longer draft (or has
+exhausted maxMessages); cancelled predecessors create a retries relation.
+
 ## R10.4 Schema and scoped storage
 
 Import validateSchema from @kaicreator/de-core/fields. Pass the existing fields

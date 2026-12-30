@@ -32,8 +32,14 @@ de connect core.record.sqliteRecords core.search.sqliteSearch
 | fields | 对象属性或数组元素属性，亦有独立 required。requiredWhen 描述条件必填项，例如 Markdown 需要 parser、COMPLETE 需要 value |
 | constraints | 补充跨字段静态约束。when 为条件，exactlyOneOf 为二选一，forbidden 为禁止字段，nonEmpty 为非空对象，nonBlank 为非空白字符串；仍不是可执行校验器 |
 | type | 名义类型。竖线分隔候选，方括号后缀表示数组。true 和 false 表示字面量。callback、HTMLElement、Map、DatabaseSync、AbortSignal 均由宿主提供 |
-| result | 结果类型及可用的 fields、methods、variants 或 conformsTo。方法名描述可用能力，具体方法参数查包说明和实现 |
+| result | 结果类型及可用的 fields、methods、variants 或 conformsTo。方法名描述可用能力；R11.1 的 calls/invoke 展开具体方法参数和返回语义 |
+| definitions | R11.1 追加的名义类型定义。用于展开 object-schema、graph-v1/port/endpoint 等嵌套结构，不改写旧参数或结果路径 |
+| sameAs / bindFrom / greaterThan | R11.1 的身份与游标约束：与同名字段绑定、由指定 snapshot 构造事件、序号严格大于基线 |
+| safe / nonBlank / requiresTrue / onGap | 安全整数、非空白文本、回调必须严格返回 true，以及游标缺口后的 reload 策略 |
+| callbacks.direction | host-option 是宿主工厂选项；subscribe-argument 是挂载器传给宿主 subscribe 的回调参数。unsubscribe 为取消订阅函数，host-result 保留宿主结果 |
+| result.semantics | R11.1 区分 newly-accepted-only 与 full-window；messageStore.merge 返回本次新接受消息，messages 返回完整窗口 |
 | failures | 常见错误码或失败类别，包括后续调用返回接口时可能产生的错误。校验失败也可能通过结果分支返回 |
+| additionalFailures | R11.1 对旧签名追加的错误码，保留既有 failures 不变；implementation 委托错误原样传播 |
 
 这是供选择和绑定使用的静态说明。对象字段列出关键结构，领域自定义类型、回调行为、范围约束和条件关系仍由对应实现校验。不能把签名当成可直接交给 JSON Schema 校验器的完整规则。复用 core.fields.validateSchema 处理符合其字段规范的 JSON 值。任务绑定、回执、数据库、DOM 和函数不可作为任意 JSON 在进程间传递。
 
@@ -83,4 +89,4 @@ export function findTitles(db,scope,authorize,schema,query){
 - 用仅监听回环地址的静态服务器从仓库根目录打开 [浏览器消费页面](../../examples/r11/index.html)。首次载入后再点九次“再次验证”。Chromium 131.0.6778.0 下 10 轮均通过三条仅浏览器支持的组合，包含输入事件、草稿回读、过期卡片拒绝和挂载销毁。另回归 R10.8 页面的合成 WAV 播放、进度和表单状态 10 轮。未出现控制台、页面或请求错误。
 - 合计执行 18 条不同路径。没有调用在线模型、真实产品服务或业务数据。Windows 原生浏览器、Windows 离线包以及实际 LLM 对入口的选择质量未在本环境验证。
 
-后续独立 Windows、合同整改与 LLM 消费复审见 [独立增量审核与本地验证](INDEPENDENT_VALIDATION.md)。该轮合同与运行时门禁通过，LLM 消费为 PARTIAL。
+后续独立 Windows、合同整改与 LLM 消费复审见 [独立增量审核与本地验证](INDEPENDENT_VALIDATION.md)。该轮合同与运行时门禁通过，LLM 消费为 PARTIAL。R11.1 的同题集复验、12 例泛化与后续整改见 [R11.1 本地独立验证记录](R111_LOCAL_VALIDATION.md)。

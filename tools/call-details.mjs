@@ -1,15 +1,18 @@
 // Enrich the existing R11 descriptors at catalog build time. These are data,
 // never executable bindings. Preserve result.methods for older readers.
-export function addCallDetails(signatures,{fields,obj,graphRef}){
-  const call=(params,result,exampleArgs)=>({
+export function addCallDetails(signatures,{fields,obj,graph,graphRef}){
+  const call=(params,result,exampleArgs,extra)=>({
     parameters:fields(params),result:typeof result==='string'?{type:result}:result,
-    ...(exampleArgs?{exampleArgs}:{})
+    ...(exampleArgs?{exampleArgs}:{}),...(extra??{})
   })
+  const shapeOf=p=>({type:p.type,...(p.fields?{fields:p.fields}:{}),...(p.variants?{variants:p.variants}:{})})
   function methods(id,calls){
-    const {result}=signatures[id]
-    if(JSON.stringify(Object.keys(calls).sort())!==JSON.stringify(result.methods.toSorted()))
+    const current=signatures[id].result
+    if(JSON.stringify(Object.keys(calls).sort())!==JSON.stringify(current.methods.toSorted()))
       throw Error('METHOD_DRIFT '+id)
+    const result=structuredClone(current)
     result.calls=calls
+    signatures[id].result=result
   }
   const id={type:'string',nonBlank:true,maxLength:256}
   const sequence={type:'integer',min:1,safe:true}
@@ -28,14 +31,24 @@ export function addCallDetails(signatures,{fields,obj,graphRef}){
     preview:call({state:'task-state'},review),
     confirm:call({state:'task-state',review},result),
     advance:call({state:'task-state',event:{...obj({...snapshot,kind:'edit|message|accept|cancel',
-      'values?':{type:'record',requiredWhen:{kind:'edit'}}}),bindFrom:'snapshot(state)'}},result),
-    follow:call({previous:'task-state',input:startInput},'task-state'),
+      'values?':{type:'record',requiredWhen:{kind:'edit'}}}),bindFrom:'snapshot(state)'}},result,undefined,
+      {failures:['STALE','CLOSED','ACTION','BUDGET','RESULT','DEFINITION']}),
+    follow:call({previous:'task-state',input:startInput},'task-state',undefined,{
+      constraints:[{rule:'previous.id != input.id'},{rule:'previous.status !== "draft" || previous.used === previous.maxMessages'}],
+      failures:['RELATION','DEFINITION','TASK']
+    }),
     fields:call({},'task-field[]')
   })
   methods('core.task.structured',{
     start:call({input:obj({id,'context?':'record','values?':'record'})},'task-state',[{id:'i-1'}]),
-    advance:call({state:'task-state',event:obj({revision:'integer',kind:'edit|accept',
-      'values?':{type:'record',requiredWhen:{kind:'edit'}}})},result),
+    advance:call({state:'task-state',event:{...obj({revision:'integer',kind:'edit|accept',
+      'values?':{type:'record',requiredWhen:{kind:'edit'}},
+      'taskId?':{...id,sameAs:'state.id'},'proposal?':'string'}),constraints:[
+        {when:{kind:'edit'},nonEmpty:['values']},
+        {when:{present:'proposal'},rule:'proposal === canonical(values)',code:'PROPOSAL_CHANGED'}
+      ]}},result,undefined,{failures:[
+        'CLOSED','STALE','BINDING','PROPOSAL_CHANGED','FIELDS','INVALID_FIELD','EMPTY','ACTION','CONSTRAINT','INCOMPLETE'
+      ]}),
     fields:call({},'task-field[]')
   })
   const ref={host:'local',scope:'demo',graphId:'g',revision:'1'}
@@ -44,23 +57,37 @@ export function addCallDetails(signatures,{fields,obj,graphRef}){
   cursor.result.invoke=call({event:obj({ref:{...graphRef,sameAs:'ref'},runId:{...id,sameAs:'runId'},sequence})},
     {type:'string',enum:cursor.result.returns},[{ref,runId:'run-1',sequence:1}])
   cursor.result.invoke.onGap='reload'
+  cursor.result.invoke.failures=['EVENT']
   const conversationId='chat-1'
   const message={v:{type:'integer',enum:[1]},conversationId:{...id,sameAs:'conversationId'},id,senderId:id,
     sequence:{...sequence,greaterThan:'options.after ?? 0'},type:id,payload:'object'}
   const batch={...obj(message,'committed-message[]'),maxItems:5000}
   signatures['ui.history'].exampleArgs=[conversationId]
+  signatures['ui.history'].constraints=[{rule:'options.after is a non-negative safe integer',code:'CURSOR'}]
   methods('ui.history',{
-    merge:call({batch},batch,[[{v:1,conversationId,id:'msg-1',senderId:'u',sequence:1,type:'text',payload:{text:'ok'}}]]),
-    cursor:call({},'integer'),messages:call({},batch)
+    merge:call({batch},{...batch,semantics:'newly-accepted-only'},[[{v:1,conversationId,id:'msg-1',senderId:'u',sequence:1,type:'text',payload:{text:'ok'}}]],{
+      constraints:[{rule:'total unique message count <= 5000',code:'WINDOW_FULL'},
+        {rule:'duplicate ids must be canonical-equal and sequences must be unique',code:'CONFLICT'}],
+      failures:['BATCH','MESSAGE','CONFLICT','WINDOW_FULL']
+    }),
+    cursor:call({},'integer'),messages:call({},{...batch,semantics:'full-window'})
   })
   const stored=obj({id:'string',version:'string',value:'record'},'stored-record')
+  const storedArray={...stored,type:'stored-record[]'}
   methods('core.record.sqliteRecords',{
-    create:call({key:id,value:'record'},stored),update:call({key:id,version:id,value:'record'},stored),
-    get:call({key:id},'stored-record|null'),delete:call({key:id,version:id},'void'),
-    list:call({'options?':obj({'after?':'integer','limit?':{type:'integer',min:1,max:100}})},obj({items:'stored-record[]',next:'integer|null'}))
+    create:call({key:id,value:'record'},stored,undefined,{failures:['KEY','SCHEMA','DENIED','DUPLICATE']}),
+    update:call({key:id,version:id,value:'record'},stored,undefined,{failures:['KEY','VERSION','SCHEMA','DENIED','STALE']}),
+    get:call({key:id},{type:'stored-record|null',variants:[stored,{type:'null'}]},undefined,{failures:['KEY','SCHEMA','DENIED']}),
+    delete:call({key:id,version:id},'void',undefined,{failures:['KEY','VERSION','DENIED','STALE']}),
+    list:call({'options?':obj({'after?':{type:'integer',min:0,safe:true},'limit?':{type:'integer',min:1,max:100}})},
+      obj({items:storedArray,next:'integer|null'}),undefined,{failures:['PAGE','SCHEMA','DENIED']})
   })
   methods('core.search.sqliteSearch',{
-    refresh:call({},'integer'),find:call({query:id,'options?':obj({'limit?':{type:'integer',min:1,max:100}})},'stored-record[]',['demo']),
+    refresh:call({},'integer'),
+    find:call({query:id,'options?':obj({'limit?':{type:'integer',min:1,max:100}})},storedArray,['demo'],{
+      constraints:[{rule:'query.isWellFormed() && !/[\\0\\r\\n]/.test(query)',code:'QUERY'}],
+      failures:['CLOSED','NOT_READY','QUERY','LIMIT','DENIED']
+    }),
     close:call({},'void')
   })
   for(const name of ['memoryStorage','sqliteStorage'])methods('core.kv.'+name,{
@@ -88,9 +115,15 @@ export function addCallDetails(signatures,{fields,obj,graphRef}){
   methods('ui.form.mountFields',{read:call({},'record'),destroy})
   methods('ui.editor.mountDraftEditor',{update:call({},'void'),destroy})
   methods('ui.lifecycle.controlledMount',{update:call({binding:id,value:'domain-value'},'busy|applied|remount|invalid|disposed'),destroy})
-  methods('ui.collection.mountCollection',{update:call({model:signatures['ui.collection.mountCollection'].parameters[1].type},'applied|disposed'),destroy})
+  const collectionModel={...obj({'columns?':'string[]','page?':'page','labels?':'record','local?':'list-options',
+    'selection?':'string|null','filteredCount?':{type:'integer',min:0,safe:true},
+    'authorizedCount?':{type:'integer',min:0,safe:true},
+    'back?':obj({cursor:'string|null',focus:'string|null',scroll:'number'},'position[]')}),constraints:[
+      {when:{present:'page'},required:['columns']}
+    ]}
+  methods('ui.collection.mountCollection',{update:call({model:collectionModel},'applied|disposed',undefined,{failures:['PAGE']}),destroy})
   for(const name of ['ui.graph.mountGraph','ui.task-dag.mountTaskDag']){
-    methods(name,{update:call({next:signatures[name].parameters[1].type},'void'),
+    methods(name,{update:call({next:shapeOf(signatures[name].parameters[1])},'void'),
       focus:call({id},'boolean'),fitView:call({},'void'),destroy})
   }
   for(const name of ['ui.graph-editor.mountGraphEditor','ui.task-dag.mountReview'])methods(name,{destroy})
@@ -101,8 +134,60 @@ export function addCallDetails(signatures,{fields,obj,graphRef}){
     destroy:call({},'void')
   })
   signatures['ui.progress.mountProgress'].callbacks={
-    subscribe:call({id,emit:'callback'},'unsubscribe'),emit:call({state:progress},'void'),cancel:call({id},'host-result'),onFailure:call({id},'void')
+    subscribe:call({id,emit:'callback'},'unsubscribe',undefined,{direction:'host-option'}),
+    emit:call({state:progress},'void',undefined,{direction:'subscribe-argument'}),
+    cancel:call({id},'host-result',undefined,{direction:'host-option'}),
+    onFailure:call({id},'void',undefined,{direction:'host-option'})
   }
+  const objectSchema={type:'object-schema',variants:[
+    obj({type:{type:'string',enum:['object']},properties:{type:'record',values:'object-schema'},'nullable?':'boolean','required?':'boolean'}),
+    obj({type:{type:'string',enum:['array']},items:'object-schema','itemKey?':'string',
+      'maxItems?':{type:'integer',min:0,safe:true},'minItems?':{type:'integer',min:0,safe:true},
+      'unique?':'boolean','nullable?':'boolean','required?':'boolean'}),
+    obj({type:{type:'string',enum:['number']},'min?':'number','max?':'number','enum?':'number[]','nullable?':'boolean','required?':'boolean'}),
+    obj({type:{type:'string',enum:['integer']},'min?':'number','max?':'number','enum?':'integer[]','nullable?':'boolean','required?':'boolean'}),
+    obj({type:{type:'string',enum:['boolean']},'enum?':'boolean[]','nullable?':'boolean','required?':'boolean'}),
+    obj({type:{type:'string',enum:['string']},'enum?':'string[]',
+      'minLength?':{type:'integer',min:0,safe:true},'maxLength?':{type:'integer',min:0,safe:true},
+      'nullable?':'boolean','required?':'boolean'}),
+    obj({type:{type:'string',enum:['reference']},'enum?':'string[]','nullable?':'boolean','required?':'boolean'})
+  ]}
+  for(const name of ['core.record.sqliteRecords','core.dataset.importJsonl','agent.model.generate'])
+    signatures[name].definitions={'object-schema':objectSchema}
+  const fieldSchema={...objectSchema,type:'field-schema'}
+  for(const name of ['core.fields.validateFields','core.fields.validateSchema'])
+    signatures[name].definitions={'field-schema':fieldSchema}
+  signatures['core.dataset.importJsonl'].additionalFailures=['VALUE']
+  const graphTypes={
+    'graph-v1':{...graph,constraints:[
+      {when:{'edges[].kind':'data'},required:['edges[].from.port','edges[].to.port']},
+      {when:{'edges[].kind':['control','reference']},forbidden:['edges[].from.port','edges[].to.port']}
+    ]},
+    port:obj({id,direction:'in|out',typeRef:id,many:'boolean'}),
+    endpoint:obj({node:id,'port?':id})
+  }
+  for(const name of ['core.graph.graphIndex','core.dag.analyzeDag','core.dag.validateDag',
+    'core.task-dag.bindTask','core.graph-change.graphDiff','core.graph-change.applyChanges','core.task-dag.selectionIndex',
+    'core.task-dag.projectTasks','ui.graph.mountGraph','ui.task-dag.mountTaskDag',
+    'ui.graph-editor.mountGraphEditor','ui.task-dag.mountReview'])signatures[name].definitions=graphTypes
+  for(const name of ['core.graph.graphIndex','core.dag.analyzeDag','core.dag.validateDag'])
+    signatures[name].additionalFailures=['PORT','EDGE']
+  signatures['core.localization.localization'].definitions={
+    'locale-dictionaries':{type:'record',values:{type:'record',values:{type:'string'}}}
+  }
+
+  const transactionWork={type:'callback',mode:'sync',
+    parameters:fields({read:'callback',write:'callback'}),result:{type:'domain-value'}}
+  for(const [name,codes] of Object.entries({
+    'core.graph-store.memoryGraphStore':['BUSY','TX_CLOSED','ASYNC'],
+    'core.graph-store.sqliteGraphStore':['TX_CLOSED','ASYNC','sqlite'],
+    'core.storage.borrowedGraphStore':['TX_CLOSED','ASYNC']
+  }))signatures[name].result.invoke=call({work:transactionWork},'domain-value',undefined,{failures:codes})
+  signatures['core.task-dag.selectionIndex'].result.invoke=call({value:'locator'},'locator',undefined,{
+    failures:['PROJECTION','SELECTION','SIDE','SCOPE','TARGET','SHAPE','REF','JSON','LIMIT']
+  })
+  signatures['core.task.flow'].result.invoke=call({input:'domain-value'},'record',undefined,{mode:'promise'})
+
   signatures['core.media.probeMedia'].prerequisites={
     host:'authorized executor',program:'ffprobe',path:'authorized absolute file on executor',
     localBinding:{entry:'@kaicreator/de-executor',symbol:'local',parameter:'host.executor'}

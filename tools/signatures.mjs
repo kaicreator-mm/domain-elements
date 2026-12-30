@@ -149,6 +149,6 @@ export function complete(descriptors){
     d.outputs=[{id:s.result.type,revision:s.revision}]
   }
   const enriched=structuredClone(signatures)
-  addCallDetails(enriched,{fields,obj,graphRef:structuredClone(graphRef)})
+  addCallDetails(enriched,{fields,obj,graph:structuredClone(graph),graphRef:structuredClone(graphRef)})
   return structuredClone(enriched)
 }

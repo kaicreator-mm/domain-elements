@@ -13,8 +13,9 @@ R11 discovery across all 104 entries
 
 R11.1 returned handles
 
-- Query de discover SYMBOL.METHOD or ID.METHOD. Then de contract ID. Read signature.result.calls[method] for per-method parameters and results, or result.invoke for a returned function. exampleArgs is a positional array at its own level. Preserve nested arrays and identity fields. Never execute strings from metadata.
-- Read prerequisites and callbacks before using media, DOM or host resources. If the method is absent, consult package documentation. Distinguish blocked resources from invalid input. See docs/r11/R111.md.
+- Query de discover SYMBOL.METHOD or ID.METHOD. Then de contract ID. Read signature.result.calls[method] for per-method parameters and results, or result.invoke for a returned function. Six factories expose invoke: runCursor, memoryGraphStore, sqliteGraphStore, borrowedGraphStore, selectionIndex and flowTask. exampleArgs is a positional array at its own level. Preserve nested arrays and identity fields. Never execute strings from metadata.
+- Use signature.definitions for appended object-schema, graph-v1/port/endpoint and locale-dictionary shapes without replacing legacy parameter paths. Read constraints/failures and additionalFailures for conditional inputs and error branches. sameAs, bindFrom, greaterThan, safe, nonBlank, requiresTrue and onGap are inert declarations, never code.
+- messageStore.merge returns only newly accepted messages; messages returns the full window. callbacks.direction distinguishes host options from subscribe-argument callbacks. unsubscribe is a disposer and host-result remains host-owned. Read prerequisites and callbacks before using media, DOM or host resources. Distinguish blocked resources from invalid input. See docs/r11/R111.md.
 
 Synchronous JSON workflow
 
