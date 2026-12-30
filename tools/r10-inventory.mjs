@@ -1,0 +1,50 @@
+import {readFileSync} from 'node:fs'
+import {createHash} from 'node:crypto'
+import assert from 'node:assert/strict'
+import groups from '../docs/r10/groups.json' with {type:'json'}
+
+export const categories='Infrastructure Data Content Intelligence Logic Application Interaction Operation Integration'.split(' ')
+export function inventory(mapping=groups){
+  const raw=readFileSync(new URL('../packages/cli/index.json',import.meta.url))
+  assert.equal(createHash('sha256').update(raw).digest('hex'),'24348b1c19ca13c21e359c6a2b9e87eca983bb6fcde5432811d4cb48432678a2','R9.1 index drift')
+  const {descriptors}=JSON.parse(raw)
+  const records=new Map(descriptors.map(d=>[d.id,d]))
+  assert.equal(descriptors.length,92)
+  assert.equal(records.size,92)
+  assert.deepEqual(Object.keys(mapping).sort(),[...categories].sort())
+  const rows=[]
+  for(const category of categories){
+    for(const [family,action,why,ids] of mapping[category]){
+      assert(/^[A-Z][A-Za-z]+$/.test(family)&&why.trim()&&ids.length)
+      assert(['keep','derive','generalize','migrate'].includes(action))
+      for(const id of ids){
+        assert(records.has(id),'unknown or duplicate: '+id)
+        rows.push({...records.get(id),category,family,action,why})
+        records.delete(id)
+      }
+    }
+  }
+  assert.equal(records.size,0,'unclassified: '+[...records.keys()].join(', '))
+  return rows
+}
+
+export function renderInventory(rows){
+  const lines=['# R10.2 · 92 项入口逐项归类','','来源为 [groups.json](groups.json) 与 R9.1 的 CLI 索引。执行 npm run r10:render 更新。动作是后续建议，所有 ID 现阶段兼容。','','| 主类 | 入口数 | 逻辑域 |','|---|---:|---|']
+  for(const category of categories){
+    const items=rows.filter(r=>r.category===category)
+    lines.push('| '+category+' | '+items.length+' | '+([...new Set(items.map(r=>r.family))].join('、')||'尚无独立入口')+' |')
+  }
+  for(const category of categories){
+    lines.push('','## '+category,'')
+    if(!rows.some(r=>r.category===category))lines.push('文件传输和界面展示不能证明具备文档解析、图片或音视频处理能力。')
+    for(const [family,action,why,ids] of groups[category]){
+      lines.push('### '+family+' · '+action,'',why,'','| 现有 ID | 使用形式 | 导入路径 | 导出符号 |','|---|---|---|---|')
+      for(const id of ids){
+        const d=rows.find(row=>row.id===id)
+        lines.push('| '+[id,d.use,d.package+d.subpath.slice(1),d.symbol].map(s=>'`'+s+'`').join(' | ')+' |')
+      }
+      lines.push('')
+    }
+  }
+  return lines.join('\n').trimEnd()+'\n'
+}
