@@ -1,6 +1,6 @@
 {
   "name": "@kaicreator/de-agent",
-  "version": "0.1.0-alpha.11",
+  "version": "0.1.0-alpha.12",
   "type": "module",
   "engines": {
     "node": ">=24"

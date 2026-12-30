@@ -1,0 +1,47 @@
+[
+  {
+    "id": "job.submit",
+    "symbol": "submit",
+    "input": "submit-request",
+    "output": "submit-result",
+    "aliases": [
+      "提交作业"
+    ]
+  },
+  {
+    "id": "job.status",
+    "symbol": "status",
+    "input": "status-request",
+    "output": "status-result",
+    "aliases": [
+      "作业状态"
+    ]
+  },
+  {
+    "id": "job.logs",
+    "symbol": "logs",
+    "input": "logs-request",
+    "output": "logs-result",
+    "aliases": [
+      "作业日志"
+    ]
+  },
+  {
+    "id": "job.cancel",
+    "symbol": "cancel",
+    "input": "cancel-request",
+    "output": "cancel-result",
+    "aliases": [
+      "取消作业"
+    ]
+  },
+  {
+    "id": "job.result",
+    "symbol": "result",
+    "input": "result-request",
+    "output": "result-result",
+    "aliases": [
+      "作业结果"
+    ]
+  }
+]

@@ -1,0 +1,18 @@
+{
+  "name": "@kaicreator/de-artifact",
+  "version": "0.1.0-alpha.12",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "exports": "./index.mjs",
+  "files": [
+    "*.mjs",
+    "elements.json",
+    "SKILL.md"
+  ],
+  "dependencies": {
+    "@kaicreator/de-file": "0.1.0-alpha.12",
+    "@kaicreator/de-exchange": "0.1.0-alpha.12"
+  }
+}

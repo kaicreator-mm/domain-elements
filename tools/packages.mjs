@@ -22,6 +22,6 @@ export const PACKAGE_SOURCES = [
 ]
 
 // Optional Node adapters ship in the offline suite, outside the CLI execution whitelist.
-export const HOST_SOURCES=['executor','file'].map(directory=>({
+export const HOST_SOURCES=['executor','file','artifact','git','net','job'].map(directory=>({
   directory,package:'@kaicreator/de-'+directory
 }))

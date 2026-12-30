@@ -1,0 +1,47 @@
+[
+  {
+    "id": "git.status",
+    "symbol": "status",
+    "input": "status-request",
+    "output": "status-result",
+    "aliases": [
+      "仓库状态"
+    ]
+  },
+  {
+    "id": "git.diff",
+    "symbol": "diff",
+    "input": "diff-request",
+    "output": "diff-result",
+    "aliases": [
+      "代码差异"
+    ]
+  },
+  {
+    "id": "git.log",
+    "symbol": "log",
+    "input": "log-request",
+    "output": "log-result",
+    "aliases": [
+      "提交历史"
+    ]
+  },
+  {
+    "id": "git.resolve",
+    "symbol": "resolve",
+    "input": "resolve-request",
+    "output": "resolve-result",
+    "aliases": [
+      "解析版本"
+    ]
+  },
+  {
+    "id": "git.worktree",
+    "symbol": "worktree",
+    "input": "worktree-request",
+    "output": "worktree-result",
+    "aliases": [
+      "工作树"
+    ]
+  }
+]

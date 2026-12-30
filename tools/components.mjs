@@ -79,8 +79,12 @@ export function buildIndex(entries,versions){
     const pkg=load('package.json')
     if(pkg.name!==name)throw Error('PACKAGE')
     for(const {id,symbol,input,output,aliases} of load('elements.json')){
-      if(id!==directory+'.'+symbol||!input||!output)throw Error('HOST_CONTRACT')
-      const d=descriptor(id,name,'.',symbol,'host-only','node',['storage','network','process','host-callback'],'adapter')
+      const prefix=directory==='net'?'net.http':directory
+      if(id!==prefix+'.'+symbol||!input||!output)throw Error('HOST_CONTRACT')
+      const effects=directory==='net'?['network','host-callback']:
+        directory==='artifact'&&['inspect','resolve'].includes(symbol)?['host-callback']:
+        ['storage','network','process','host-callback']
+      const d=descriptor(id,name,'.',symbol,'host-only','node',effects,'adapter')
       d.packageVersion=pkg.version
       d.inputs=[{id:directory+'-'+input,revision:1}]
       d.outputs=[{id:directory+'-'+output,revision:1}]

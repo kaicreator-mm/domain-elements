@@ -1,6 +1,6 @@
 {
   "name": "@kaicreator/de-file",
-  "version": "0.1.0-alpha.11",
+  "version": "0.1.0-alpha.12",
   "type": "module",
   "engines": {
     "node": ">=24"
@@ -17,7 +17,7 @@
     "SKILL.md"
   ],
   "dependencies": {
-    "@kaicreator/de-exchange": "0.1.0-alpha.11"
+    "@kaicreator/de-exchange": "0.1.0-alpha.12"
   },
   "peerDependencies": {
     "@kaicreator/domain-harness": "0.11.11"

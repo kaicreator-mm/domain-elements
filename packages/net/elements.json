@@ -1,0 +1,20 @@
+[
+  {
+    "id": "net.http.request",
+    "symbol": "request",
+    "input": "request-request",
+    "output": "request-result",
+    "aliases": [
+      "网络请求"
+    ]
+  },
+  {
+    "id": "net.http.stream",
+    "symbol": "stream",
+    "input": "stream-request",
+    "output": "stream-result",
+    "aliases": [
+      "流式响应"
+    ]
+  }
+]

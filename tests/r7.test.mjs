@@ -30,7 +30,7 @@ test('R7-01/02 R6 public surface, executable allowlist and isolated discovery',a
   }
   assert.deepEqual(components().map(c=>c.id),baseline.components)
   const rows=inspect()
-  assert.equal(rows.length,76)
+  assert.equal(rows.length,92)
   assert.equal(rows.filter(d=>d.use==='json-sync').length,18)
   for(const d of rows){
     assert.equal(typeof (await import(d.package+d.subpath.slice(1)))[d.symbol],'function',d.id)

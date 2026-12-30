@@ -1,0 +1,14 @@
+{
+  "name": "@kaicreator/de-job",
+  "version": "0.1.0-alpha.12",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "exports": "./index.mjs",
+  "files": [
+    "*.mjs",
+    "elements.json",
+    "SKILL.md"
+  ]
+}

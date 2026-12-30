@@ -1,0 +1,38 @@
+[
+  {
+    "id": "artifact.create",
+    "symbol": "create",
+    "input": "create-request",
+    "output": "create-result",
+    "aliases": [
+      "创建工件"
+    ]
+  },
+  {
+    "id": "artifact.inspect",
+    "symbol": "inspect",
+    "input": "inspect-request",
+    "output": "inspect-result",
+    "aliases": [
+      "检视工件"
+    ]
+  },
+  {
+    "id": "artifact.verify",
+    "symbol": "verify",
+    "input": "verify-request",
+    "output": "verify-result",
+    "aliases": [
+      "校验工件"
+    ]
+  },
+  {
+    "id": "artifact.resolve",
+    "symbol": "resolve",
+    "input": "resolve-request",
+    "output": "resolve-result",
+    "aliases": [
+      "解析工件"
+    ]
+  }
+]

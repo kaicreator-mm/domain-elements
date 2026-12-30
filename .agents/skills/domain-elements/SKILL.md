@@ -27,3 +27,7 @@ are composition APIs, not de run targets. Use de verify for the 18 pure IDs.
 R8: for foreground execution or file operations, use de inspect executor or de inspect file.
 These nine host-only operations have separate SKILL.md files in @kaicreator/de-executor and @kaicreator/de-file.
 Select by a trusted Host map. Never feed their descriptors into de run. See docs/r8.md for receipts and readback.
+
+For new capabilities apply docs/design-principles.md (DE-P01 through DE-P07).
+R9: de inspect artifact, git, net.http or job. Use each package's SKILL.md.
+These adapters are Host-only. Bind operations in code, never from a manifest.

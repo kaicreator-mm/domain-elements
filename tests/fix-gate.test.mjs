@@ -18,7 +18,7 @@ test('fix gate: direct bundle, clean install and installed feedback without npm_
     assert.equal(result.status,0,result.stderr+result.stdout)
   }
   const names=readFileSync(join(out,'SHA256SUMS'),'utf8').trim().split('\n').map(line=>line.slice(66)).filter(name=>name.endsWith('.tgz'))
-  assert.equal(names.length,9)
+  assert.equal(names.length,13)
   const cwd=join(tmp,'consumer');mkdirSync(cwd)
   writeFileSync(join(cwd,'package.json'),'{"private":true,"type":"module"}')
   const install=run([npmCli(),'install',...names.map(name=>join(out,name)),
@@ -34,6 +34,14 @@ test('fix gate: direct bundle, clean install and installed feedback without npm_
     assert.equal(typeof rclone,'function')
     assert.equal((await disk(process.cwd()).stat('package.json')).type,'file')
     assert.equal(inspect('上传')[0].id,'file.copy')
+    assert.equal(inspect().length,92)
+    for(const name of ['artifact','git','net','job']){
+      const pkg='@kaicreator/de-'+name
+      const mod=await import(pkg)
+      for(const entry of inspect().filter(d=>d.package===pkg)){
+        assert.equal(typeof mod[entry.symbol],'function')
+      }
+    }
   `],{cwd})
   assert.equal(host.status,0,host.stderr)
   const bin=join(cwd,'node_modules/@kaicreator/domain-elements-cli/de.mjs')
