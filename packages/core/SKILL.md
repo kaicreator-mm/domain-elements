@@ -1,6 +1,12 @@
 # Core helpers
 Import from @kaicreator/de-core. Use core.json.canonical for flat rows with nonempty safe keys and scalar values only. Output follows JSON.stringify object enumeration after key sorting; no arbitrary JSON or signature guarantee. core.draft.sync retains free text and surviving string fields across a revision, reporting pruned names. The caller handles user confirmation, revision conflicts and persistence.
 
+## First call from de contract
+
+Use signature.exampleArgs as positional data. For exampleInputs bind only named fields and supply missing resources yourself. Read guidance before writing assertions. Never evaluate metadata. Fields use required on the property and nested properties/items. validateSchema returns {ok:false,error:{code,path}} for value errors. Invalid schemas throw. For thrown failures check error.code where defined and error.message for plain Error. A graph transaction is a function, not an object with a transaction method.
+
+For a local Record → Search trial bind a dedicated node:sqlite DatabaseSync(':memory:') and a host permission check. Use the record scope and schema from exampleInputs, then result.calls.create.exampleArgs. Bind fields from the search contract, refresh before find, close the search and then the database in finally. Revoked access throws DENIED even on a miss. For JSONL encode fixture.utf8 with TextEncoder into a one-element chunks array and bind options from exampleInputs. Stage privately until commit.
+
 ## R5 Task Chat
 Import structuredTask, flowTask, taskProcessor, taskCard and applySubmission from
 @kaicreator/de-core/task. Only trusted hosts call accept. Persist card bindings

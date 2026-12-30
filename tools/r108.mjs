@@ -16,7 +16,7 @@ if(process.argv[2]==='render'){
     const intro=readFileSync(file,'utf8').split(marker)[0].trimEnd()
     writeFileSync(file,intro+'\n\n'+section(rows.filter(d=>d.package===pkg)))
   }
-}else if(['accept','accept111'].includes(process.argv[2])){
+}else if(['accept','accept111','accept112'].includes(process.argv[2])){
   const cwd=mkdtempSync(join(tmpdir(),'de-v01-'))
   const run=args=>execFileSync(process.execPath,args,{cwd,stdio:'inherit'})
   try{
@@ -29,11 +29,15 @@ if(process.argv[2]==='render'){
       copyFileSync(new URL('../examples/r108/'+name,import.meta.url),join(cwd,name))
     writeFileSync(join(cwd,'expected.json'),JSON.stringify(expected))
     run(['consumer.mjs'])
-    if(process.argv[2]==='accept111'){
+    if(process.argv[2]!=='accept'){
       for(const [source,name] of [['tests/r111.test.mjs','r111.test.mjs'],['examples/r111/offline.mjs','offline.mjs']]){
         copyFileSync(new URL('../'+source,import.meta.url),join(cwd,name))
         run(name.endsWith('.test.mjs')?['--test',name]:[name])
       }
+    }
+    if(process.argv[2]==='accept112'){
+      copyFileSync(new URL('../tests/r112.test.mjs',import.meta.url),join(cwd,'r112.test.mjs'))
+      run(['--test','r112.test.mjs'])
     }
   }finally{rmSync(cwd,{recursive:true,force:true})}
 }else{

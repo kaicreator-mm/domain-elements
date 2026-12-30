@@ -19,6 +19,7 @@ export function contract(id){
   if(d.use==='json-sync'){
     const {input,output,example,expected,avoid}=sync.get(id)
     usage={kind:'json-sync',input,output,example,expected,avoid}
+    if(id==='ui.list.page')usage.constraints=[{when:'sort is nonempty',memberOf:'columns',code:'BAD_LIST'}]
   }else if(!s){
     usage={kind:'host-binding',skill:d.package+'/SKILL.md',requiresHost:true}
   }else usage={kind:'import',skill:d.package+'/SKILL.md'}
@@ -30,10 +31,33 @@ function collect(shape,tokens){
   for(const child of shape.fields??[])collect(child,tokens)
   for(const child of shape.variants??[])collect(child,tokens)
 }
+// ICU tokenization works offline. Match literal intent words, never execute query text.
+const segmenter=new Intl.Segmenter('zh',{granularity:'word'})
+const stop=new Set('and or with this that how can the for from please create a an to using use in on is it what show me get 一个 如何 使用 帮我 需要 进行'.split(' '))
+function terms(q){
+  const parts=[...segmenter.segment(q)].filter(x=>x.isWordLike).map(x=>x.segment)
+  if(parts.length<2)return []
+  return [...new Set(parts.filter(x=>x.length>1&&!stop.has(x)))]
+}
+function legacyMatch(text,word){
+  if(!/^[a-z0-9]+(?:\s+[a-z0-9]+)*$/.test(word))return text.includes(word)
+  return new RegExp('(?:^|[^a-z0-9])'+word).test(text)
+}
+function relevance(words,primary,vocabulary,tokens){
+  const groups=[primary,vocabulary,tokens].map(xs=>xs.map(x=>x.toLowerCase()))
+  let hits=0,weight=0
+  for(const word of words){
+    const group=groups.findIndex((xs,i)=>xs.some(x=>i===1?legacyMatch(x,word):x.includes(word)))
+    if(group<0)continue
+    hits++
+    weight+=3-group
+  }
+  return hits>=Math.ceil(words.length/2)&&hits>0?hits*1000+weight:0
+}
 export function discover(query=''){
   if(typeof query!=='string'||query.length>256)throw Object.assign(Error('INVALID_QUERY'),{code:'INVALID_QUERY'})
   const q=query.trim().toLowerCase()
-  const matches=[]
+  const matches=[],words=terms(q)
   for(const {id,use,inputs,outputs,aliases,symbol} of rows.values()){
     const s=signature(id)
     const legacy=sync.get(id)
@@ -57,19 +81,18 @@ export function discover(query=''){
       }
     }
     const contains=v=>v.toLowerCase().includes(q)
-    const vocabularyContains=v=>{
-      const text=v.toLowerCase()
-      if(!/^[a-z0-9]+(?:\s+[a-z0-9]+)*$/.test(q))return text.includes(q)
-      const escaped=q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')
-      return new RegExp('(?:^|[^a-z0-9])'+escaped).test(text)
-    }
+    const vocabularyContains=v=>legacyMatch(v.toLowerCase(),q)
     // Exact-name matches stay primary. Legacy words need an ASCII boundary so
     // "table" does not match "Stable" while prefixes such as "read" still work.
     const rank=[!q||id.toLowerCase()===q,primary.some(v=>v.toLowerCase()===q),
       primary.some(contains),vocabulary.some(vocabularyContains),tokens.some(contains)].indexOf(true)
-    if(rank>=0)matches.push({rank,item:{id,use,summary,inputs,outputs}})
+    const score=words.length?relevance(words,primary,vocabulary,tokens):0
+    // Prefer a complete module name over incidental prefixes in sibling modules.
+    const parts=id.split('.')
+    const moduleMatch=parts.length===3&&parts[1]===(words.length===1?words[0]:q)
+    if(rank>=0||score)matches.push({rank:rank<0?5:rank,score:score+Number(moduleMatch),item:{id,use,summary,inputs,outputs}})
   }
-  return structuredClone(matches.sort((a,b)=>a.rank-b.rank).map(x=>x.item))
+  return structuredClone(matches.sort((a,b)=>a.rank-b.rank||b.score-a.score).map(x=>x.item))
 }
 
 // Only reviewed result → argument bindings. No inference from field spelling,

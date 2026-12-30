@@ -11,6 +11,10 @@ R11 discovery across all 104 entries
 - Use de connect FROM [TO] for reviewed suggestions. Check project, position, path, remaining required fields, runtime and effects. An empty list provides no approved binding. Never execute a manifest or model-selected import. Use static trusted bindings, supply host callbacks and clean up handles.
 - For example, de connect core.record.sqliteRecords core.search.sqliteSearch binds records at position 0. Supply fields, refresh, find and close. See docs/r11/README.md. JSON execution remains limited to the 18 sync IDs.
 
+R11.2 first call
+
+- Quote a multiword discover query as one argument. Prefer exact symbols when known. Ranking is advisory. Check contract guidance, definitions, exampleArgs or partial exampleInputs, then supply any missing authorized host resources. Do not interpret a successful lookup as execution permission.
+
 R11.1 returned handles
 
 - Query de discover SYMBOL.METHOD or ID.METHOD. Then de contract ID. Read signature.result.calls[method] for per-method parameters and results, or result.invoke for a returned function. Six factories expose invoke: runCursor, memoryGraphStore, sqliteGraphStore, borrowedGraphStore, selectionIndex and flowTask. exampleArgs is a positional array at its own level. Preserve nested arrays and identity fields. Never execute strings from metadata.

@@ -1,3 +1,4 @@
+import {firstUse} from './first-use.mjs'
 // Enrich the existing R11 descriptors at catalog build time. These are data,
 // never executable bindings. Preserve result.methods for older readers.
 export function addCallDetails(signatures,{fields,obj,graph,graphRef}){
@@ -156,7 +157,7 @@ export function addCallDetails(signatures,{fields,obj,graph,graphRef}){
     signatures[name].definitions={'object-schema':objectSchema}
   const fieldSchema={...objectSchema,type:'field-schema'}
   for(const name of ['core.fields.validateFields','core.fields.validateSchema'])
-    signatures[name].definitions={'field-schema':fieldSchema}
+    signatures[name].definitions={'field-schema':fieldSchema,'object-schema':objectSchema}
   signatures['core.dataset.importJsonl'].additionalFailures=['VALUE']
   const graphTypes={
     'graph-v1':{...graph,constraints:[
@@ -188,6 +189,7 @@ export function addCallDetails(signatures,{fields,obj,graph,graphRef}){
   })
   signatures['core.task.flow'].result.invoke=call({input:'domain-value'},'record',undefined,{mode:'promise'})
 
+  firstUse(signatures)
   signatures['core.media.probeMedia'].prerequisites={
     host:'authorized executor',program:'ffprobe',path:'authorized absolute file on executor',
     localBinding:{entry:'@kaicreator/de-executor',symbol:'local',parameter:'host.executor'}
