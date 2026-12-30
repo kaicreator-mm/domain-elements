@@ -157,7 +157,8 @@ test('R11 interaction reply declares action payload constraints',()=>{
     {when:{action:'text'},forbidden:['values']},
     {when:{action:'submit'},forbidden:['text']},
     {when:{action:['no-fit','reject','cancel']},forbidden:['text','values']},
-    {when:{action:'revise',present:'values'},nonEmpty:['values']}
+    {when:{action:'revise',present:'values'},nonEmpty:['values']},
+    {when:{action:['text','revise'],present:'text'},nonBlank:['text']}
   ])
   const value=contract('agent.candidate.mapOutcome').signature.parameters[0].fields.find(f=>f.name==='value')
   assert.deepEqual(value.requiredWhen,{status:'COMPLETE'})
@@ -167,7 +168,9 @@ test('R11 interaction reply accepts an omitted field list as an empty schema',()
   const identity={decisionKey:'d',intentId:'q',revision:1}
   const response={...identity,action:'submit',values:{}}
   assert.deepEqual(interactionReply({...identity,actions:['submit']},response),response)
+  assert.throws(()=>interactionReply({...identity,actions:['submit'],fields:null},response),TypeError)
   assert.throws(()=>interactionReply({...identity,actions:['text']},{...identity,action:'text'}),{code:'SHAPE'})
+  assert.throws(()=>interactionReply({...identity,actions:['text']},{...identity,action:'text',text:' \n\t'}),{code:'TEXT'})
 })
 
 test('R11 pure entries do not request host callback authority',()=>{

@@ -93,7 +93,8 @@ const interactionResponse={
     {when:{action:'text'},forbidden:['values']},
     {when:{action:'submit'},forbidden:['text']},
     {when:{action:['no-fit','reject','cancel']},forbidden:['text','values']},
-    {when:{action:'revise',present:'values'},nonEmpty:['values']}
+    {when:{action:'revise',present:'values'},nonEmpty:['values']},
+    {when:{action:['text','revise'],present:'text'},nonBlank:['text']}
   ]
 }
 add('core.fields.interactionReply','校验交互回复',{prompt:obj({...decision,actions:'string[]','fields?':'field[]'}),response:interactionResponse},'interaction-reply','STALE ACTION LIMIT')

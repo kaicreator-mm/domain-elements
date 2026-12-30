@@ -28,7 +28,7 @@ de connect core.record.sqliteRecords core.search.sqliteSearch
 | signature.mode | 55 个 sync、5 个 promise、1 个 async-iterable。后两者的 result 分别描述等待后的值和每次产出的事件 |
 | parameters | 数组下标是 JS 参数位置。name 是调用说明中的名称。required 表示是否必须由调用方提供，省略中间参数须保留 undefined 位置 |
 | fields | 对象属性或数组元素属性，亦有独立 required。requiredWhen 描述条件必填项，例如 Markdown 需要 parser、COMPLETE 需要 value |
-| constraints | 补充跨字段静态约束。when 为条件，exactlyOneOf 为二选一，forbidden 为禁止字段，nonEmpty 为非空对象；仍不是可执行校验器 |
+| constraints | 补充跨字段静态约束。when 为条件，exactlyOneOf 为二选一，forbidden 为禁止字段，nonEmpty 为非空对象，nonBlank 为非空白字符串；仍不是可执行校验器 |
 | type | 名义类型。竖线分隔候选，方括号后缀表示数组。true 和 false 表示字面量。callback、HTMLElement、Map、DatabaseSync、AbortSignal 均由宿主提供 |
 | result | 结果类型及可用的 fields、methods、variants 或 conformsTo。方法名描述可用能力，具体方法参数查包说明和实现 |
 | failures | 常见错误码或失败类别，包括后续调用返回接口时可能产生的错误。校验失败也可能通过结果分支返回 |
