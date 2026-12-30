@@ -6,6 +6,7 @@
     "node": ">=24"
   },
   "exports": {
+    "./source-evidence": "./source-evidence.mjs",
     ".": "./index.mjs",
     "./task": "./task.mjs",
     "./history": "./history.mjs",
@@ -28,6 +29,7 @@
   },
   "files": [
     "*.mjs",
+    "*.d.mts",
     "elements.json",
     "SKILL.md"
   ]
