@@ -107,7 +107,12 @@
       "分页",
       "list",
       "table",
-      "pagination"
+      "pagination",
+      "paginated list",
+      "list view",
+      "local records",
+      "分页列表",
+      "本地记录"
     ],
     "avoid": "Remote queries or nested records",
     "capabilities": [

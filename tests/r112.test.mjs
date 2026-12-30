@@ -107,3 +107,25 @@ test('R11.2 distinguish returned errors, message-only errors and coded errors',(
   const {example,constraints}=contract('ui.list.page').usage
   assert.throws(()=>listPage({...example,sort:'missing_column'}),{code:constraints[0].code})
 })
+
+test('R11.2 first-call guidance exposes concrete validation, graph and layout semantics',()=>{
+  const codes=x=>new Set([...x.failures??[],...x.additionalFailures??[]])
+  for(const id of ['core.fields.validateFields','core.fields.validateSchema']){
+    for(const code of ['LENGTH','ENUM','UNKNOWN_FIELD'])assert.ok(codes(sig(id)).has(code),id+' '+code)
+    assert.match(sig(id).guidance.path,/string.*integer|integer.*string/)
+  }
+  for(const method of ['create','update'])for(const code of ['LENGTH','ENUM','UNKNOWN_FIELD'])
+    assert.ok(codes(sig('core.record.sqliteRecords').result.calls[method]).has(code),method+' '+code)
+  for(const code of ['LENGTH','ENUM','RANGE'])assert.ok(codes(sig('core.dataset.importJsonl')).has(code),'dataset '+code)
+  for(const code of ['ENUM','RANGE'])assert.ok(codes(sig('core.config.config')).has(code),'config '+code)
+  assert.match(sig('data.batch.distinctBatches').guidance.maxRows,/message.*LIMIT|LIMIT.*message/)
+  assert.match(sig('core.dag.analyzeDag').guidance.cycles,/cycles\[\]\.members.*blocked|blocked.*cycles\[\]\.members/)
+  const diff=sig('core.graph-change.graphDiff').guidance
+  for(const key of ['direct','potential','recheck'])assert.equal(typeof diff[key],'string')
+  assert.match(sig('core.localization.localization').guidance.lookup,/text.*locale/)
+  assert.match(sig('core.localization.localization').guidance.nested,/MESSAGE/)
+  assert.match(sig('ui.graph.layeredLayout').guidance.value,/object/i)
+  assert.throws(()=>layeredLayout(null),{code:'invalid-layers'})
+  assert.throws(()=>layeredLayout([['a'],null]),{code:'invalid-layers'})
+  assert.ok(discover('paginated local records').slice(0,3).some(x=>x.id==='ui.list.page'))
+})

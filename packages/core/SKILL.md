@@ -38,9 +38,30 @@ selectionIndex returns a locator validator, and flowTask returns an async
 event function, not an object with consume.
 
 structuredTask advance events may bind taskId to the current instance and carry
-a canonical proposal of values. Edits require nonempty values. follow requires
-a distinct successor id and a previous instance that is no longer draft (or has
+a canonical proposal of values. Edits require nonempty values. follow requires a
+distinct successor id and a previous instance that is no longer draft (or has
 exhausted maxMessages); cancelled predecessors create a retries relation.
+
+## R11.2 concrete errors and result semantics
+
+Value mismatches are not collapsed into SCHEMA, PREFERENCE or SHAPE. Read the
+actual error code: string length failures use LENGTH, closed enums use ENUM,
+numeric bounds use RANGE, wrong scalar values use VALUE and unknown object keys
+use UNKNOWN_FIELD. Record, Config and JSONL imports preserve these delegated
+validation codes; JSONL row errors also carry error.line. validateSchema returns
+error.path as string property keys and integer array indices. Array shape and
+uniqueness failures identify the array property, while item validation adds its
+index. Invalid schemas throw separately. validateFields throws rather than
+returning {ok,error}. Plain Error failures such as distinctBatches maxRows use
+error.message (LIMIT) and have no error.code.
+
+For analyzeDag, cycles[].members contains the cycle members; blocked contains
+only non-cycle nodes downstream of a cycle. For graphDiff, direct contains the
+changed nodes and immediate edge/order effects, potential contains data-edge
+downstream nodes, and recheck contains control-edge downstream nodes. Read the
+concrete validator error rather than assuming an umbrella SHAPE code.
+localization.lookup returns {text,locale} on a hit and null on a miss; nested
+message objects throw MESSAGE.
 
 ## R10.4 Schema and scoped storage
 

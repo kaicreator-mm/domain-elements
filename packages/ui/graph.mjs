@@ -16,6 +16,8 @@ export function renderers(){
   },get:(kind,name)=>entries.get(kind+':'+name)}
 }
 export function layeredLayout(layers,{width=210,height=100,gap=68,direction='right'}={}){
+  if(!Array.isArray(layers)||!layers.every(layer=>Array.isArray(layer)&&layer.every(id=>typeof id==='string'&&id.length>0)))
+    throw Object.assign(new TypeError('invalid-layers'),{code:'invalid-layers'})
   const points=new Map(),vertical=direction==='down'
   const breadth=Math.max(1,...layers.map(l=>l.length))
   layers.forEach((layer,i)=>layer.forEach((id,j)=>{
