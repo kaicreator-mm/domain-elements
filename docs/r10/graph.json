@@ -1,0 +1,299 @@
+{
+  "schema": "graph.v1",
+  "ref": {
+    "host": "de",
+    "scope": "architecture",
+    "graphId": "r10",
+    "revision": "1"
+  },
+  "sourceDigest": "adb87d8e85b9382e0b58c7df3a019591e9b57645ae467e2270d70488859f1e45",
+  "nodes": [
+    {
+      "id": "S01",
+      "label": "Schema · 结构校验",
+      "ports": []
+    },
+    {
+      "id": "S02",
+      "label": "Storage · 作用域键值存储",
+      "ports": []
+    },
+    {
+      "id": "S03",
+      "label": "Record · 记录与分页",
+      "ports": []
+    },
+    {
+      "id": "APP01",
+      "label": "Config · 配置和偏好",
+      "ports": []
+    },
+    {
+      "id": "APP02",
+      "label": "Localization · 本地化",
+      "ports": []
+    },
+    {
+      "id": "D01",
+      "label": "Search · 文本检索",
+      "ports": []
+    },
+    {
+      "id": "C01",
+      "label": "Document · 文本与 Markdown 导入",
+      "ports": []
+    },
+    {
+      "id": "O01",
+      "label": "Artifact · 非 Git 来源",
+      "ports": []
+    },
+    {
+      "id": "I01",
+      "label": "Model · 结构化生成",
+      "ports": []
+    },
+    {
+      "id": "U01",
+      "label": "Progress · 进度与反馈",
+      "ports": []
+    },
+    {
+      "id": "D02",
+      "label": "Dataset · JSONL 批次导入",
+      "ports": []
+    },
+    {
+      "id": "C02",
+      "label": "Media · 音视频属性",
+      "ports": []
+    },
+    {
+      "id": "V01",
+      "label": "组合消费验证",
+      "ports": []
+    }
+  ],
+  "edges": [
+    {
+      "id": "S01-S03",
+      "kind": "control",
+      "from": {
+        "node": "S01"
+      },
+      "to": {
+        "node": "S03"
+      }
+    },
+    {
+      "id": "S02-S03",
+      "kind": "control",
+      "from": {
+        "node": "S02"
+      },
+      "to": {
+        "node": "S03"
+      }
+    },
+    {
+      "id": "S01-APP01",
+      "kind": "control",
+      "from": {
+        "node": "S01"
+      },
+      "to": {
+        "node": "APP01"
+      }
+    },
+    {
+      "id": "S02-APP01",
+      "kind": "control",
+      "from": {
+        "node": "S02"
+      },
+      "to": {
+        "node": "APP01"
+      }
+    },
+    {
+      "id": "APP01-APP02",
+      "kind": "control",
+      "from": {
+        "node": "APP01"
+      },
+      "to": {
+        "node": "APP02"
+      }
+    },
+    {
+      "id": "S03-D01",
+      "kind": "control",
+      "from": {
+        "node": "S03"
+      },
+      "to": {
+        "node": "D01"
+      }
+    },
+    {
+      "id": "S01-C01",
+      "kind": "control",
+      "from": {
+        "node": "S01"
+      },
+      "to": {
+        "node": "C01"
+      }
+    },
+    {
+      "id": "S01-O01",
+      "kind": "control",
+      "from": {
+        "node": "S01"
+      },
+      "to": {
+        "node": "O01"
+      }
+    },
+    {
+      "id": "S01-I01",
+      "kind": "control",
+      "from": {
+        "node": "S01"
+      },
+      "to": {
+        "node": "I01"
+      }
+    },
+    {
+      "id": "APP01-I01",
+      "kind": "control",
+      "from": {
+        "node": "APP01"
+      },
+      "to": {
+        "node": "I01"
+      }
+    },
+    {
+      "id": "S01-U01",
+      "kind": "control",
+      "from": {
+        "node": "S01"
+      },
+      "to": {
+        "node": "U01"
+      }
+    },
+    {
+      "id": "S01-D02",
+      "kind": "control",
+      "from": {
+        "node": "S01"
+      },
+      "to": {
+        "node": "D02"
+      }
+    },
+    {
+      "id": "O01-D02",
+      "kind": "control",
+      "from": {
+        "node": "O01"
+      },
+      "to": {
+        "node": "D02"
+      }
+    },
+    {
+      "id": "S01-C02",
+      "kind": "control",
+      "from": {
+        "node": "S01"
+      },
+      "to": {
+        "node": "C02"
+      }
+    },
+    {
+      "id": "APP02-V01",
+      "kind": "control",
+      "from": {
+        "node": "APP02"
+      },
+      "to": {
+        "node": "V01"
+      }
+    },
+    {
+      "id": "D01-V01",
+      "kind": "control",
+      "from": {
+        "node": "D01"
+      },
+      "to": {
+        "node": "V01"
+      }
+    },
+    {
+      "id": "C01-V01",
+      "kind": "control",
+      "from": {
+        "node": "C01"
+      },
+      "to": {
+        "node": "V01"
+      }
+    },
+    {
+      "id": "O01-V01",
+      "kind": "control",
+      "from": {
+        "node": "O01"
+      },
+      "to": {
+        "node": "V01"
+      }
+    },
+    {
+      "id": "I01-V01",
+      "kind": "control",
+      "from": {
+        "node": "I01"
+      },
+      "to": {
+        "node": "V01"
+      }
+    },
+    {
+      "id": "U01-V01",
+      "kind": "control",
+      "from": {
+        "node": "U01"
+      },
+      "to": {
+        "node": "V01"
+      }
+    },
+    {
+      "id": "D02-V01",
+      "kind": "control",
+      "from": {
+        "node": "D02"
+      },
+      "to": {
+        "node": "V01"
+      }
+    },
+    {
+      "id": "C02-V01",
+      "kind": "control",
+      "from": {
+        "node": "C02"
+      },
+      "to": {
+        "node": "V01"
+      }
+    }
+  ]
+}

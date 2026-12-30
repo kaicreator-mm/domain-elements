@@ -67,3 +67,26 @@ Domain Application Elements Library 为领域应用提供可独立使用、组�
 依次比较已有 Element、标准库、成熟 SDK、CLI 和服务。按需记录版本与许可证、离线能力、客户端与服务端兼容性、错误保真、资源释放与换用成本。已有 SQLite 与内存适配可用于对照，SQLite 事务归 Host。文本检索优先验证 FTS5 的实际分词效果，尤其是中文及缅文。候选依赖不自动安装。
 
 每个建设节点提交一个可复用合同、至少一个真实后端、正常和异常用例、跨项目消费例、Skill 与效果声明。前端纯逻辑无需后端。没有跨领域证据的专用部分保持候选。失败记录包含输入边界、判断依据、替代方案和复验结果。
+
+## 如何使用这份清单
+
+在仓库根目录运行。查询只读，返回原始描述符及 category、family、action、why。组件索引仍是执行合同的唯一来源。
+
+~~~sh
+npm run --silent r10:find -- Schema
+npm run --silent r10:find -- 文件
+npm run --silent r10:check
+node packages/cli/de.mjs dag < docs/r10/graph.json
+npm run --silent r10:ready
+~~~
+
+编辑 groups.json 中的映射或 roadmap.json 中的候选后，运行 npm run r10:render 生成 inventory.md、plan.md 与 graph.json。不要手动修改生成物。R10.1–R10.3 使用架构节点 A01–A10，后续建设节点使用单独编号。图层描述依赖，批次描述建议的交付顺序。
+
+## 下一步仅做 R10.4
+
+| 节点 | 首次使用 | 交付切片 | 暂缓 |
+|---|---|---|---|
+| S01 Schema | 任务字段、语言练习答案、媒体参数 | 复用 core.fields.validateFields，先把嵌套字段的失败位置和错误码稳定下来，证明旧表单行为保持一致 | 完整 JSON Schema 方言、专用考试规则 |
+| S02 Storage | 学习进度、工程偏好、实验游标 | 相同作用域和键在内存与 SQLite 上得到相同结果，覆盖缺键、删除、重开、跨用户隔离和授权拒绝 | 分布式缓存、同步引擎、专用账号体系 |
+
+两项可以独立推进。把 S01 和 S02 同批交付的原因是五个场景都需要校验和持久化，且两者共同解锁 Record 与 Config。S02 需要单独验证客户端环境，Node SQLite 结果不能代表移动设备。此轮不把后续节点标记为通过。

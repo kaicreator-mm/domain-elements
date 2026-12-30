@@ -15,6 +15,10 @@
     "ready": "node tools/tasks.mjs ready",
     "dag": "node tools/tasks.mjs render",
     "test": "node --test tests/*.test.mjs",
-    "check": "node tools/catalog.mjs --check && node tools/tasks.mjs check && npm test"
+    "check": "node tools/catalog.mjs --check && node tools/tasks.mjs check && node tools/r10.mjs check && npm test",
+    "r10:render": "node tools/r10.mjs render",
+    "r10:check": "node tools/r10.mjs check",
+    "r10:ready": "node tools/r10.mjs ready",
+    "r10:find": "node tools/r10.mjs find"
   }
 }

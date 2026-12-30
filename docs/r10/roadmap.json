@@ -1,0 +1,32 @@
+{
+  "scenarios": {
+    "Tally":"填写任务字段 → 保存记录 → 检索项目 → 在任务图中复核",
+    "xLearn":"切换界面语言 → 查词并播放例句 → 提交练习 → 离线保存进度",
+    "Model":"导入样本 → 校验配方 → 执行作业 → 固定模型与评价报告",
+    "Media":"导入素材 → 探测媒体属性 → 处理并展示进度 → 保存输出",
+    "Knowledge":"导入资料 → 解析文档 → 建索引并检索 → 引用来源"
+  },
+  "existing":[
+    {"scope":"单文件读写及内容校验","coverage":"DDDDD","reuse":["file.read","file.write","file.verify"]},
+    {"scope":"表单字段展示与回复","coverage":"DDDDD","reuse":["ui.form.mountFields","core.fields.interactionReply"]},
+    {"scope":"文本规范化与去重","coverage":"DDD-D","reuse":["data.text.normalize","data.text.dedup"]},
+    {"scope":"有向依赖分析","coverage":"D-DD-","reuse":["core.dag.analyzeDag"]},
+    {"scope":"Linux 用户作业与查证","coverage":"D-DDD","reuse":["job.submit","job.result"]},
+    {"scope":"HTTP 有界请求与读取","coverage":"DDDDD","reuse":["net.http.request","net.http.stream"]}
+  ],
+  "tasks":[
+    {"id":"S01","batch":"R10.4","category":"Data","scope":"Schema · 结构校验","coverage":"PPPPP","reuse":["core.fields.validateFields"],"deps":[],"gap":"现有字段合同缺少可移植的错误定位","backend":"现有字段校验器，评估 JSON Schema 适配","accept":"任务与练习同用嵌套对象和数组，缺字段、越界及未知字段返回路径和错误码"},
+    {"id":"S02","batch":"R10.4","category":"Infrastructure","scope":"Storage · 作用域键值存储","coverage":"PPPPP","reuse":["core.history.memory","core.history.sqlite","core.storage.scopedHistory"],"deps":[],"gap":"历史和图存储绑定专用结构，缺通用存取合同","backend":"Map、node:sqlite","accept":"两个后端通过相同读写、删除、缺键、跨空间隔离测试，数据库重开后可读"},
+    {"id":"S03","batch":"R10.5","category":"Data","scope":"Record · 记录与分页","coverage":"MMMMM","reuse":[],"deps":["S01","S02"],"gap":"缺可校验的通用记录集合","backend":"S02 与 SQLite 索引","accept":"学习记录与任务条目共用稳定排序分页，重复 ID 和过期更新被拒绝"},
+    {"id":"APP01","batch":"R10.5","category":"Application","scope":"Config · 配置和偏好","coverage":"MMMMM","reuse":[],"deps":["S01","S02"],"gap":"缺分层配置与偏好覆盖","backend":"S01 与 S02","accept":"默认值、应用值与用户覆盖可追溯，验证重置和用户隔离，不持久化凭据"},
+    {"id":"APP02","batch":"R10.6","category":"Application","scope":"Localization · 本地化","coverage":"MM-MM","reuse":[],"deps":["APP01"],"gap":"缺语言回退和格式化合同","backend":"Intl 与宿主词典","accept":"中缅英缺词回退可预测，验证数字、日期与用户语言切换"},
+    {"id":"D01","batch":"R10.6","category":"Data","scope":"Search · 文本检索","coverage":"MM-MM","reuse":[],"deps":["S03"],"gap":"组件检索不能直接用于用户资料","backend":"SQLite FTS5 与分词适配","accept":"任务、词典与资料库可按作用域查找，报告中文及缅文召回与漏检，验证空结果"},
+    {"id":"C01","batch":"R10.6","category":"Content","scope":"Document · 文本与 Markdown 导入","coverage":"MMM-M","reuse":["file.read"],"deps":["S01"],"gap":"只有字节流，缺可引用内容块","backend":"TextDecoder 与 CommonMark 解析库","accept":"资料与课程保留段落定位，异常编码和超限输入不发布部分内容"},
+    {"id":"O01","batch":"R10.6","category":"Operation","scope":"Artifact · 非 Git 来源","coverage":"-PPPP","reuse":["artifact.create","artifact.resolve","artifact.verify"],"deps":["S01"],"gap":"现有来源要求 Git commit/tree","backend":"R4 清单与 File，新增独立来源版本","accept":"本地资料和媒体成果无需伪造 Git 来源，摘要篡改拒绝，旧引用仍可验真"},
+    {"id":"I01","batch":"R10.7","category":"Intelligence","scope":"Model · 结构化生成","coverage":"PPP-P","reuse":["agent.llm.fields","net.http.stream"],"deps":["S01","APP01"],"gap":"已有路由及结果解析，缺推理后端统一调用","backend":"成熟模型 SDK 或兼容 HTTP 接口","accept":"两个应用共用同一结构合同，拒绝截断和无效结果，模型选择交给宿主与 Workflow"},
+    {"id":"U01","batch":"R10.5","category":"Interaction","scope":"Progress · 进度与反馈","coverage":"PPPPP","reuse":["ui.messages","ui.lifecycle.controlledMount"],"deps":["S01"],"gap":"缺独立进度交互","backend":"原生 progress 与既有 UI 生命周期","accept":"学习与作业均可显示未知进度、取消和失败，卸载后无残余订阅"},
+    {"id":"D02","batch":"R10.7","category":"Data","scope":"Dataset · JSONL 批次导入","coverage":"-PP-P","reuse":["data.batch.distinctBatches","file.read"],"deps":["S01","O01"],"gap":"当前仅覆盖去重，缺流式记录解析与出处","backend":"Node 流和 JSON.parse","accept":"跨块中文、错误行号、取消、中断不发布与数据来源校验通过"},
+    {"id":"C02","batch":"R10.7","category":"Content","scope":"Media · 音视频属性","coverage":"-M-M-","reuse":["executor.run"],"deps":["S01"],"gap":"缺媒体格式、流与时长元数据","backend":"ffprobe CLI","accept":"课程音频和视频素材共用合同，缺工具或损坏文件明确失败"},
+    {"id":"V01","batch":"R10.8","category":"Application","scope":"组合消费验证","coverage":"MMMMM","reuse":["ui.form.mountFields","file.verify"],"deps":["APP02","D01","C01","O01","I01","U01","D02","C02"],"gap":"需验证跨领域应用可替换性","backend":"独立消费项目与离线打包","accept":"五条参考流程分别记录调用、失败与归属，至少两种领域验证同一基础合同，未验证项单列"}
+  ]
+}
