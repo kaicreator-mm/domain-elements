@@ -80,3 +80,5 @@ export function findTitles(db,scope,authorize,schema,query){
 - 运行 `node examples/r11/compose.mjs`。[Node 消费示例](../../examples/r11/compose.mjs) 静态导入组件，用临时 SQLite、本地文件和合成数据实际执行全部 15 条支持 Node 的组合，再按连接描述逐项对账。
 - 用仅监听回环地址的静态服务器从仓库根目录打开 [浏览器消费页面](../../examples/r11/index.html)。首次载入后再点九次“再次验证”。Chromium 131.0.6778.0 下 10 轮均通过三条仅浏览器支持的组合，包含输入事件、草稿回读、过期卡片拒绝和挂载销毁。另回归 R10.8 页面的合成 WAV 播放、进度和表单状态 10 轮。未出现控制台、页面或请求错误。
 - 合计执行 18 条不同路径。没有调用在线模型、真实产品服务或业务数据。Windows 原生浏览器、Windows 离线包以及实际 LLM 对入口的选择质量未在本环境验证。
+
+后续独立 Windows、合同整改与 LLM 消费复审见 [独立增量审核与本地验证](INDEPENDENT_VALIDATION.md)。该轮合同与运行时门禁通过，LLM 消费为 PARTIAL。
