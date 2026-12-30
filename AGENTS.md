@@ -9,6 +9,10 @@ Agent-first capability library. Use Node 24 and npm workspaces. Read .agents/ski
 
 ## Capability design and review
 
-Apply [DE-P01–DE-P07](docs/design-principles.md) to new or changed Elements.
+Apply [DE-P01–DE-P10](docs/design-principles.md) to new or changed Elements.
 Record the existing capability search, mature backend choice, contracts, host effects,
 failure probes and adoption evidence. Keep optional Host operations outside de run.
+
+Use [the Domain App reference model](docs/r10/README.md) for classification.
+Start from application journeys across domains. Keep business decisions in the domain package.
+Use docs/r10/roadmap.json for R10 follow-up work. The original docs/tasks.json remains the bootstrap DAG.

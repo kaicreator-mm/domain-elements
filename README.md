@@ -1,10 +1,16 @@
 # Domain Elements
 
-面向 LLM 与编码 Agent 的离线能力库。当前工作版本 0.1.0-alpha.12，未发布。Node 24、npm 11、ESM；十二个能力包均无第三方 npm 运行依赖，无需 Tally、模型或网络服务。
+面向领域应用、Workflow 和 Agent 的通用能力库，支持离线发现与按需集成。当前工作版本 0.1.0-alpha.12，未发布。Node 24、npm 11、ESM；十二个能力包均无第三方 npm 运行依赖，无需 Tally、模型或网络服务。
+
+## R10 Domain App Element Architecture
+
+[十项设计原则](docs/design-principles.md) · [参考模型](docs/r10/README.md) · [92 项分类](docs/r10/inventory.md) · [覆盖与建设 DAG](docs/r10/plan.md)
+
+R10.1–R10.3 为设计与资产梳理。沿用 R9.1 接口、依赖和包版本。新增能力按批次分别验证。
 
 ## R9 Engineering Foundation
 
-[设计与评审七原则](docs/design-principles.md) · [R9 合同与验收](docs/r9/README.md)
+[设计与评审原则](docs/design-principles.md) · [R9 合同与验收](docs/r9/README.md)
 新增 Artifact、Git、Net HTTP、Job 共 16 项宿主操作，`de inspect` 共 92 个入口。同步 CLI 白名单保持 18 项。宿主按需提供 Git、Fetch 或 systemd，检索和离线安装不调用这些工具。
 
 ## R8 Executor 与 File
