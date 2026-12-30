@@ -1,3 +1,4 @@
+import {parseJson} from '@kaicreator/de-core/fields'
 function requireValue(ok,code){if(!ok)throw Object.assign(new Error(code),{code})}
 const statuses=['COMPLETE','ASK','WAIT','UNKNOWN','REJECT','FAILED']
 // Interpret results at the adapter boundary, never in the generic flowTask.
@@ -26,19 +27,7 @@ function bounded(value){
 export function decodeCandidate(raw,{issued,current,validate,previous,signal}){
   requireValue(!signal?.aborted&&matches(issued,current),'STALE')
   requireValue(typeof raw==='string'&&raw.length<=65536,'LIMIT')
-  let data
-  try{data=JSON.parse(raw)}catch{requireValue(false,'INVALID_JSON')}
-  // JSON syntax is already checked. Decode escaped property names before comparison.
-  const stack=[]
-  for(const [token] of raw.matchAll(/"(?:[^"\\]|\\.)*"\s*:?|[{}]/g)){
-    if(token==='{')stack.push(new Set())
-    else if(token==='}')stack.pop()
-    else if(token.endsWith(':')){
-      const name=JSON.parse(token.slice(0,-1))
-      requireValue(!stack.at(-1).has(name),'DUPLICATE_FIELD')
-      stack.at(-1).add(name)
-    }
-  }
+  const data=parseJson(raw)
   const value=bounded(data)
   requireValue(value&&typeof value==='object'&&!Array.isArray(value)&&
     validate(structuredClone(value),issued.dialect)===true,'SCHEMA')

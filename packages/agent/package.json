@@ -5,8 +5,18 @@
   "engines": {
     "node": ">=24"
   },
+  "dependencies": {
+    "@kaicreator/de-core": "0.1.0-alpha.12"
+  },
+  "peerDependenciesMeta": {
+    "@kaicreator/de-net": {"optional":true}
+  },
+  "peerDependencies": {
+    "@kaicreator/de-net": "0.1.0-alpha.12"
+  },
   "exports": {
     ".": "./index.mjs",
+    "./model": "./model.mjs",
     "./candidate": "./candidate.mjs"
   },
   "files": [

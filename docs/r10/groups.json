@@ -7,6 +7,7 @@
     ["Storage","generalize","内存与 SQLite 的图持久化和宿主事务，尚非通用记录库",["core.graph-store.memoryGraphStore","core.graph-store.sqliteGraphStore","core.storage.borrowedGraphStore"]]
   ],
   "Data": [
+    ["Dataset","keep","JSONL 逐行校验、分批暂存与原始摘要核对",["core.dataset.importJsonl"]],
     ["Search","keep","作用域内的 SQLite FTS5 字面子串匹配",["core.search.sqliteSearch"]],
     ["Record","keep","SQLite 记录校验、版本更新与游标分页",["core.record.sqliteRecords"]],
     ["Schema","keep","嵌套结构校验，返回首个错误的代码和字段路径",["core.fields.validateSchema"]],
@@ -16,9 +17,11 @@
     ["Dataset","keep","平行句对与跨批次去重",["data.pairs.dedup","data.batch.distinctBatches"]]
   ],
   "Content": [
+    ["Media","keep","通过 Executor 调用 ffprobe 读取音视频流属性",["core.media.probeMedia"]],
     ["Document","keep","有界 UTF-8 和 Markdown 来源行块",["core.document.documentBlocks"]]
   ],
   "Intelligence": [
+    ["Model","keep","由宿主绑定兼容 HTTP 后端，结构化生成并校验",["agent.model.generate"]],
     ["Context","keep","上下文窗口和历史预算",["agent.context.window"]],
     ["Model","generalize","路由及回复字段解析，不含推理",["agent.llm.route","agent.llm.fields"]],
     ["Candidate","generalize","候选身份与终态解释，保留跨请求隔离",["agent.candidate.decodeCandidate","agent.candidate.mapOutcome"]],

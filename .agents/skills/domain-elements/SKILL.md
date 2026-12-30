@@ -46,3 +46,7 @@ package guides. Bind policies and cancellation in trusted Host code.
 For language selection, Record text lookup and text imports inspect localization,
 sqliteSearch and documentBlocks. See docs/r10/r106.md for the optional parser
 and scoped index lifecycle. Non-Git artifacts require explicit domain-artifact/v2.
+
+R10.7 Host bindings: inspect agent.model.generate, core.dataset.importJsonl
+and core.media.probeMedia. Read docs/r10/r107.md. No live model is required
+for the tests. Do not pass untrusted endpoints, executables or paths.

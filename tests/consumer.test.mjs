@@ -21,6 +21,11 @@ test('clean offline consumers: core only, then CLI plus core',t=>{
       assert.deepEqual(node(['--input-type=module','-e',
         'import {deduplicate} from "@kaicreator/de-data"; console.log(JSON.stringify(deduplicate(["A","A"])))']),['A'])
     } else {
+      assert.equal(node(['--input-type=module','-e',`
+        import {generate} from '@kaicreator/de-agent/model'
+        try{await generate({model:'offline'},{prompt:'JSON',schema:{type:'object',properties:{}}})}
+        catch(error){console.log(JSON.stringify(error.code))}
+      `]),'NET_UNAVAILABLE')
       const bin='node_modules/@kaicreator/domain-elements-cli/de.mjs'
       const id=node([bin,'search','去重']).result[0].id
       assert.equal(node([bin,'describe',id]).result.symbol,'deduplicate')

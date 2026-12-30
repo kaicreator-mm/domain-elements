@@ -34,7 +34,7 @@ test('fix gate: direct bundle, clean install and installed feedback without npm_
     assert.equal(typeof rclone,'function')
     assert.equal((await disk(process.cwd()).stat('package.json')).type,'file')
     assert.equal(inspect('上传')[0].id,'file.copy')
-    assert.equal(inspect().length,101)
+    assert.equal(inspect().length,104)
     import {validateSchema} from '@kaicreator/de-core/fields'
     import {memoryStorage,sqliteStorage} from '@kaicreator/de-core/kv'
     import {DatabaseSync} from 'node:sqlite'
@@ -70,6 +70,19 @@ test('fix gate: direct bundle, clean install and installed feedback without npm_
       scope:{projectId:'p',versionId:'1'},source:{kind:'file',id:'f',version:'1'}}
     const item=await create(host,{header,files:[{path:'doc.txt'}]})
     assert.equal((await verify(host,item)).verified,true)
+    import {generate} from '@kaicreator/de-agent/model'
+    import {importJsonl} from '@kaicreator/de-core/dataset'
+    import {probeMedia} from '@kaicreator/de-core/media'
+    const schema={type:'object',properties:{ok:{type:'boolean',required:true}}}
+    const payload=JSON.stringify({ok:true})
+    const net={origin:'http://localhost',methods:['POST'],fetch:async()=>new Response(JSON.stringify({
+      choices:[{finish_reason:'stop',message:{role:'assistant',content:payload}}]
+    }))}
+    assert.deepEqual(await generate({model:'offline',net},{prompt:'JSON',schema}),{ok:true})
+    const source={path:'x.jsonl',bytes:payload.length,sha256:(await import('node:crypto')).createHash('sha256').update(payload).digest('hex')}
+    const result=await importJsonl([Buffer.from(payload)],{source,schema},{stage(){},commit(){},rollback(){}})
+    assert.equal(result.rows,1)
+    await assert.rejects(probeMedia({},'relative'),{code:'PATH'})
     db.close()
     for(const name of ['artifact','git','net','job']){
       const pkg='@kaicreator/de-'+name

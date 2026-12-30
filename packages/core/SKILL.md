@@ -74,3 +74,19 @@ Keep secrets and arbitrary text outside this interface.
   source, never HTML. Options must be a plain object with only format, parser,
   maxBytes and maxBlocks; malformed or unknown options fail OPTIONS before reads.
   Do not publish partial results after errors.
+
+## R10.7 Dataset and Media
+
+Import importJsonl from @kaicreator/de-core/dataset. Supply byte chunks from
+File.read, {source,schema,batchSize} with a file descriptor from a trusted
+Artifact.resolve result, and a private sink with stage(batch), commit(receipt)
+and rollback(). Stage receives {line,value} rows. Keep all writes invisible
+until atomic commit. The Host owns the transaction and closes its resources.
+The optional fourth argument is an AbortSignal. Pass it to upstream operations
+too. Do not infer a successful import from stage calls.
+
+Import probeMedia from @kaicreator/de-core/media. Supply {executor,program,
+timeoutMs} and a Host-authorized absolute path on the selected target. The
+default executable is ffprobe. No URL, free flags, decoding or transcoding.
+durationSeconds may be null. Unknown remote termination is never success.
+See examples/r107 for real SQLite, File, Artifact and ffprobe probes.

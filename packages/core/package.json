@@ -22,6 +22,8 @@
     "./localization": "./localization.mjs",
     "./search": "./search.mjs",
     "./document": "./document.mjs",
+    "./dataset": "./dataset.mjs",
+    "./media": "./media.mjs",
     "./storage": "./storage.mjs"
   },
   "files": [

@@ -19,11 +19,11 @@ test('R10.1 principles and two independent field shapes reuse current validation
 })
 test('R10.2 every original descriptor survives with unchanged runtime contract',()=>{
   const rows=inventory()
-  assert.equal(rows.length,101)
+  assert.equal(rows.length,104)
   for(const {category,family,why,action,...descriptor} of rows)
     assert.deepEqual(descriptor,inspect().find(v=>v.id===descriptor.id))
-  assert.equal(rows.filter(r=>r.category==='Content').length,1)
-  for(const [use,n] of Object.entries({'json-sync':18,factory:44,mount:13,'host-only':26}))
+  assert.equal(rows.filter(r=>r.category==='Content').length,2)
+  for(const [use,n] of Object.entries({'json-sync':18,factory:44,mount:13,'host-only':29}))
     assert.equal(rows.filter(r=>r.use===use).length,n)
 })
 test('R10.2 duplicates, omissions and unknown ids fail closed',()=>{

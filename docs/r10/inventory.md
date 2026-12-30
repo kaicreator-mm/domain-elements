@@ -1,13 +1,13 @@
-# R10 · 101 项入口逐项归类
+# R10 · 104 项入口逐项归类
 
 来源为 [groups.json](groups.json) 与 当前 CLI 索引（R9.1 原有 92 项保持不变）。执行 npm run r10:render 更新。动作是后续建议，所有 ID 现阶段兼容。
 
 | 主类 | 入口数 | 逻辑域 |
 |---|---:|---|
 | Infrastructure | 16 | File、Executor、Net、Storage |
-| Data | 10 | Search、Record、Schema、Serialization、Text、Dataset |
-| Content | 1 | Document |
-| Intelligence | 8 | Context、Model、Candidate、Evaluation |
+| Data | 11 | Dataset、Search、Record、Schema、Serialization、Text |
+| Content | 2 | Media、Document |
+| Intelligence | 9 | Model、Context、Candidate、Evaluation |
 | Logic | 17 | Graph、DAG、Task、Draft |
 | Application | 5 | Localization、Config、History |
 | Interaction | 25 | Progress、Chat、Collection、Form、Editor、GraphView、TaskView、Lifecycle |
@@ -69,6 +69,14 @@ HTTP 有界请求及流式响应
 
 
 ## Data
+
+### Dataset · keep
+
+JSONL 逐行校验、分批暂存与原始摘要核对
+
+| 现有 ID | 使用形式 | 导入路径 | 导出符号 |
+|---|---|---|---|
+| `core.dataset.importJsonl` | `host-only` | `@kaicreator/de-core/dataset` | `importJsonl` |
 
 ### Search · keep
 
@@ -132,6 +140,14 @@ SQLite 记录校验、版本更新与游标分页
 
 ## Content
 
+### Media · keep
+
+通过 Executor 调用 ffprobe 读取音视频流属性
+
+| 现有 ID | 使用形式 | 导入路径 | 导出符号 |
+|---|---|---|---|
+| `core.media.probeMedia` | `host-only` | `@kaicreator/de-core/media` | `probeMedia` |
+
 ### Document · keep
 
 有界 UTF-8 和 Markdown 来源行块
@@ -142,6 +158,14 @@ SQLite 记录校验、版本更新与游标分页
 
 
 ## Intelligence
+
+### Model · keep
+
+由宿主绑定兼容 HTTP 后端，结构化生成并校验
+
+| 现有 ID | 使用形式 | 导入路径 | 导出符号 |
+|---|---|---|---|
+| `agent.model.generate` | `host-only` | `@kaicreator/de-agent/model` | `generate` |
 
 ### Context · keep
 
