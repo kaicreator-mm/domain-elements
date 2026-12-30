@@ -168,7 +168,17 @@ test('R11 interaction reply accepts an omitted field list as an empty schema',()
   const identity={decisionKey:'d',intentId:'q',revision:1}
   const response={...identity,action:'submit',values:{}}
   assert.deepEqual(interactionReply({...identity,actions:['submit']},response),response)
-  assert.throws(()=>interactionReply({...identity,actions:['submit'],fields:null},response),TypeError)
+  const replies=[
+    {...identity,action:'text',text:'x'},
+    {...identity,action:'revise',text:'x'},
+    {...identity,action:'revise',values:{title:'x'}},
+    response,
+    {...identity,action:'no-fit'},
+    {...identity,action:'reject'},
+    {...identity,action:'cancel'}
+  ]
+  for(const reply of replies)assert.throws(()=>interactionReply({...identity,actions:[reply.action],fields:null},reply),{code:'FIELDS'})
+  assert.throws(()=>interactionReply({...identity,actions:['text'],fields:{}},replies[0]),{code:'FIELDS'})
   assert.throws(()=>interactionReply({...identity,actions:['text']},{...identity,action:'text'}),{code:'SHAPE'})
   assert.throws(()=>interactionReply({...identity,actions:['text']},{...identity,action:'text',text:' \n\t'}),{code:'TEXT'})
 })

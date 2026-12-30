@@ -27,6 +27,7 @@ for legacy throwing validation. Do not pass JSON Schema documents directly.
 `submit` requires values; `revise` requires exactly one of text or nonempty values;
 `no-fit`, `reject` and `cancel` accept no payload. When values are used, an omitted
 `prompt.fields` is an empty field schema rather than a native iteration error.
+Explicit null or a non-array fields value is rejected with FIELDS for every action.
 
 Import memoryStorage or sqliteStorage from @kaicreator/de-core/kv. Pass a
 dedicated Map or open Node DatabaseSync, a trusted {host,tenant,actor,kind,target}

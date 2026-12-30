@@ -102,6 +102,8 @@ export function interactionReply(prompt,response){
     ['decisionKey','revision','intentId'].every(k=>prompt[k]===response[k]),'STALE')
   check(Array.isArray(prompt.actions)&&prompt.actions.includes(response.action)&&
     ['submit','revise','text','no-fit','reject','cancel'].includes(response.action),'ACTION')
+  const fields=prompt.fields===undefined?[]:prompt.fields
+  check(Array.isArray(fields),'FIELDS')
   const text=response.action==='text'||response.action==='revise'&&Object.hasOwn(response,'text')
   const values=!text&&['submit','revise'].includes(response.action)
   shape(response,['decisionKey','revision','intentId','action',...(text?['text']:values?['values']:[])])
@@ -109,7 +111,7 @@ export function interactionReply(prompt,response){
   if(values){
     check(record(response.values)&&(response.action!=='revise'||Object.keys(response.values).length),'VALUES')
     const properties=Object.create(null)
-    for(const f of (prompt.fields===undefined?[]:prompt.fields)){
+    for(const f of fields){
       check(safe(f.id)&&!Object.hasOwn(properties,f.id),'FIELD')
       if(f.kind==='file'&&Object.hasOwn(response.values,f.id))check(typeof response.values[f.id]==='string'&&response.values[f.id].trim(),'FILE')
       const opts=f.options?.map(o=>o.id)
