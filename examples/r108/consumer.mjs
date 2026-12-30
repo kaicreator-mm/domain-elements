@@ -142,4 +142,4 @@ async function knowledge(){
 }
 let db=new DatabaseSync('items.sqlite')
 try{tally();await learn();await model();await media();await knowledge()}
-finally{db.close()}
+finally{if(db.isOpen)db.close()}
