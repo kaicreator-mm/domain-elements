@@ -6,7 +6,8 @@ import {once} from 'node:events'
 import {createHash} from 'node:crypto'
 import {DatabaseSync} from 'node:sqlite'
 import {spawnSync} from 'node:child_process'
-import {mkdir, readFile, rm, writeFile} from 'node:fs/promises'
+import {tmpdir} from 'node:os'
+import {mkdtemp, mkdir, readFile, rm, writeFile} from 'node:fs/promises'
 import {dirname, join, resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {config} from '@kaicreator/de-core/config'
@@ -24,7 +25,7 @@ import {local as localFiles, read as readChunks, write as writeChunks, stat as s
 import {local as localExecutor} from '@kaicreator/de-executor'
 import {generate} from '@kaicreator/de-agent/model'
 
-const workRoot = 'D:\\xDev\\_tmp\\de-t107-validation-k3\\composition-work'
+const workRoot = await mkdtemp(join(tmpdir(), 'de-r107-composition-'))
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const scopeFor = (actor, kind, target) => ({host:'composition-r107', tenant:'synthetic', actor, kind, target})
 const allowActor = actor => scope => scope.actor === actor
@@ -73,8 +74,6 @@ function synthesizeWav({sampleRate = 16000, seconds = 1} = {}) {
 let db
 let evidence
 try {
-  await rm(workRoot, {recursive:true, force:true})
-  await mkdir(workRoot, {recursive:true})
   db = new DatabaseSync(join(workRoot, 'composition.sqlite'))
 
   // Chain 1: Config -> loopback Chat Completions -> Schema -> Record -> Search -> Artifact.

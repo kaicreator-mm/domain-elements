@@ -5,7 +5,8 @@ import assert from 'node:assert/strict'
 import {spawnSync} from 'node:child_process'
 import {createHash} from 'node:crypto'
 import {existsSync, createWriteStream} from 'node:fs'
-import {mkdir, rm, stat, unlink, writeFile} from 'node:fs/promises'
+import {tmpdir} from 'node:os'
+import {mkdtemp, mkdir, rm, stat, unlink, writeFile} from 'node:fs/promises'
 import {join, resolve as resolvePath} from 'node:path'
 import {performance} from 'node:perf_hooks'
 import {DatabaseSync} from 'node:sqlite'
@@ -14,7 +15,6 @@ import {create as createArtifact, resolve as resolveArtifact} from '@kaicreator/
 import {local, read} from '@kaicreator/de-file'
 import {importJsonl} from '@kaicreator/de-core/dataset'
 
-const DEFAULT_ROOT = 'D:\\xDev\\_tmp\\de-t107-validation-k3\\dataset-stress-work'
 const SCHEMA = {
   type: 'object',
   properties: {
@@ -114,29 +114,12 @@ function parseRootArg(argv) {
 }
 async function prepareWorkRoot() {
   const requestedArg = parseRootArg(process.argv.slice(2))
-  const defaultRoot = resolvePath(DEFAULT_ROOT)
-  if (!requestedArg) {
-    await rm(defaultRoot, {recursive: true, force: true, maxRetries: 10, retryDelay: 50})
-    await mkdir(defaultRoot, {recursive: true})
-    return {workDir: defaultRoot, requestedRoot: null, ownedRoot: true, defaultRoot}
-  }
-  const requestedRoot = resolvePath(requestedArg)
-  let alreadyExists = false
-  try {
-    const info = await stat(requestedRoot)
-    if (!info.isDirectory()) throw new Error(`root is not a directory: ${requestedRoot}`)
-    alreadyExists = true
-  } catch (error) {
-    if (error.code !== 'ENOENT') throw error
-  }
-  if (!alreadyExists) {
-    await mkdir(requestedRoot, {recursive: true})
-    return {workDir: requestedRoot, requestedRoot, ownedRoot: true, defaultRoot}
-  }
-  // A caller-owned directory is never deleted; work happens in a fresh child.
-  const child = join(requestedRoot, `dataset-stress-${process.pid}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`)
-  await mkdir(child)
-  return {workDir: child, requestedRoot, ownedRoot: false, defaultRoot}
+  const defaultRoot = tmpdir()
+  const requestedRoot = requestedArg ? resolvePath(requestedArg) : null
+  const parent = requestedRoot ?? defaultRoot
+  if (requestedRoot) await mkdir(parent, {recursive:true})
+  const workDir = await mkdtemp(join(parent, 'de-r107-dataset-'))
+  return {workDir, requestedRoot, ownedRoot: !requestedRoot, defaultRoot}
 }
 async function removeWorkRoot(info) {
   await rm(info.workDir, {recursive: true, force: true, maxRetries: 10, retryDelay: 100})

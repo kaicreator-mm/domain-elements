@@ -2,15 +2,15 @@
 // SSH Executor remote probes. Only touches the documented temp directories.
 import assert from 'node:assert/strict'
 import {spawnSync} from 'node:child_process'
-import {mkdir, readFile, rm, stat, writeFile} from 'node:fs/promises'
+import {tmpdir} from 'node:os'
+import {mkdtemp, mkdir, readFile, rm, stat, writeFile} from 'node:fs/promises'
 import {join} from 'node:path'
 import {release, type as osType} from 'node:os'
 import {isDeepStrictEqual} from 'node:util'
 import {local, ssh} from '@kaicreator/de-executor'
 import {probeMedia} from '@kaicreator/de-core/media'
 
-const WORK_ROOT = 'D:\\xDev\\_tmp\\de-t107-validation-k3\\media-validation-work'
-const SSH_HOST = '192.168.100.200'
+const SSH_HOST = process.env.DE_R107_SSH_HOST?.trim() || null
 const FFMPEG = process.env.FFMPEG || 'ffmpeg'
 const FFPROBE = process.env.FFPROBE || 'ffprobe'
 const PROBE_FORMATS = 'wav,flac,mp3,aac,ogg,opus,mov,mp4,m4a,3gp,3g2,mj2,matroska,webm,avi,mpeg,mpegts'
@@ -324,11 +324,12 @@ const VALID_PAYLOAD = {
 
 async function runWindowsPhase(summary, log) {
   const section = summary.windows
+  const WORK_ROOT = await mkdtemp(join(tmpdir(), 'de-r107-media-'))
+  section.workDir = WORK_ROOT
   const localBase = local()
   const tracked = track(localBase)
   const fixedCounter = {count: 0}
   try {
-    await rm(WORK_ROOT, {recursive: true, force: true})
     const sampleDir = join(WORK_ROOT, SPECIAL_DIR)
     const missingToolsDir = join(WORK_ROOT, 'missing-tools')
     const negativeDir = join(WORK_ROOT, 'negative 负例')
@@ -918,6 +919,13 @@ async function runWindowsPhase(summary, log) {
 
 async function runSshPhase(summary, log) {
   const section = summary.ssh
+  if (!SSH_HOST) {
+    section.status = 'skipped'
+    section.skipped = true
+    section.skippedReason = 'Set DE_R107_SSH_HOST to explicitly enable the remote probe'
+    log.skip('ssh.available', section.skippedReason)
+    return
+  }
   const sshExecutor = ssh({host: SSH_HOST})
   const tracked = track(sshExecutor)
   const fixedCounter = {count: 0}
@@ -1245,7 +1253,7 @@ const summary = {
   },
   windows: {
     ok: false,
-    workDir: WORK_ROOT,
+    workDir: null,
     workDirCleaned: false,
     tools: {},
     validMedia: [],
@@ -1256,7 +1264,7 @@ const summary = {
   ssh: {
     ok: false,
     status: 'not-run',
-    target: 'cc@192.168.100.200',
+    target: SSH_HOST,
     host: SSH_HOST,
     skipped: false,
     remoteDir: null,
