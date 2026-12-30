@@ -7,6 +7,7 @@
   },
   "dependencies": {"@kaicreator/de-core":"0.1.0-alpha.12"},
   "exports": {
+    "./table": "./table.mjs",
     ".": "./index.mjs",
     "./browser": "./browser.mjs",
     "./messages": "./messages.mjs",
@@ -21,6 +22,7 @@
   },
   "files": [
     "*.mjs",
+    "*.d.mts",
     "elements.json",
     "SKILL.md"
   ]
