@@ -1,3 +1,4 @@
+import {complete} from './signatures.mjs'
 import {readFileSync} from 'node:fs'
 import {HOST_SOURCES} from './packages.mjs'
 export const legacy=[
@@ -117,5 +118,5 @@ export function buildIndex(entries,versions){
     resolveEffects(descriptors,d.id,{runtime:d.runtime[0]==='browser'?'browser':'node',
       allow:['dom','host-callback','storage','network','process','model']})
   }
-  return {legacy,descriptors}
+  return {legacy,descriptors,signatures:complete(descriptors)}
 }

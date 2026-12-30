@@ -42,23 +42,23 @@ V01 evidence covers CLI examples, direct consumer calls, browser fixtures (DOM),
 | ui.chat.page | @kaicreator/de-ui · chatPage | CLI | json-sync | chat-query-v1@1 → chat-view-v1@1 | node / – | – |
 | ui.dag.page | @kaicreator/de-ui · dagPage | CLI | json-sync | task-graph-v1@1 → dag-view-v1@1 | node / – | – |
 | ui.list.page | @kaicreator/de-ui · listPage | CLI | json-sync | list-query-v1@1 → list-view-v1@1 | node / – | – |
-| ui.graph.mountGraph | @kaicreator/de-ui/graph · mountGraph | import | mount | – → – | browser / dom, host-callback | – |
-| ui.graph.renderers | @kaicreator/de-ui/graph · renderers | import | factory | – → – | portable / host-callback | – |
-| ui.graph.layeredLayout | @kaicreator/de-ui/graph · layeredLayout | import | factory | – → – | portable / host-callback | – |
-| ui.graph-editor.draftJournal | @kaicreator/de-ui/graph-editor · draftJournal | import | factory | – → – | portable / host-callback | – |
-| ui.graph-editor.mountGraphEditor | @kaicreator/de-ui/graph-editor · mountGraphEditor | import | mount | – → – | browser / dom, host-callback | – |
-| ui.task-dag.mountTaskDag | @kaicreator/de-ui/task-dag · mountTaskDag | import | mount | – → – | browser / dom, host-callback | ui.graph.mountGraph@1 |
-| ui.task-dag.mountReview | @kaicreator/de-ui/task-dag · mountReview | import | mount | – → – | browser / dom, host-callback | – |
-| ui.task-dag.registerDagCard | @kaicreator/de-ui/task-dag · registerDagCard | import | mount | – → – | browser / dom, host-callback | ui.registry@1 |
-| ui.editor | @kaicreator/de-ui/messages · mountEditor | import | mount | – → – | browser / dom, host-callback | – |
-| ui.messages | @kaicreator/de-ui/messages · mountMessages | import | mount | – → – | browser / dom, host-callback | – |
-| ui.form | @kaicreator/de-ui/messages · mountForm | import | mount | – → – | browser / dom, host-callback | – |
-| ui.registry | @kaicreator/de-ui/messages · elementRegistry | import | factory | – → – | browser / dom, host-callback | – |
-| ui.history | @kaicreator/de-ui/messages · messageStore | import | factory | – → – | portable / host-callback | – |
-| ui.form.mountFields | @kaicreator/de-ui/form · mountFields | DOM | mount | – → – | browser / dom, host-callback | – |
-| ui.form.fieldRegistry | @kaicreator/de-ui/form · fieldRegistry | DOM | factory | – → – | portable / host-callback | – |
-| ui.editor.mountDraftEditor | @kaicreator/de-ui/editor · mountDraftEditor | import | mount | – → – | browser / dom, host-callback | – |
-| ui.collection.collection | @kaicreator/de-ui/collection · collection | import | factory | – → – | portable / host-callback | – |
-| ui.collection.mountCollection | @kaicreator/de-ui/collection · mountCollection | import | mount | – → – | browser / dom, host-callback | – |
-| ui.lifecycle.controlledMount | @kaicreator/de-ui/lifecycle · controlledMount | import | mount | – → – | browser / dom, host-callback | – |
-| ui.progress.mountProgress | @kaicreator/de-ui/progress · mountProgress | DOM | mount | – → – | browser / dom, host-callback | – |
+| ui.graph.mountGraph | @kaicreator/de-ui/graph · mountGraph | import | mount | ui.graph.mountGraph.args@1 → graph-view@1 | browser / dom, host-callback | – |
+| ui.graph.renderers | @kaicreator/de-ui/graph · renderers | import | factory | ui.graph.renderers.args@1 → graph-renderers@1 | portable / host-callback | – |
+| ui.graph.layeredLayout | @kaicreator/de-ui/graph · layeredLayout | import | factory | ui.graph.layeredLayout.args@1 → layout-map@1 | portable / host-callback | – |
+| ui.graph-editor.draftJournal | @kaicreator/de-ui/graph-editor · draftJournal | import | factory | ui.graph-editor.draftJournal.args@1 → draft-journal@1 | portable / host-callback | – |
+| ui.graph-editor.mountGraphEditor | @kaicreator/de-ui/graph-editor · mountGraphEditor | import | mount | ui.graph-editor.mountGraphEditor.args@1 → mount-handle@1 | browser / dom, host-callback | – |
+| ui.task-dag.mountTaskDag | @kaicreator/de-ui/task-dag · mountTaskDag | import | mount | ui.task-dag.mountTaskDag.args@1 → graph-view@1 | browser / dom, host-callback | ui.graph.mountGraph@1 |
+| ui.task-dag.mountReview | @kaicreator/de-ui/task-dag · mountReview | import | mount | ui.task-dag.mountReview.args@1 → mount-handle@1 | browser / dom, host-callback | – |
+| ui.task-dag.registerDagCard | @kaicreator/de-ui/task-dag · registerDagCard | import | mount | ui.task-dag.registerDagCard.args@1 → element-registry@1 | browser / dom, host-callback | ui.registry@1 |
+| ui.editor | @kaicreator/de-ui/messages · mountEditor | import | mount | ui.editor.args@1 → editor-handle@1 | browser / dom, host-callback | – |
+| ui.messages | @kaicreator/de-ui/messages · mountMessages | import | mount | ui.messages.args@1 → messages-view@1 | browser / dom, host-callback | – |
+| ui.form | @kaicreator/de-ui/messages · mountForm | import | mount | ui.form.args@1 → form-view@1 | browser / dom, host-callback | – |
+| ui.registry | @kaicreator/de-ui/messages · elementRegistry | import | factory | ui.registry.args@1 → element-registry@1 | browser / dom, host-callback | – |
+| ui.history | @kaicreator/de-ui/messages · messageStore | import | factory | ui.history.args@1 → message-window@1 | portable / host-callback | – |
+| ui.form.mountFields | @kaicreator/de-ui/form · mountFields | DOM | mount | ui.form.mountFields.args@1 → fields-view@1 | browser / dom, host-callback | – |
+| ui.form.fieldRegistry | @kaicreator/de-ui/form · fieldRegistry | DOM | factory | ui.form.fieldRegistry.args@1 → field-registry@1 | portable / host-callback | – |
+| ui.editor.mountDraftEditor | @kaicreator/de-ui/editor · mountDraftEditor | import | mount | ui.editor.mountDraftEditor.args@1 → draft-view@1 | browser / dom, host-callback | – |
+| ui.collection.collection | @kaicreator/de-ui/collection · collection | import | factory | ui.collection.collection.args@1 → collection-controller@1 | portable / host-callback | – |
+| ui.collection.mountCollection | @kaicreator/de-ui/collection · mountCollection | import | mount | ui.collection.mountCollection.args@1 → collection-view@1 | browser / dom, host-callback | – |
+| ui.lifecycle.controlledMount | @kaicreator/de-ui/lifecycle · controlledMount | import | mount | ui.lifecycle.controlledMount.args@1 → controlled-view@1 | browser / dom, host-callback | – |
+| ui.progress.mountProgress | @kaicreator/de-ui/progress · mountProgress | DOM | mount | ui.progress.mountProgress.args@1 → progress-view@1 | browser / dom, host-callback | – |

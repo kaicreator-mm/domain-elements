@@ -18,4 +18,4 @@ V01 evidence covers CLI examples, direct consumer calls, browser fixtures (DOM),
 | data.text.dedup | @kaicreator/de-data · deduplicate | CLI | json-sync | text-lines-v1@1 → text-lines-v1@1 | node / – | – |
 | data.text.nonempty | @kaicreator/de-data · nonempty | CLI | json-sync | text-lines-v1@1 → text-lines-v1@1 | node / – | – |
 | data.text.normalize | @kaicreator/de-data · normalize | CLI | json-sync | text-lines-v1@1 → text-lines-v1@1 | node / – | – |
-| data.batch.distinctBatches | @kaicreator/de-data/batch · distinctBatches | import | factory | – → – | portable / host-callback | – |
+| data.batch.distinctBatches | @kaicreator/de-data/batch · distinctBatches | import | factory | data.batch.distinctBatches.args@1 → distinct-event@1 | portable / host-callback | – |

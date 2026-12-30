@@ -1,0 +1,89 @@
+// Static, closed catalog only. No dynamic import, evaluation or host resolution.
+import index from './index.json' with {type:'json'}
+import {resolveEffects} from './effects.mjs'
+
+const rows=new Map(index.descriptors.map(d=>[d.id,d]))
+function row(id){
+  if(!rows.has(id))throw Object.assign(Error('UNKNOWN_ELEMENT'),{code:'UNKNOWN_ELEMENT'})
+  return rows.get(id)
+}
+function signature(id){
+  return Object.hasOwn(index.signatures,id)?index.signatures[id]:null
+}
+export function contract(id){
+  const d=row(id)
+  return structuredClone({...d,entry:d.package+d.subpath.slice(1),signature:signature(id)})
+}
+function collect(shape,tokens){
+  tokens.push(shape.type)
+  if(shape.name)tokens.push(shape.name)
+  for(const child of shape.fields??[])collect(child,tokens)
+  for(const child of shape.variants??[])collect(child,tokens)
+}
+export function discover(query=''){
+  if(typeof query!=='string'||query.length>256)throw Object.assign(Error('INVALID_QUERY'),{code:'INVALID_QUERY'})
+  const q=query.trim().toLowerCase()
+  const matches=[]
+  for(const {id,use,inputs,outputs,aliases,symbol} of rows.values()){
+    const s=signature(id)
+    const summary=s?.summary??aliases[0]??symbol
+    const tokens=[id,symbol,...aliases,summary,...inputs.map(x=>x.id),...outputs.map(x=>x.id)]
+    if(s){
+      for(const p of s.parameters)collect(p,tokens)
+      collect(s.result,tokens)
+      tokens.push(...(s.result.methods??[]))
+    }
+    if(tokens.some(v=>v.toLowerCase().includes(q)))matches.push({id,use,summary,inputs,outputs})
+  }
+  return structuredClone(matches)
+}
+
+// Only reviewed result → argument bindings. No inference from field spelling,
+// generic JS types, authority-bearing task receipts or equal method names.
+const routes=[
+  ['core.kv.memoryStorage','core.config.config','storage'],
+  ['core.kv.sqliteStorage','core.config.config','storage'],
+  ['core.record.sqliteRecords','core.search.sqliteSearch','records'],
+  ['core.history.memory','core.storage.scopedHistory','storage'],
+  ['core.history.sqlite','core.storage.scopedHistory','storage'],
+  ['core.graph-store.memoryGraphStore','core.graph-store.graphService','transaction'],
+  ['core.graph-store.sqliteGraphStore','core.graph-store.graphService','transaction'],
+  ['core.graph-change.applyChanges','core.dag.analyzeDag','graph'],
+  ['core.graph-change.applyChanges','core.dag.validateDag','graph'],
+  ['core.graph.graphIndex','core.dag.analyzeDag','graph','graph'],
+  ['core.dag.validateDag','ui.graph.layeredLayout','layers','layers'],
+  ['core.task.structured','core.task.definition','options.implementation'],
+  ['core.task.structured','core.task.processor','task'],
+  ['ui.form.fieldRegistry','ui.form.mountFields','options.registry'],
+  ['core.draft.draftController','ui.editor.mountDraftEditor','options.controller'],
+  ['ui.registry','ui.task-dag.registerDagCard','registry'],
+  ['file.read','core.document.documentBlocks','chunks'],
+  ['file.read','core.dataset.importJsonl','chunks']
+]
+function route([from,to,path,project]){
+  const a=row(from),b=row(to),s=signature(to)
+  const [arg,field]=path.split('.')
+  const position=s.parameters.findIndex(p=>p.name===arg)
+  const param=s.parameters[position]
+  const slot=field?param.fields.find(f=>f.name===field):param
+  const source=project?signature(from).result.fields.find(f=>f.name===project).type:a.outputs[0].id
+  if(!slot||source!==slot.type||a.outputs[0].revision!==1||b.inputs[0].revision!==1)
+    throw Error('STALE_ROUTE')
+  const runtime=['node','browser'].filter(rt=>[a,b].every(d=>d.runtime.includes('portable')||d.runtime.includes(rt)))
+  if(!runtime.length)throw Error('NO_RUNTIME')
+  const effects=new Set()
+  const allow=[...new Set(index.descriptors.flatMap(d=>d.effects))]
+  for(const rt of runtime)for(const root of [from,to]){
+    const closure=resolveEffects(index.descriptors,root,{runtime:rt,allow})
+    for(const e of closure.effects)effects.add(e)
+  }
+  const remaining=s.parameters.filter(p=>p.required&&p!==param).map(p=>p.name)
+  if(field)for(const f of param.fields)if(f.required&&f!==slot)remaining.push(arg+'.'+f.name)
+  return {from,to,project:project??null,path,position,type:source,revision:1,remaining,runtime,effects:[...effects]}
+}
+export function connect(from,to){
+  row(from)
+  if(to!==undefined)row(to)
+  const candidates=routes.filter(([a,b])=>a===from&&(to===undefined||b===to)).map(route)
+  return {advisory:true,candidates}
+}

@@ -16,4 +16,4 @@ V01 evidence covers CLI examples, direct consumer calls, browser fixtures (DOM),
 |---|---|---|---|---|---|---|
 | engineering.testing.boundaries | @kaicreator/de-engineering · selectBoundaries | CLI | json-sync | decisions-v1@1 → boundary-pairs-v1@1 | node / – | – |
 | engineering.testing.counterexamples | @kaicreator/de-engineering · selectCounterexamples | CLI | json-sync | observations-v1@1 → observations-v1@1 | node / – | – |
-| engineering.evaluation.sampleEvidence | @kaicreator/de-engineering/evaluation · sampleEvidence | import | factory | – → – | portable / host-callback | – |
+| engineering.evaluation.sampleEvidence | @kaicreator/de-engineering/evaluation · sampleEvidence | import | factory | engineering.evaluation.sampleEvidence.args@1 → sample-evidence@1 | portable / host-callback | – |

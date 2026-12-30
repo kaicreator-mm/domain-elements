@@ -35,6 +35,6 @@ V01 evidence covers CLI examples, direct consumer calls, browser fixtures (DOM),
 | agent.context.window | @kaicreator/de-agent · fitHistory | CLI | json-sync | history-budget-v1@1 → recent-turns-v1@1 | node / – | – |
 | agent.llm.fields | @kaicreator/de-agent · parseReply | CLI | json-sync | reply-v1@1 → string-fields-v1@1 | node / – | – |
 | agent.llm.route | @kaicreator/de-agent · selectModel | CLI | json-sync | policy-v1@1 → selection-v1@1 | node / – | – |
-| agent.candidate.decodeCandidate | @kaicreator/de-agent/candidate · decodeCandidate | import | factory | – → – | portable / host-callback | – |
-| agent.candidate.mapOutcome | @kaicreator/de-agent/candidate · mapOutcome | import | factory | – → – | portable / host-callback | – |
-| agent.model.generate | @kaicreator/de-agent/model · generate | consumer | host-only | – → – | node / model, network, host-callback | – |
+| agent.candidate.decodeCandidate | @kaicreator/de-agent/candidate · decodeCandidate | import | factory | agent.candidate.decodeCandidate.args@1 → model-candidate@1 | portable / host-callback | – |
+| agent.candidate.mapOutcome | @kaicreator/de-agent/candidate · mapOutcome | import | factory | agent.candidate.mapOutcome.args@1 → outcome|callback-result@1 | portable / host-callback | – |
+| agent.model.generate | @kaicreator/de-agent/model · generate | consumer | host-only | agent.model.generate.args@1 → generated-object@1 | node / model, network, host-callback | – |

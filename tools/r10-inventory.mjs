@@ -6,7 +6,18 @@ import groups from '../docs/r10/groups.json' with {type:'json'}
 export const categories='Infrastructure Data Content Intelligence Logic Application Interaction Operation Integration'.split(' ')
 export function inventory(mapping=groups){
   const raw=readFileSync(new URL('../packages/cli/index.json',import.meta.url))
-  const index=JSON.parse(raw)
+  const {signatures,...current}=JSON.parse(raw)
+  // Undo ONLY the new references for the R10 fingerprint and earlier gates.
+  // The pinned R10 digest also fixes which 61 descriptors had empty ports.
+  const index={...current,descriptors:current.descriptors.map(d=>{
+    if(!Object.hasOwn(signatures,d.id))return d
+    const sig=signatures[d.id]
+    assert.deepEqual(d.inputs,[{id:d.id+'.args',revision:sig.revision}])
+    assert.deepEqual(d.outputs,[{id:sig.result.type,revision:sig.revision}])
+    return {...d,inputs:[],outputs:[]}
+  })}
+  assert.equal(Object.keys(signatures).length,61)
+  assert.equal(createHash('sha256').update(JSON.stringify(index)+'\n').digest('hex'),'419eb31fb82f5896a89b81662b01eb755fa0d4deca979caa9f0ac7a355062b17','R10 index drift')
   const r107=new Set(['agent.model.generate','core.dataset.importJsonl','core.media.probeMedia'])
   const prev={...index,descriptors:index.descriptors.filter(d=>!r107.has(d.id))}
   assert.equal(createHash('sha256').update(JSON.stringify(prev)+'\n').digest('hex'),'34a1117a85378702366374e789ed3d28a7f281afbf8d3c5b5b5fc8bac5ff8de8','R10.6 index drift')
@@ -19,7 +30,7 @@ export function inventory(mapping=groups){
   const added=new Set([...delta,'core.fields.validateSchema','core.kv.memoryStorage','core.kv.sqliteStorage'])
   const baseline={...index,descriptors:index.descriptors.filter(d=>!added.has(d.id))}
   assert.equal(createHash('sha256').update(JSON.stringify(baseline)+'\n').digest('hex'),'24348b1c19ca13c21e359c6a2b9e87eca983bb6fcde5432811d4cb48432678a2','R9.1 index drift')
-  const {descriptors}=index
+  const {descriptors}=current
   const records=new Map(descriptors.map(d=>[d.id,d]))
   assert.equal(descriptors.length,92+added.size)
   assert.equal(records.size,descriptors.length)

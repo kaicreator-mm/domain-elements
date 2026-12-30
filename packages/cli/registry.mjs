@@ -111,3 +111,4 @@ export function inspect(query=''){
   return structuredClone(index.descriptors.filter(d=>[d.id,d.package,d.symbol,...d.aliases].some(v=>v.toLowerCase().includes(q))))
 }
 export {resolveEffects} from './effects.mjs'
+export {contract,discover,connect} from './discovery.mjs'

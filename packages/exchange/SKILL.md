@@ -178,4 +178,4 @@ V01 evidence covers CLI examples, direct consumer calls, browser fixtures (DOM),
 | artifact.exchange | @kaicreator/de-exchange · exchange | CLI | json-sync | exchange-request-v1@1 → exchange-result-v1@1 | node / – | – |
 | artifact.manifest | @kaicreator/de-exchange · manifest | CLI | json-sync | manifest-request-v1@1 → manifest-result-v1@1 | node / – | – |
 | storage.rclone | @kaicreator/de-exchange · rclone | CLI | json-sync | rclone-request-v1@1 → rclone-result-v1@1 | node / – | – |
-| exchange.transport.deliverArtifact | @kaicreator/de-exchange/transport · deliverArtifact | import | host-only | – → – | node / storage, network, process, host-callback | – |
+| exchange.transport.deliverArtifact | @kaicreator/de-exchange/transport · deliverArtifact | import | host-only | exchange.transport.deliverArtifact.args@1 → delivery-result@1 | node / storage, network, process, host-callback | – |

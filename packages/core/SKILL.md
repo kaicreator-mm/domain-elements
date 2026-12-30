@@ -105,38 +105,38 @@ V01 evidence covers CLI examples, direct consumer calls, browser fixtures (DOM),
 |---|---|---|---|---|---|---|
 | core.draft.sync | @kaicreator/de-core · reconcileDraft | CLI | json-sync | draft-v1@1 → draft-sync-v1@1 | node / – | – |
 | core.json.canonical | @kaicreator/de-core · canonicalRowJson | CLI | json-sync | flat-row-v1@1 → string-v1@1 | node / – | – |
-| core.graph.graphIndex | @kaicreator/de-core/graph · graphIndex | import | factory | – → – | portable / host-callback | – |
-| core.dag.analyzeDag | @kaicreator/de-core/dag · analyzeDag | consumer | factory | – → – | portable / host-callback | – |
-| core.dag.validateDag | @kaicreator/de-core/dag · validateDag | import | factory | – → – | portable / host-callback | – |
-| core.task-dag.bindTask | @kaicreator/de-core/task-dag · bindTask | import | factory | – → – | portable / host-callback | – |
-| core.task-dag.selectionIndex | @kaicreator/de-core/task-dag · selectionIndex | import | factory | – → – | portable / host-callback | – |
-| core.task-dag.projectTasks | @kaicreator/de-core/task-dag · projectTasks | import | factory | – → – | portable / host-callback | – |
-| core.task-dag.runCursor | @kaicreator/de-core/task-dag · runCursor | import | factory | – → – | portable / host-callback | – |
-| core.graph-change.graphDiff | @kaicreator/de-core/graph-change · graphDiff | import | factory | – → – | portable / host-callback | – |
-| core.graph-change.applyChanges | @kaicreator/de-core/graph-change · applyChanges | import | factory | – → – | portable / host-callback | – |
-| core.graph-store.memoryGraphStore | @kaicreator/de-core/graph-store · memoryGraphStore | import | factory | – → – | node / storage, host-callback | – |
-| core.graph-store.sqliteGraphStore | @kaicreator/de-core/graph-store · sqliteGraphStore | import | factory | – → – | node / storage, host-callback | – |
-| core.graph-store.graphService | @kaicreator/de-core/graph-store · graphService | import | factory | – → – | node / storage, host-callback | – |
-| core.task.definition | @kaicreator/de-core/task · defineTask | import | factory | – → – | portable / host-callback | – |
-| core.history.memory | @kaicreator/de-core/history · memoryHistory | import | factory | – → – | node / storage, host-callback | – |
-| core.history.sqlite | @kaicreator/de-core/history · sqliteHistory | import | factory | – → – | node / storage, host-callback | – |
-| core.task.structured | @kaicreator/de-core/task · structuredTask | import | factory | – → – | portable / host-callback | – |
-| core.task.flow | @kaicreator/de-core/task · flowTask | import | factory | – → – | portable / host-callback | – |
-| core.task.processor | @kaicreator/de-core/task · taskProcessor | import | factory | – → – | portable / host-callback | – |
-| core.task.card | @kaicreator/de-core/task · taskCard | import | factory | – → – | portable / host-callback | – |
-| core.task.submit | @kaicreator/de-core/task · applySubmission | import | factory | – → – | portable / host-callback | – |
-| core.fields.validateFields | @kaicreator/de-core/fields · validateFields | import | factory | – → – | portable / host-callback | – |
-| core.fields.interactionReply | @kaicreator/de-core/fields · interactionReply | import | factory | – → – | portable / host-callback | – |
-| core.draft.draftController | @kaicreator/de-core/draft · draftController | import | factory | – → – | portable / host-callback | – |
-| core.storage.scopedHistory | @kaicreator/de-core/storage · scopedHistory | import | factory | – → – | node / storage, host-callback | – |
-| core.storage.borrowedGraphStore | @kaicreator/de-core/storage · borrowedGraphStore | import | factory | – → – | node / storage, host-callback | – |
-| core.fields.validateSchema | @kaicreator/de-core/fields · validateSchema | consumer | factory | – → – | portable / – | – |
-| core.kv.memoryStorage | @kaicreator/de-core/kv · memoryStorage | import | factory | – → – | portable / storage, host-callback | – |
-| core.kv.sqliteStorage | @kaicreator/de-core/kv · sqliteStorage | consumer | factory | – → – | node / storage, host-callback | – |
-| core.record.sqliteRecords | @kaicreator/de-core/record · sqliteRecords | consumer | factory | – → – | node / storage, host-callback | – |
-| core.config.config | @kaicreator/de-core/config · config | consumer | factory | – → – | portable / storage, host-callback | – |
-| core.localization.localization | @kaicreator/de-core/localization · localization | consumer | factory | – → – | portable / host-callback | – |
-| core.search.sqliteSearch | @kaicreator/de-core/search · sqliteSearch | consumer | factory | – → – | node / storage, host-callback | – |
-| core.document.documentBlocks | @kaicreator/de-core/document · documentBlocks | consumer | factory | – → – | portable / host-callback | – |
-| core.dataset.importJsonl | @kaicreator/de-core/dataset · importJsonl | consumer | host-only | – → – | node / storage, host-callback | – |
-| core.media.probeMedia | @kaicreator/de-core/media · probeMedia | consumer | host-only | – → – | node / storage, process, network, host-callback | – |
+| core.graph.graphIndex | @kaicreator/de-core/graph · graphIndex | import | factory | core.graph.graphIndex.args@1 → graph-index@1 | portable / host-callback | – |
+| core.dag.analyzeDag | @kaicreator/de-core/dag · analyzeDag | consumer | factory | core.dag.analyzeDag.args@1 → dag-report@1 | portable / host-callback | – |
+| core.dag.validateDag | @kaicreator/de-core/dag · validateDag | import | factory | core.dag.validateDag.args@1 → dag-report@1 | portable / host-callback | – |
+| core.task-dag.bindTask | @kaicreator/de-core/task-dag · bindTask | import | factory | core.task-dag.bindTask.args@1 → task-binding@1 | portable / host-callback | – |
+| core.task-dag.selectionIndex | @kaicreator/de-core/task-dag · selectionIndex | import | factory | core.task-dag.selectionIndex.args@1 → locator-validator@1 | portable / host-callback | – |
+| core.task-dag.projectTasks | @kaicreator/de-core/task-dag · projectTasks | import | factory | core.task-dag.projectTasks.args@1 → task-projection[]@1 | portable / host-callback | – |
+| core.task-dag.runCursor | @kaicreator/de-core/task-dag · runCursor | import | factory | core.task-dag.runCursor.args@1 → event-consumer@1 | portable / host-callback | – |
+| core.graph-change.graphDiff | @kaicreator/de-core/graph-change · graphDiff | import | factory | core.graph-change.graphDiff.args@1 → graph-diff@1 | portable / host-callback | – |
+| core.graph-change.applyChanges | @kaicreator/de-core/graph-change · applyChanges | import | factory | core.graph-change.applyChanges.args@1 → graph-v1@1 | portable / host-callback | – |
+| core.graph-store.memoryGraphStore | @kaicreator/de-core/graph-store · memoryGraphStore | import | factory | core.graph-store.memoryGraphStore.args@1 → graph-transaction@1 | node / storage, host-callback | – |
+| core.graph-store.sqliteGraphStore | @kaicreator/de-core/graph-store · sqliteGraphStore | import | factory | core.graph-store.sqliteGraphStore.args@1 → graph-transaction@1 | node / storage, host-callback | – |
+| core.graph-store.graphService | @kaicreator/de-core/graph-store · graphService | import | factory | core.graph-store.graphService.args@1 → graph-service@1 | node / storage, host-callback | – |
+| core.task.definition | @kaicreator/de-core/task · defineTask | import | factory | core.task.definition.args@1 → defined-task@1 | portable / host-callback | – |
+| core.history.memory | @kaicreator/de-core/history · memoryHistory | import | factory | core.history.memory.args@1 → message-history@1 | node / storage, host-callback | – |
+| core.history.sqlite | @kaicreator/de-core/history · sqliteHistory | import | factory | core.history.sqlite.args@1 → message-history@1 | node / storage, host-callback | – |
+| core.task.structured | @kaicreator/de-core/task · structuredTask | import | factory | core.task.structured.args@1 → task-implementation@1 | portable / host-callback | – |
+| core.task.flow | @kaicreator/de-core/task · flowTask | import | factory | core.task.flow.args@1 → async-flow@1 | portable / host-callback | – |
+| core.task.processor | @kaicreator/de-core/task · taskProcessor | import | factory | core.task.processor.args@1 → task-processor@1 | portable / host-callback | – |
+| core.task.card | @kaicreator/de-core/task · taskCard | import | factory | core.task.card.args@1 → task-card@1 | portable / host-callback | – |
+| core.task.submit | @kaicreator/de-core/task · applySubmission | import | factory | core.task.submit.args@1 → submission-result@1 | portable / host-callback | – |
+| core.fields.validateFields | @kaicreator/de-core/fields · validateFields | import | factory | core.fields.validateFields.args@1 → validated-value@1 | portable / host-callback | – |
+| core.fields.interactionReply | @kaicreator/de-core/fields · interactionReply | import | factory | core.fields.interactionReply.args@1 → interaction-reply@1 | portable / host-callback | – |
+| core.draft.draftController | @kaicreator/de-core/draft · draftController | import | factory | core.draft.draftController.args@1 → draft-controller@1 | portable / host-callback | – |
+| core.storage.scopedHistory | @kaicreator/de-core/storage · scopedHistory | import | factory | core.storage.scopedHistory.args@1 → scoped-history@1 | node / storage, host-callback | – |
+| core.storage.borrowedGraphStore | @kaicreator/de-core/storage · borrowedGraphStore | import | factory | core.storage.borrowedGraphStore.args@1 → single-use-transaction@1 | node / storage, host-callback | – |
+| core.fields.validateSchema | @kaicreator/de-core/fields · validateSchema | consumer | factory | core.fields.validateSchema.args@1 → validation-result@1 | portable / – | – |
+| core.kv.memoryStorage | @kaicreator/de-core/kv · memoryStorage | import | factory | core.kv.memoryStorage.args@1 → scoped-kv@1 | portable / storage, host-callback | – |
+| core.kv.sqliteStorage | @kaicreator/de-core/kv · sqliteStorage | consumer | factory | core.kv.sqliteStorage.args@1 → scoped-kv@1 | node / storage, host-callback | – |
+| core.record.sqliteRecords | @kaicreator/de-core/record · sqliteRecords | consumer | factory | core.record.sqliteRecords.args@1 → record-store@1 | node / storage, host-callback | – |
+| core.config.config | @kaicreator/de-core/config · config | consumer | factory | core.config.config.args@1 → preferences@1 | portable / storage, host-callback | – |
+| core.localization.localization | @kaicreator/de-core/localization · localization | consumer | factory | core.localization.localization.args@1 → localizer@1 | portable / host-callback | – |
+| core.search.sqliteSearch | @kaicreator/de-core/search · sqliteSearch | consumer | factory | core.search.sqliteSearch.args@1 → search-index@1 | node / storage, host-callback | – |
+| core.document.documentBlocks | @kaicreator/de-core/document · documentBlocks | consumer | factory | core.document.documentBlocks.args@1 → document-block[]@1 | portable / host-callback | – |
+| core.dataset.importJsonl | @kaicreator/de-core/dataset · importJsonl | consumer | host-only | core.dataset.importJsonl.args@1 → dataset-receipt@1 | node / storage, host-callback | – |
+| core.media.probeMedia | @kaicreator/de-core/media · probeMedia | consumer | host-only | core.media.probeMedia.args@1 → media-metadata@1 | node / storage, process, network, host-callback | – |

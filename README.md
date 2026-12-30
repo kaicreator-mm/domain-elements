@@ -2,6 +2,16 @@
 
 面向领域应用、Workflow 和 Agent 的通用能力库，支持离线发现与按需集成。当前工作版本 0.1.0-alpha.12，未发布。Node 24、npm 11、ESM；十二个能力包均无第三方 npm 运行依赖，无需 Tally、模型或网络服务。
 
+## R11 输入输出合同
+
+[LLM 发现与组合指南](docs/r11/README.md) · 104 项输入输出引用，61 项新增调用签名，18 条静态组合建议。
+
+~~~sh
+node packages/cli/de.mjs discover 检索
+node packages/cli/de.mjs contract core.search.sqliteSearch
+node packages/cli/de.mjs connect core.record.sqliteRecords core.search.sqliteSearch
+~~~
+
 ## R10 Domain App Element Architecture
 
 [十项设计原则](docs/design-principles.md) · [参考模型](docs/r10/README.md) · [104 项分类](docs/r10/inventory.md) · [覆盖与建设 DAG](docs/r10/plan.md)

@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="zh">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>R11 · 浏览器组合验证</title>
+<style>
+body{max-width:44rem;margin:8vh auto;padding:1rem;font:16px/1.6 system-ui;color:#14352e}
+output{display:block;background:#edf7f4;padding:1rem;border-radius:.5rem}
+button{font:inherit;padding:.5rem 1rem}
+</style>
+<h1>浏览器组合验证</h1>
+<p>每轮验证字段注册与表单、草稿与编辑器、消息注册与历史图卡片。完成后销毁挂载。</p>
+<output id="result">RUNNING</output>
+<p><button id="again">再次验证</button></p>
+<div id="stage"></div>
+<script type="module">
+import {fieldRegistry,mountFields} from '../../packages/ui/form.mjs'
+import {draftController} from '../../packages/core/draft.mjs'
+import {mountDraftEditor} from '../../packages/ui/editor.mjs'
+import {elementRegistry} from '../../packages/ui/messages.mjs'
+import {registerDagCard} from '../../packages/ui/task-dag.mjs'
+const result=document.querySelector('#result'),stage=document.querySelector('#stage')
+const check=(ok,label)=>{if(!ok)throw Error(label)}
+let count=0
+function host(){
+  const node=document.createElement('div')
+  stage.append(node)
+  return node
+}
+async function run(){
+  const again=document.querySelector('#again')
+  again.disabled=true
+  const cleanup=[]
+  try{
+    const registry=fieldRegistry()
+    let valid=false
+    registry.register('title',()=>1,(slot,field,initial,emit)=>{
+      const input=document.createElement('input')
+      input.oninput=()=>emit(input.value)
+      slot.append(input)
+      return {destroy(){input.oninput=null}}
+    })
+    const fields=mountFields(host(),{registry,fields:[{id:'title',label:'标题'}],
+      validate:v=>v.title==='demo',change:event=>{valid=event.valid}})
+    cleanup.push(()=>fields.destroy())
+    const input=stage.querySelector('input')
+    input.value='demo'
+    input.dispatchEvent(new Event('input'))
+    await Promise.resolve()
+    check(valid&&fields.read().title==='demo','fields')
+    const controller=draftController({host:'local',tenant:'t',actor:'a',kind:'draft',target:'doc',
+      authEpoch:'1',baseRef:'b',schemaRef:'s',contextRef:'c'},'{}')
+    cleanup.push(()=>controller.destroy())
+    const editor=mountDraftEditor(host(),{controller,label:'草稿'})
+    cleanup.push(()=>editor.destroy())
+    const text=stage.querySelector('textarea')
+    text.value='{"title":"demo"}'
+    text.dispatchEvent(new Event('input'))
+    check(controller.read().parsed.title==='demo','draft')
+    const ref={host:'local',scope:'demo',graphId:'g',revision:'1'}
+    const graph={schema:'graph.v1',sourceDigest:'d',ref,nodes:[{id:'a',label:'A',ports:[]}],edges:[]}
+    const cards=elementRegistry()
+    const registered=registerDagCard(cards,{resolve:()=>({graph,layers:[['a']]}),open:()=>{}})
+    check(registered===cards,'registry')
+    const mount=cards.get('ui.dag',2)
+    let rejected=false
+    try{mount(host(),{cardId:'a',ref:{...ref,revision:'2'}})}catch(e){rejected=e.message==='STALE_CARD'}
+    check(rejected,'stale')
+    const view=mount(host(),{cardId:'a',ref})
+    cleanup.push(()=>view.destroy())
+    check(typeof view.update==='function','card')
+    result.textContent='PASS 3/3 · '+(++count)
+  }catch(e){result.textContent='FAIL '+e.message;throw e}
+  finally{
+    for(const close of cleanup.reverse())close()
+    stage.replaceChildren()
+    again.disabled=false
+  }
+}
+document.querySelector('#again').onclick=run
+await run()
+</script>
+</html>

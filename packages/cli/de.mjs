@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import {inspect,components,search,describe,plan,run,verify,reject} from './registry.mjs'
+import {contract,discover,connect,inspect,components,search,describe,plan,run,verify,reject} from './registry.mjs'
 import {record as recordFeedback,stats as feedbackStats} from './feedback.mjs'
 async function input() {
   let size=0
@@ -12,6 +12,9 @@ async function input() {
   catch {reject('INVALID_JSON')}
 }
 async function main([command,...args]) {
+  if(command==='contract'&&args.length===1)return contract(args[0])
+  if(command==='discover'&&args.length<=1)return discover(args[0])
+  if(command==='connect'&&args.length>=1&&args.length<=2)return connect(...args)
   if(command==='inspect'&&args.length<=1)return inspect(args[0])
   if(command==='dag'&&args.length===0){
     const {analyzeDag}=await import('@kaicreator/de-core/dag')
