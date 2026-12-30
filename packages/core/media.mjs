@@ -29,10 +29,11 @@ export async function probeMedia({executor,program='ffprobe',timeoutMs=15000},pa
     '-show_entries','format=format_name,duration:stream=index,codec_type,codec_name,sample_rate,channels,width,height',
     '-of','json','-i',path
   ]},signal)
+  // Killing SSH cannot confirm remote cancellation, timeout or output limit.
+  if(result.status==='unknown')check(false,'UNKNOWN')
   check(!signal?.aborted,'CANCELLED')
   if(result.status!=='completed'||result.exitCode!==0){
-    if(result.code==='ENOENT')check(false,'TOOL_MISSING')
-    if(result.status==='unknown')check(false,'UNKNOWN')
+    if(result.code==='ENOENT'||result.exitCode===127)check(false,'TOOL_MISSING')
     if(['TIMEOUT','LIMIT','CANCELLED'].includes(result.code))check(false,result.code)
     check(false,result.exitCode===null?'EXECUTOR_FAILED':'PROBE_FAILED')
   }

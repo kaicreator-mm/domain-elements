@@ -122,7 +122,12 @@ test('C02 fixed argv and normalized audio/video streams',async()=>{
   const path=join(tmpdir(),'课 程.mp4')
   const executor={run:async req=>{
     assert.equal(req.program,'ffprobe')
-    assert.equal(req.args.at(-1),path)
+    assert.deepEqual(req.args,[
+      '-v','error','-protocol_whitelist','file',
+      '-format_whitelist','wav,flac,mp3,aac,ogg,opus,mov,mp4,m4a,3gp,3g2,mj2,matroska,webm,avi,mpeg,mpegts',
+      '-show_entries','format=format_name,duration:stream=index,codec_type,codec_name,sample_rate,channels,width,height',
+      '-of','json','-i',path
+    ])
     return {status:'completed',exitCode:0,stdout:JSON.stringify({format:{format_name:'mov,mp4',duration:'2.5'},
       streams:[{index:0,codec_type:'audio',codec_name:'aac',channels:2,sample_rate:'44100'},
         {index:1,codec_type:'video',codec_name:'h264',width:320,height:240}]})}
@@ -172,4 +177,43 @@ test('C02 known failure, timeout, limit and uncertain remote outcomes stay disti
     const executor={run:async()=>({status,code,exitCode:status==='failed'?1:null,stdout:'{}'})}
     await assert.rejects(probeMedia({executor},join(tmpdir(),'x.wav')),{code:expected})
   }
+})
+
+test('I01 invalid bindings and envelope duplicate fields have coded failures',async t=>{
+  await assert.rejects(generate({model:'test-model'},{prompt,schema}),{code:'NET_UNAVAILABLE'})
+  let calls=0
+  const net={origin:'http://127.0.0.1',methods:['POST'],fetch:async()=>{calls++;return new Response('{}')}}
+  await assert.rejects(generate({model:'test-model',net},{prompt,schema:{type:'object',properties:{bad:()=>true}}}),{code:'INVALID_REQUEST'})
+  assert.equal(calls,0)
+  const host=await loopback(t,(_,res)=>res.end('{"choices":[],"ch\\u006fices":[]}'))
+  await assert.rejects(generate(host,{prompt,schema}),{code:'DUPLICATE_FIELD'})
+})
+
+test('I01 empty tool call lists are inert but actual calls are rejected',async t=>{
+  const responses=[{choices:[{finish_reason:'stop',message:{role:'assistant',content:'{"label":"ok"}',tool_calls:[]}}]},
+    {choices:[{finish_reason:'stop',message:{role:'assistant',content:'{"label":"bad"}',tool_calls:[{id:'call',type:'function'}]}}]}]
+  const host=await loopback(t,(_,res)=>res.end(JSON.stringify(responses.shift())))
+  assert.deepEqual(await generate(host,{prompt,schema}),{label:'ok'})
+  await assert.rejects(generate(host,{prompt,schema}),{code:'INVALID_RESPONSE'})
+})
+
+test('D02 rollback failure retains the coded cause and source line',async()=>{
+  const target=sink()
+  target.rollback=()=>{throw Error('rollback unavailable')}
+  const raw=Buffer.from('{')
+  await assert.rejects(importJsonl([raw],{schema,source:descriptor(raw)},target),error=>{
+    assert.equal(error.code,'ROLLBACK_FAILED')
+    assert.equal(error.cause.code,'INVALID_JSON')
+    assert.equal(error.cause.line,1)
+    assert.equal(error.errors.length,2)
+    return true
+  })
+})
+
+test('C02 remote cancellation stays unknown and remote missing tools are classified',async()=>{
+  const ctl=new AbortController()
+  const executor={run:async()=>{ctl.abort();return {status:'unknown',code:'CANCELLED',exitCode:null,stdout:''}}}
+  await assert.rejects(probeMedia({executor},join(tmpdir(),'x.wav'),ctl.signal),{code:'UNKNOWN'})
+  const missing={run:async()=>({status:'failed',exitCode:127,stdout:'',stderr:'env: ffprobe: No such file or directory'})}
+  await assert.rejects(probeMedia({executor:missing},join(tmpdir(),'x.wav')),{code:'TOOL_MISSING'})
 })

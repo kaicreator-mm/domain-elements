@@ -8,7 +8,8 @@ export async function generate({net,model,path='/v1/chat/completions'},input,sig
   requireValue(!signal?.aborted,'CANCELLED')
   requireValue(typeof model==='string'&&model.trim()&&model.length<=256,'MODEL')
   requireValue(input&&Object.keys(input).every(k=>['prompt','schema'].includes(k)),'INVALID_REQUEST')
-  const {prompt,schema}=structuredClone(input)
+  let prompt,schema
+  try{({prompt,schema}=structuredClone(input))}catch{requireValue(false,'INVALID_REQUEST')}
   requireValue(typeof prompt==='string'&&prompt.trim()&&schema?.type==='object'&&!schema.nullable,'INVALID_REQUEST')
   validateSchema(schema,{})
   const body=JSON.stringify({model,stream:false,response_format:{type:'json_object'},messages:[
@@ -19,6 +20,7 @@ export async function generate({net,model,path='/v1/chat/completions'},input,sig
     if(error.code==='ERR_MODULE_NOT_FOUND')requireValue(false,'NET_UNAVAILABLE')
     throw error
   })
+  requireValue(net&&typeof net==='object'&&!Array.isArray(net),'NET_UNAVAILABLE')
   requireValue(!signal?.aborted,'CANCELLED')
   const response=await request({...net,headers:{'content-type':'application/json',...net.headers}},
     {method:'POST',path,body},signal)
@@ -26,13 +28,15 @@ export async function generate({net,model,path='/v1/chat/completions'},input,sig
   requireValue(response.ok,'HTTP',{status:response.status})
   let envelope
   try{envelope=parseJson(new TextDecoder('utf-8',{fatal:true}).decode(response.body))}
-  catch{requireValue(false,'INVALID_RESPONSE')}
+  catch(error){if(error?.code!=='DUPLICATE_FIELD')requireValue(false,'INVALID_RESPONSE');throw error}
   requireValue(Array.isArray(envelope?.choices)&&envelope.choices.length===1,'INVALID_RESPONSE')
   const choice=envelope.choices[0]
   requireValue(choice?.finish_reason!=='length','TRUNCATED')
   requireValue(choice?.finish_reason==='stop','INCOMPLETE')
   const msg=choice.message
-  requireValue(msg?.role==='assistant'&&!msg.tool_calls&&!msg.function_call,'INVALID_RESPONSE')
+  requireValue(msg?.role==='assistant'&&
+    (msg.tool_calls==null||Array.isArray(msg.tool_calls)&&msg.tool_calls.length===0)&&
+    msg.function_call==null,'INVALID_RESPONSE')
   requireValue(!msg.refusal,'REFUSED')
   requireValue(typeof msg.content==='string','INVALID_RESPONSE')
   requireValue(msg.content.length<=65536,'LIMIT')

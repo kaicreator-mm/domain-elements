@@ -106,7 +106,9 @@ export async function importJsonl(chunks,options,sink,signal){
     await sink.commit(receipt)
     return receipt
   }catch(error){
-    try{await sink.rollback()}catch(cleanup){throw new AggregateError([error,cleanup],'ROLLBACK_FAILED')}
+    try{await sink.rollback()}catch(cleanup){
+      throw Object.assign(new AggregateError([error,cleanup],'ROLLBACK_FAILED'),{code:'ROLLBACK_FAILED',cause:error})
+    }
     throw error
   }
 }
