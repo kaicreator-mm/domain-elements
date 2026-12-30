@@ -140,3 +140,11 @@ test('S02 denied calls have no DDL effects and rollback of first use recovers',t
   store.set('ok',2)
   assert.equal(store.get('ok').value,2)
 })
+test('S01 JSON limits apply to the exact snapshot returned by a changing getter',()=>{
+  const rule={type:'object',properties:{steps:{type:'array',minItems:1,items:{type:'integer',min:1}}}}
+  for(const validate of [validateFields,validateSchema]){
+    let reads=0
+    const input={get steps(){return ++reads===1?[1]:Array(1)}}
+    assert.throws(()=>validate(rule,input),{code:'LIMIT'})
+  }
+})
