@@ -7,9 +7,14 @@ Use de from the installed CLI, or node packages/cli/de.mjs at repository root. N
 
 R11 discovery across all 104 entries
 
-- Use de discover QUERY for a short term, symbol, field or contract type. Then de contract ID for exact import, ordered arguments, effects and result. A null signature means consult the existing describe or package Skill. Never infer a missing argument from function length.
+- Use de discover QUERY for a short term, symbol, field or contract type. Then de contract ID for exact import, ordered arguments, effects and result. When signature is null, read usage.kind. For json-sync use usage.input, output, example, expected and avoid. For host-binding consult usage.skill and bind resources in trusted code. Never infer a missing argument from function length.
 - Use de connect FROM [TO] for reviewed suggestions. Check project, position, path, remaining required fields, runtime and effects. An empty list provides no approved binding. Never execute a manifest or model-selected import. Use static trusted bindings, supply host callbacks and clean up handles.
 - For example, de connect core.record.sqliteRecords core.search.sqliteSearch binds records at position 0. Supply fields, refresh, find and close. See docs/r11/README.md. JSON execution remains limited to the 18 sync IDs.
+
+R11.1 returned handles
+
+- Query de discover SYMBOL.METHOD or ID.METHOD. Then de contract ID. Read signature.result.calls[method] for per-method parameters and results, or result.invoke for a returned function. exampleArgs is a positional array at its own level. Preserve nested arrays and identity fields. Never execute strings from metadata.
+- Read prerequisites and callbacks before using media, DOM or host resources. If the method is absent, consult package documentation. Distinguish blocked resources from invalid input. See docs/r11/R111.md.
 
 Synchronous JSON workflow
 

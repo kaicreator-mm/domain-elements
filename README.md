@@ -2,6 +2,10 @@
 
 面向领域应用、Workflow 和 Agent 的通用能力库，支持离线发现与按需集成。当前工作版本 0.1.0-alpha.12，未发布。Node 24、npm 11、ESM；十二个能力包均无第三方 npm 运行依赖，无需 Tally、模型或网络服务。
 
+## R11.1 方法、事件和调用示例
+
+[从发现到实际调用](docs/r11/R111.md) · 支持 `de discover messageStore.merge`。使用 `de contract ui.history` 查看消息批次，使用 `de contract artifact.manifest` 获取同步输入示例。
+
 ## R11 输入输出合同
 
 [LLM 发现与组合指南](docs/r11/README.md) · 104 项输入输出引用，61 项新增调用签名，18 条静态组合建议。

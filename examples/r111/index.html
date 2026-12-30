@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>R11.1 · 消息与进度验证</title>
+<style>
+body{margin:8vh auto;padding:1rem;max-width:40rem;font:16px/1.6 system-ui;color:#183d39}
+output{display:block;background:#edf7f4;padding:1rem;border-radius:12px}
+button{font:inherit;padding:.5rem 1rem}
+</style>
+<h1>消息与进度验证</h1>
+<p>从公开索引读取示例参数，检查消息重放、进度更新和取消订阅。</p>
+<output id="result">RUNNING</output>
+<p><button id="again" disabled>再次验证</button></p>
+<section id="stage"></section>
+<script type="importmap">{"imports":{"@kaicreator/de-core/fields":"../../packages/core/fields.mjs"}}</script>
+<script type="module">
+import {mountProgress} from '../../packages/ui/progress.mjs'
+import {mountMessages} from '../../packages/ui/messages.mjs'
+const result=document.querySelector('#result'),stage=document.querySelector('#stage'),again=document.querySelector('#again')
+const {signatures}=await (await fetch('../../packages/cli/index.json')).json()
+const check=(ok,name)=>{if(!ok)throw Error(name)}
+let rounds=0
+function host(){
+  const node=document.createElement('div')
+  stage.append(node)
+  return node
+}
+function run(){
+  const cleanup=[]
+  let active=0
+  try{
+    const [batch]=signatures['ui.history'].result.calls.merge.exampleArgs
+    const messages=mountMessages(host(),{conversationId:batch[0].conversationId,selfId:'reader'})
+    cleanup.push(()=>messages.destroy())
+    check(messages.update(batch)&&messages.update(batch)&&messages.cursor()===1,'message replay')
+    const [id,state]=signatures['ui.progress.mountProgress'].result.calls.update.exampleArgs
+    const root=host()
+    let emit
+    const view=mountProgress(root,{subscribe(key,send){
+      check(key===id,'id')
+      emit=send
+      active++
+      return ()=>active--
+    }})
+    cleanup.push(()=>view.destroy())
+    check(view.update(id,state)==='remount'&&active===1,'subscribe')
+    emit({...state,value:0.5})
+    check(root.querySelector('progress').value===0.5,'progress')
+    emit({...state,status:'completed'})
+    check(root.querySelector('progress').value===1,'completion')
+  }finally{
+    for(const close of cleanup.reverse())close()
+    stage.replaceChildren()
+  }
+  check(active===0,'unsubscribe')
+  result.textContent='PASS 2/2 · '+(++rounds)
+}
+again.onclick=()=>{try{run()}catch(e){result.textContent='FAIL '+e.message;throw e}}
+again.disabled=false
+again.click()
+</script>
+</html>

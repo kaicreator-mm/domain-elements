@@ -1,3 +1,4 @@
+import {addCallDetails} from './call-details.mjs'
 // Build-time only. Object insertion order is the positional ABI. A trailing ?
 // marks omission, not nullability. Emit arrays with explicit names and flags.
 function fields(shape){
@@ -147,5 +148,7 @@ export function complete(descriptors){
     d.inputs=[{id:d.id+'.args',revision:s.revision}]
     d.outputs=[{id:s.result.type,revision:s.revision}]
   }
-  return structuredClone(signatures)
+  const enriched=structuredClone(signatures)
+  addCallDetails(enriched,{fields,obj,graphRef:structuredClone(graphRef)})
+  return structuredClone(enriched)
 }

@@ -1,7 +1,9 @@
 // Static, closed catalog only. No dynamic import, evaluation or host resolution.
+import catalog from './catalog.json' with {type:'json'}
 import index from './index.json' with {type:'json'}
 import {resolveEffects} from './effects.mjs'
 
+const sync=new Map(catalog.entries.map(e=>[e.id,e]))
 const rows=new Map(index.descriptors.map(d=>[d.id,d]))
 function row(id){
   if(!rows.has(id))throw Object.assign(Error('UNKNOWN_ELEMENT'),{code:'UNKNOWN_ELEMENT'})
@@ -12,7 +14,15 @@ function signature(id){
 }
 export function contract(id){
   const d=row(id)
-  return structuredClone({...d,entry:d.package+d.subpath.slice(1),signature:signature(id)})
+  const s=signature(id)
+  let usage
+  if(d.use==='json-sync'){
+    const {input,output,example,expected,avoid}=sync.get(id)
+    usage={kind:'json-sync',input,output,example,expected,avoid}
+  }else if(!s){
+    usage={kind:'host-binding',skill:d.package+'/SKILL.md',requiresHost:true}
+  }else usage={kind:'import',skill:d.package+'/SKILL.md'}
+  return structuredClone({...d,entry:d.package+d.subpath.slice(1),signature:s,usage})
 }
 function collect(shape,tokens){
   tokens.push(shape.type)
@@ -26,16 +36,33 @@ export function discover(query=''){
   const matches=[]
   for(const {id,use,inputs,outputs,aliases,symbol} of rows.values()){
     const s=signature(id)
-    const summary=s?.summary??aliases[0]??symbol
-    const tokens=[id,symbol,...aliases,summary,...inputs.map(x=>x.id),...outputs.map(x=>x.id)]
+    const legacy=sync.get(id)
+    const summary=s?.summary??legacy?.summary??aliases[0]??symbol
+    const methods=s?.result.methods??[]
+    const primary=[id,symbol,...aliases,...inputs.map(x=>x.id),...outputs.map(x=>x.id),
+      ...methods.flatMap(name=>[symbol+'.'+name,id+'.'+name])]
+    if(!legacy)primary.push(summary)
+    const vocabulary=legacy?[summary,...legacy.terms]:[]
+    if(s?.prerequisites?.program)primary.push(s.prerequisites.program)
+    if(s?.keywords)primary.push(...s.keywords)
+    const tokens=[]
     if(s){
       for(const p of s.parameters)collect(p,tokens)
       collect(s.result,tokens)
-      tokens.push(...(s.result.methods??[]))
+      tokens.push(...methods)
+      for(const call of [...Object.values(s.result.calls??{}),s.result.invoke,...Object.values(s.callbacks??{})]){
+        if(!call)continue
+        for(const param of call.parameters)collect(param,tokens)
+        collect(call.result,tokens)
+      }
     }
-    if(tokens.some(v=>v.toLowerCase().includes(q)))matches.push({id,use,summary,inputs,outputs})
+    const contains=v=>v.toLowerCase().includes(q)
+    // Broad catalog vocabulary should not displace existing primary matches.
+    const rank=[!q||id.toLowerCase()===q,primary.some(v=>v.toLowerCase()===q),
+      primary.some(contains),vocabulary.some(contains),tokens.some(contains)].indexOf(true)
+    if(rank>=0)matches.push({rank,item:{id,use,summary,inputs,outputs}})
   }
-  return structuredClone(matches)
+  return structuredClone(matches.sort((a,b)=>a.rank-b.rank).map(x=>x.item))
 }
 
 // Only reviewed result → argument bindings. No inference from field spelling,

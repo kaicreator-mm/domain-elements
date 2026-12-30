@@ -1,0 +1,98 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {contract,discover,inspect,plan,run,connect} from '@kaicreator/domain-elements-cli'
+import {defineTask,structuredTask} from '@kaicreator/de-core/task'
+import {runCursor} from '@kaicreator/de-core/task-dag'
+import {messageStore} from '@kaicreator/de-ui/messages'
+
+test('R11.1 C01 use the returned start and snapshot contracts, reject stale steps',()=>{
+  const {calls}=contract('core.task.definition').signature.result
+  const spec=calls.start
+  assert.deepEqual(spec.parameters[0].fields.filter(x=>x.required).map(x=>x.name),['id','contextVersion'])
+  const task=defineTask({id:'draft',version:'1',goal:'fill',implementation:structuredTask({
+    fields:[{name:'title',type:'string'}]}),checkResult:()=>true})
+  const state=task.start(...spec.exampleArgs)
+  const event={...task.snapshot(state),kind:'edit',values:{title:'demo'}}
+  const next=task.advance(state,event).state
+  assert.throws(()=>task.advance(next,event),{code:'STALE'})
+  assert.equal(task.confirm(next,task.preview(next)).result.title,'demo')
+  assert.throws(()=>task.start({contextVersion:'1'}),{code:'TASK'})
+  assert.throws(()=>task.start({id:'i'}),{code:'BINDING'})
+})
+test('R11.1 C03 cursor is callable and bound to ref, run and sequence',()=>{
+  const {exampleArgs,result}=contract('core.task-dag.runCursor').signature
+  const consume=runCursor(...exampleArgs)
+  const [event]=result.invoke.exampleArgs
+  assert.equal(consume(event),'apply')
+  assert.equal(consume(event),'duplicate')
+  assert.throws(()=>consume({...event,runId:'other'}),{code:'EVENT'})
+  assert.equal(consume({...event,sequence:3}),'reload')
+  assert.equal(consume({...event,sequence:2}),'reload')
+})
+test('R11.1 C21 committed messages replay once, require sender and sequence',()=>{
+  const {exampleArgs,result}=contract('ui.history').signature
+  const store=messageStore(...exampleArgs)
+  const [batch]=result.calls.merge.exampleArgs
+  assert.deepEqual(store.merge(batch),batch)
+  assert.deepEqual(store.merge(batch),[])
+  assert.equal(store.cursor(),1)
+  for(const name of ['v','senderId','sequence','payload','conversationId','type','id']){
+    const bad=structuredClone(batch)
+    delete bad[0][name]
+    assert.throws(()=>store.merge(bad),{code:'MESSAGE'})
+  }
+})
+test('R11.1 all sync calls expose their actual catalog contracts and replayable examples',()=>{
+  const sync=inspect().filter(d=>d.use==='json-sync')
+  assert.equal(sync.length,18)
+  for(const {id} of sync){
+    const {usage}=contract(id)
+    assert.equal(usage.kind,'json-sync')
+    assert.ok(usage.input&&usage.output)
+    assert.deepEqual(run([id],usage.example),usage.expected)
+  }
+  const header=contract('artifact.manifest').usage.example.header
+  header.source.commit='bad'
+  assert.notEqual(contract('artifact.manifest').usage.example.header.source.commit,'bad')
+  assert.equal(contract('agent.llm.route').usage.example.profiles[0].enabled,true)
+})
+test('R11.1 lookup includes result methods and event fields without widening execution',()=>{
+  for(const [q,id] of [['defineTask.start','core.task.definition'],['runCursor','core.task-dag.runCursor'],
+    ['messageStore.merge','ui.history'],['记录','core.record.sqliteRecords'],['检索','core.search.sqliteSearch'],['布局','ui.graph.layeredLayout'],['ffprobe','core.media.probeMedia'],['模型选择','agent.llm.route'],['清单构建','artifact.manifest'],['policy-v1','agent.llm.route']])
+    assert.equal(discover(q)[0].id,id)
+  assert.ok(discover('senderId').some(d=>d.id==='ui.history'))
+  for(const d of inspect()){
+    const c=contract(d.id)
+    if(d.use!=='json-sync')assert.throws(()=>plan([d.id]),{code:'UNKNOWN_ELEMENT'})
+    if(c.signature?.result.calls)assert.deepEqual(Object.keys(c.signature.result.calls).sort(),c.signature.result.methods.toSorted())
+    if(!c.signature&&d.use==='host-only')assert.equal(c.usage.kind,'host-binding')
+  }
+  assert.deepEqual(connect('agent.model.generate','core.task.submit').candidates,[])
+})
+
+test('R11.1 every mount documents its returned API, host examples stay inert',()=>{
+  const mounts=inspect().filter(d=>d.use==='mount')
+  assert.equal(mounts.length,13)
+  for(const d of mounts){
+    const {result}=contract(d.id).signature
+    for(const name of result.methods){
+      const spec=result.calls[name]
+      assert.ok(Array.isArray(spec.parameters)&&spec.result.type,d.id+'.'+name)
+    }
+  }
+  const progress=contract('ui.progress.mountProgress').signature
+  assert.equal(progress.callbacks.subscribe.result.type,'unsubscribe')
+  assert.equal(progress.result.calls.update.exampleArgs[1].status,'running')
+  assert.equal(contract('core.media.probeMedia').signature.prerequisites.program,'ffprobe')
+  assert.throws(()=>plan(['core.media.probeMedia']),{code:'UNKNOWN_ELEMENT'})
+})
+
+test('R11.1 consumers can adapt manifest and policy examples to a new input',()=>{
+  const policy=contract('agent.llm.route').usage.example
+  policy.profiles[0].id='offline'
+  assert.equal(run(['agent.llm.route'],policy).id,'offline')
+  const manifest=contract('artifact.manifest').usage.example
+  manifest.header.packageId='demo-111'
+  assert.equal(run(['artifact.manifest'],manifest).manifest.packageId,'demo-111')
+  assert.notEqual(contract('artifact.manifest').usage.example.header.packageId,'demo-111')
+})
