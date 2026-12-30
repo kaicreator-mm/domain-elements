@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>R10.8 · 组合验收</title>
+<style>
+body{max-width:38rem;margin:8vh auto;padding:1rem;font:16px/1.6 system-ui;color:#153e38}
+section{padding:1rem;background:#edf7f4;border-radius:12px}
+input,button{font:inherit;padding:.4rem;max-width:90%}
+audio,progress{width:100%;accent-color:#006857}
+</style>
+<script type="importmap">{"imports":{"@kaicreator/de-core/fields":"../../packages/core/fields.mjs"}}</script>
+<h1>任务与例句复核</h1>
+<section>
+<div id="fields"></div>
+<p><label>选择本地合成 WAV <input id="clip" type="file" accept=".wav"></label></p>
+<audio controls></audio>
+<div id="progress"></div>
+</section>
+<p id="result" role="status">填写任务名称并播放合成样本。</p>
+<script type="module">
+import {mountFields,fieldRegistry} from '../../packages/ui/form.mjs'
+import {mountProgress} from '../../packages/ui/progress.mjs'
+import {validateSchema} from '../../packages/core/fields.mjs'
+const el=id=>document.getElementById(id)
+const audio=document.querySelector('audio')
+const registry=fieldRegistry()
+registry.register('text',()=>1,(host,field,value,emit)=>{
+  const input=document.createElement('input')
+  input.setAttribute('aria-label',field.label)
+  input.placeholder=field.label
+  input.oninput=()=>emit(input.value)
+  host.append(input)
+  return {destroy(){input.oninput=null}}
+})
+let valid=false,url,run=0,finished=false
+const show=()=>{el('result').textContent=valid&&finished?'PASS · 表单与播放完成':!valid?'请输入任务名称':'等待播放完成'}
+const form=mountFields(el('fields'),{registry,fields:[{id:'title',label:'任务名称'}],
+  validate:values=>validateSchema({type:'object',properties:{title:{type:'string',required:true,minLength:1}}},values).ok,
+  change:s=>{valid=s.valid;show()}})
+const progress=mountProgress(el('progress'),{subscribe(id,emit){
+  const update=()=>{
+    if(!Number.isFinite(audio.duration)||!audio.duration)return
+    finished=audio.ended
+    emit({label:'例句',status:finished?'completed':'running',value:audio.currentTime/audio.duration})
+    show()
+  }
+  const events=['timeupdate','ended']
+  for(const type of events)audio.addEventListener(type,update)
+  return ()=>{for(const type of events)audio.removeEventListener(type,update)}
+}})
+el('clip').onchange=event=>{
+  const file=event.target.files[0]
+  if(!file)return
+  if(url)URL.revokeObjectURL(url)
+  finished=false
+  show()
+  audio.src=url=URL.createObjectURL(file)
+  progress.update(String(++run),{label:'例句',status:'running',value:0})
+}
+audio.onerror=()=>{finished=false;el('result').textContent='FAIL · 无法解码'}
+window.addEventListener('pagehide',()=>{
+  form.destroy();progress.destroy()
+  if(url)URL.revokeObjectURL(url)
+},{once:true})
+</script>
+</html>

@@ -10,6 +10,7 @@ R10.1–R10.3 为设计与资产梳理。沿用 R9.1 接口、依赖和包版本
 [R10.5 Record、Config 与 Progress](docs/r10/r105.md) 复用 Schema、Storage 和 UI 生命周期，增加三个代码导入入口。
 [R10.6 本地化、检索、文档与工件](docs/r10/r106.md) 新增三个入口，Artifact 沿用原有四个操作。
 [R10.7 Model、Dataset、Media](docs/r10/r107.md) 提供宿主绑定的结构化生成、JSONL 导入与音视频属性探测。
+[R10.8 五类应用组合验收与收官](docs/r10/r108.md) 记录独立离线消费、逐项合同核对、SDK 与浏览器证据。
 
 ## R9 Engineering Foundation
 

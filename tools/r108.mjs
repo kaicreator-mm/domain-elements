@@ -1,0 +1,35 @@
+import assert from 'node:assert/strict'
+import {execFileSync} from 'node:child_process'
+import {copyFileSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs'
+import {join} from 'node:path'
+import {tmpdir} from 'node:os'
+import {inspect} from '@kaicreator/domain-elements-cli'
+import {inventory} from './r10-inventory.mjs'
+import {exportBundle,verifyBundle,npmCli} from './bundle.mjs'
+import {audit,marker,section} from '../examples/r108/audit.mjs'
+
+const expected=inventory().map(({category,family,action,why,...row})=>row)
+if(process.argv[2]==='render'){
+  const rows=inspect()
+  for(const pkg of new Set(rows.map(d=>d.package))){
+    const file=new URL('SKILL.md',import.meta.resolve(pkg))
+    const intro=readFileSync(file,'utf8').split(marker)[0].trimEnd()
+    writeFileSync(file,intro+'\n\n'+section(rows.filter(d=>d.package===pkg)))
+  }
+}else if(process.argv[2]==='accept'){
+  const cwd=mkdtempSync(join(tmpdir(),'de-v01-'))
+  const run=args=>execFileSync(process.execPath,args,{cwd,stdio:'inherit'})
+  try{
+    exportBundle(cwd)
+    const {files}=verifyBundle(cwd)
+    assert.equal(files.length,13)
+    writeFileSync(join(cwd,'package.json'),'{"private":true,"type":"module"}')
+    run([npmCli(),'install','--offline','--ignore-scripts','--no-audit','--no-fund','--cache',join(cwd,'cache'),...files.map(f=>join(cwd,f))])
+    for(const name of ['audit.mjs','consumer.mjs'])
+      copyFileSync(new URL('../examples/r108/'+name,import.meta.url),join(cwd,name))
+    writeFileSync(join(cwd,'expected.json'),JSON.stringify(expected))
+    run(['consumer.mjs'])
+  }finally{rmSync(cwd,{recursive:true,force:true})}
+}else{
+  console.log(await audit(expected))
+}
