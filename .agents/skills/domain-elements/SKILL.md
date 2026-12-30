@@ -42,3 +42,7 @@ a Host policy. These three imports are outside the synchronous CLI allowlist.
 For paged SQLite collections, preference provenance or progress controls inspect
 sqliteRecords, config and mountProgress. Read docs/r10/r105.md and the core/UI
 package guides. Bind policies and cancellation in trusted Host code.
+
+For language selection, Record text lookup and text imports inspect localization,
+sqliteSearch and documentBlocks. See docs/r10/r106.md for the optional parser
+and scoped index lifecycle. Non-Git artifacts require explicit domain-artifact/v2.

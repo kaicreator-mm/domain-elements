@@ -34,7 +34,7 @@ test('fix gate: direct bundle, clean install and installed feedback without npm_
     assert.equal(typeof rclone,'function')
     assert.equal((await disk(process.cwd()).stat('package.json')).type,'file')
     assert.equal(inspect('上传')[0].id,'file.copy')
-    assert.equal(inspect().length,98)
+    assert.equal(inspect().length,101)
     import {validateSchema} from '@kaicreator/de-core/fields'
     import {memoryStorage,sqliteStorage} from '@kaicreator/de-core/kv'
     import {DatabaseSync} from 'node:sqlite'
@@ -53,6 +53,23 @@ test('fix gate: direct bundle, clean install and installed feedback without npm_
     const prefs=config(memoryStorage(new Map(),scope,()=>true),{auto:{type:'boolean'}},{auto:false})
     assert.equal(prefs.get('auto').value,false)
     assert.equal(typeof mountProgress,'function')
+    import {localization} from '@kaicreator/de-core/localization'
+    import {sqliteSearch} from '@kaicreator/de-core/search'
+    import {documentBlocks} from '@kaicreator/de-core/document'
+    import {create,verify} from '@kaicreator/de-artifact'
+    assert.equal(localization({en:{key:'ready'}}).lookup('key').text,'ready')
+    const docs=sqliteRecords(db,{...scope,target:'docs'},()=>true,{type:'object',properties:{body:{type:'string'}}})
+    const input=new TextEncoder().encode('中文资料')
+    docs.create('1',{body:(await documentBlocks([input]))[0].text})
+    const search=sqliteSearch(docs,['body'])
+    search.refresh()
+    assert.equal(search.find('中文资料')[0].id,'1')
+    search.close()
+    const host={endpoint:'mem',endpoints:new Map([['mem',{read:()=>[input]}]])}
+    const header={schema:'domain-artifact/v2',direction:'outbox',packageId:'p',handoffId:'h',peer:'app',
+      scope:{projectId:'p',versionId:'1'},source:{kind:'file',id:'f',version:'1'}}
+    const item=await create(host,{header,files:[{path:'doc.txt'}]})
+    assert.equal((await verify(host,item)).verified,true)
     db.close()
     for(const name of ['artifact','git','net','job']){
       const pkg='@kaicreator/de-'+name

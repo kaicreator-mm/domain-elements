@@ -19,6 +19,9 @@
     "./kv": "./kv.mjs",
     "./record": "./record.mjs",
     "./config": "./config.mjs",
+    "./localization": "./localization.mjs",
+    "./search": "./search.mjs",
+    "./document": "./document.mjs",
     "./storage": "./storage.mjs"
   },
   "files": [

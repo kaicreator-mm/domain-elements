@@ -1,7 +1,9 @@
 // A Host supplies the immutable reference, R4 provenance and R8 endpoint.
-import {buildManifest,parseManifest,verifyManifest,DEFAULT_MANIFEST_LIMITS} from '@kaicreator/de-exchange'
+import {artifactCodec,DEFAULT_MANIFEST_LIMITS} from '@kaicreator/de-exchange/manifest'
 import {read} from '@kaicreator/de-file'
 import {createHash} from 'node:crypto'
+
+const {buildManifest,parseManifest,verifyManifest}=artifactCodec
 
 function fail(code){throw Object.assign(Error(code),{code})}
 

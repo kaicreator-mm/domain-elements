@@ -1,15 +1,15 @@
-# R10 · 98 项入口逐项归类
+# R10 · 101 项入口逐项归类
 
 来源为 [groups.json](groups.json) 与 当前 CLI 索引（R9.1 原有 92 项保持不变）。执行 npm run r10:render 更新。动作是后续建议，所有 ID 现阶段兼容。
 
 | 主类 | 入口数 | 逻辑域 |
 |---|---:|---|
 | Infrastructure | 16 | File、Executor、Net、Storage |
-| Data | 9 | Record、Schema、Serialization、Text、Dataset |
-| Content | 0 | 尚无独立入口 |
+| Data | 10 | Search、Record、Schema、Serialization、Text、Dataset |
+| Content | 1 | Document |
 | Intelligence | 8 | Context、Model、Candidate、Evaluation |
 | Logic | 17 | Graph、DAG、Task、Draft |
-| Application | 4 | Config、History |
+| Application | 5 | Localization、Config、History |
 | Interaction | 25 | Progress、Chat、Collection、Form、Editor、GraphView、TaskView、Lifecycle |
 | Operation | 13 | Job、Artifact、Exchange |
 | Integration | 6 | Git、Rclone |
@@ -70,6 +70,14 @@ HTTP 有界请求及流式响应
 
 ## Data
 
+### Search · keep
+
+作用域内的 SQLite FTS5 字面子串匹配
+
+| 现有 ID | 使用形式 | 导入路径 | 导出符号 |
+|---|---|---|---|
+| `core.search.sqliteSearch` | `factory` | `@kaicreator/de-core/search` | `sqliteSearch` |
+
 ### Record · keep
 
 SQLite 记录校验、版本更新与游标分页
@@ -124,7 +132,14 @@ SQLite 记录校验、版本更新与游标分页
 
 ## Content
 
-文件传输和界面展示不能证明具备文档解析、图片或音视频处理能力。
+### Document · keep
+
+有界 UTF-8 和 Markdown 来源行块
+
+| 现有 ID | 使用形式 | 导入路径 | 导出符号 |
+|---|---|---|---|
+| `core.document.documentBlocks` | `factory` | `@kaicreator/de-core/document` | `documentBlocks` |
+
 
 ## Intelligence
 
@@ -228,6 +243,14 @@ SQLite 记录校验、版本更新与游标分页
 
 
 ## Application
+
+### Localization · keep
+
+语言回退与 Intl 格式化
+
+| 现有 ID | 使用形式 | 导入路径 | 导出符号 |
+|---|---|---|---|
+| `core.localization.localization` | `factory` | `@kaicreator/de-core/localization` | `localization` |
 
 ### Config · keep
 
@@ -348,7 +371,7 @@ SQLite 记录校验、版本更新与游标分页
 
 ### Artifact · generalize
 
-清单与不可变引用，待支持非 Git 来源
+R4 Git 清单与 Artifact 独立版本的非 Git 来源
 
 | 现有 ID | 使用形式 | 导入路径 | 导出符号 |
 |---|---|---|---|

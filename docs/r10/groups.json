@@ -7,6 +7,7 @@
     ["Storage","generalize","内存与 SQLite 的图持久化和宿主事务，尚非通用记录库",["core.graph-store.memoryGraphStore","core.graph-store.sqliteGraphStore","core.storage.borrowedGraphStore"]]
   ],
   "Data": [
+    ["Search","keep","作用域内的 SQLite FTS5 字面子串匹配",["core.search.sqliteSearch"]],
     ["Record","keep","SQLite 记录校验、版本更新与游标分页",["core.record.sqliteRecords"]],
     ["Schema","keep","嵌套结构校验，返回首个错误的代码和字段路径",["core.fields.validateSchema"]],
     ["Schema","generalize","嵌套字段校验，待分离表单约定",["core.fields.validateFields"]],
@@ -14,7 +15,9 @@
     ["Text","keep","文本规范化、去空行、精确去重",["data.text.normalize","data.text.nonempty","data.text.dedup"]],
     ["Dataset","keep","平行句对与跨批次去重",["data.pairs.dedup","data.batch.distinctBatches"]]
   ],
-  "Content": [],
+  "Content": [
+    ["Document","keep","有界 UTF-8 和 Markdown 来源行块",["core.document.documentBlocks"]]
+  ],
   "Intelligence": [
     ["Context","keep","上下文窗口和历史预算",["agent.context.window"]],
     ["Model","generalize","路由及回复字段解析，不含推理",["agent.llm.route","agent.llm.fields"]],
@@ -30,6 +33,7 @@
     ["Draft","keep","草稿同步及状态控制",["core.draft.sync","core.draft.draftController"]]
   ],
   "Application": [
+    ["Localization","keep","语言回退与 Intl 格式化",["core.localization.localization"]],
     ["Config","keep","偏好分层、来源及重置",["core.config.config"]],
     ["History","generalize","对话历史与授权范围，提炼应用级历史合同",["core.history.memory","core.history.sqlite","core.storage.scopedHistory"]]
   ],
@@ -45,7 +49,7 @@
   ],
   "Operation": [
     ["Job","keep","用户级作业与终态查证",["job.submit","job.status","job.logs","job.cancel","job.result"]],
-    ["Artifact","generalize","清单与不可变引用，待支持非 Git 来源",["artifact.manifest","artifact.create","artifact.inspect","artifact.verify","artifact.resolve"]],
+    ["Artifact","generalize","R4 Git 清单与 Artifact 独立版本的非 Git 来源",["artifact.manifest","artifact.create","artifact.inspect","artifact.verify","artifact.resolve"]],
     ["Exchange","generalize","交接包、交换状态机与传输，分离 Agent 交接约定",["artifact.exchange","agent.handoff.package","exchange.transport.deliverArtifact"]]
   ],
   "Integration": [

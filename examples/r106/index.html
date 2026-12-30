@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>R10.6 · Localization + Document</title>
+<style>
+body{max-width:38rem;margin:10vh auto;padding:1rem;font:16px/1.7 system-ui;color:#153b34}
+select{font:inherit;padding:.3rem .8rem}article{padding:1rem;background:#eef6f5;border-radius:12px}
+</style>
+<label>语言 / Language <select id="locale"><option>zh-CN</option><option>my</option><option>en</option></select></label>
+<h1></h1><article></article>
+<p id="result" role="status">RUNNING</p>
+<script type="module">
+import {localization} from '../../packages/core/localization.mjs'
+import {memoryStorage} from '../../packages/core/kv.mjs'
+import {config} from '../../packages/core/config.mjs'
+import {documentBlocks} from '../../packages/core/document.mjs'
+const result=document.querySelector('#result')
+const select=document.querySelector('select')
+const store=memoryStorage(new Map(),{host:'web',tenant:'demo',actor:'reader',kind:'prefs',target:'lesson'},()=>true)
+const prefs=config(store,{language:{type:'string',enum:['zh-CN','my','en']}},{language:'zh-CN'})
+const i=localization({zh:{title:'第一课'},my:{title:'သင်ခန်းစာ ၁'},en:{title:'Lesson 1',note:'Source'}},
+  {locale:()=>prefs.get('language').value})
+const raw=new TextEncoder().encode('学习中文。\r\n\r\nမြန်မာစာ')
+const blocks=await documentBlocks([raw.slice(0,1),raw.slice(1)])
+function render(){
+  const lang=select.value
+  prefs.set('language',lang)
+  const title=i.lookup('title')
+  document.documentElement.lang=lang
+  document.querySelector('h1').textContent=title.text
+  document.querySelector('article').textContent=blocks.map(b=>i.lookup('note').text+' '+i.number(b.start)+' · '+b.text).join(' / ')
+  result.textContent=title.locale===lang.split('-')[0]&&blocks[1].start===3&&i.lookup('note').locale==='en'
+    ?'PASS '+lang+' · '+i.date(0):'FAIL'
+}
+select.onchange=render
+render()
+</script>
+</html>

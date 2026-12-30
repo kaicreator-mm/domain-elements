@@ -22,6 +22,7 @@ const MAX_JSON_DEPTH = 64
 const MAX_PATH_SEGMENTS = 32
 const MAX_PATH_CHARS = 1024
 const SCHEMA_ID = 'agent-exchange/v1'
+const ASSET_SCHEMA = 'domain-artifact/v2'
 const CONTROL_NAMES = new Set(['manifest.json', 'ready.json'])
 
 const frozenEntry = (message, retryable, next) => Object.freeze({message, retryable, next})
@@ -138,18 +139,35 @@ const checkHeaderText = (value, maxLength) => {
   return value
 }
 
-const normalizeHeader = (raw, {defaults}) => {
+const normalizeHeader = (raw, {defaults, assets}) => {
   assertObject(raw)
   const required = defaults ? ['packageId', 'direction', 'peer', 'handoffId', 'scope', 'source'] : HEADER_KEYS
   checkKeys(raw, HEADER_KEYS, required)
   const schema = raw.schema === undefined && defaults ? SCHEMA_ID : raw.schema
-  if (schema !== SCHEMA_ID) fail('INVALID_REQUEST')
+  if (schema !== SCHEMA_ID && !(assets && schema === ASSET_SCHEMA)) fail('INVALID_REQUEST')
   if (raw.direction !== 'outbox' && raw.direction !== 'inbox') fail('INVALID_REQUEST')
   for (const key of ['packageId', 'peer', 'handoffId']) {
     if (typeof raw[key] !== 'string' || !ID_RE.test(raw[key])) fail('INVALID_REQUEST')
   }
   const replyTo = raw.replyTo === undefined && defaults ? null : raw.replyTo
   if (replyTo !== null && (typeof replyTo !== 'string' || !ID_RE.test(replyTo))) fail('INVALID_REQUEST')
+
+  if (schema === ASSET_SCHEMA) {
+    const scopeKeys = ['projectId', 'versionId']
+    const sourceKeys = ['kind', 'id', 'version']
+    checkKeys(raw.scope, scopeKeys, scopeKeys)
+    checkKeys(raw.source, sourceKeys, sourceKeys)
+    const text = value => {
+      const field = checkHeaderText(value, 256)
+      if (!field.trim()) fail('INVALID_REQUEST')
+      return field
+    }
+    const scope = {projectId:text(raw.scope.projectId), versionId:text(raw.scope.versionId)}
+    const source = {kind:text(raw.source.kind), id:text(raw.source.id), version:text(raw.source.version)}
+    if (!['document','media','dataset','file'].includes(source.kind)) fail('INVALID_REQUEST')
+    return {schema, packageId:raw.packageId, direction:raw.direction, peer:raw.peer,
+      handoffId:raw.handoffId, replyTo, scope, source}
+  }
 
   assertObject(raw.scope)
   checkKeys(raw.scope, SCOPE_KEYS, SCOPE_KEYS)
@@ -183,13 +201,13 @@ const checkNoCollisions = paths => {
   }
 }
 
-const normalizeManifestObject = (raw, limits) => {
+const normalizeManifestObject = (raw, limits, assets) => {
   const manifestKeys = [...HEADER_KEYS, 'files']
   checkKeys(raw, manifestKeys, manifestKeys)
   const header = normalizeHeader({
     schema: raw.schema, packageId: raw.packageId, direction: raw.direction, peer: raw.peer,
     handoffId: raw.handoffId, replyTo: raw.replyTo, scope: raw.scope, source: raw.source
-  }, {defaults: false})
+  }, {defaults: false, assets})
   if (!Array.isArray(raw.files)) fail('INVALID_REQUEST')
   if (raw.files.length > limits.maxFiles) fail('LIMIT')
 
@@ -371,14 +389,14 @@ const decodeManifestText = (raw, maxManifestBytes) => {
   return {rawBytes, text}
 }
 
-const loadManifest = (raw, limits) => {
+const loadManifest = (raw, limits, assets) => {
   const decoded = decodeManifestText(raw, limits.maxManifestBytes)
   if (decoded) {
     const parsed = parseStrictJson(decoded.text)
-    const norm = normalizeManifestObject(parsed, limits)
+    const norm = normalizeManifestObject(parsed, limits, assets)
     return {manifest: norm.manifest, rawBytes: decoded.rawBytes}
   }
-  const norm = normalizeManifestObject(raw, limits)
+  const norm = normalizeManifestObject(raw, limits, assets)
   const rawBytes = Buffer.from(norm.json, 'utf8')
   return {manifest: norm.manifest, rawBytes}
 }
@@ -475,13 +493,15 @@ const normalizeInputFiles = (filesRaw, limits, {mode}) => {
   return {items, totalBytes}
 }
 
-export function buildManifest(input) {
+export function buildManifest(input) { return build(input, false) }
+
+function build(input, assets) {
   checkKeys(input, ENVELOPE_KEYS, ['header', 'files'])
   if (input.operation !== undefined && input.operation !== 'build') fail('INVALID_REQUEST')
   if (input.strict !== undefined || input.manifest !== undefined || input.expectedManifestHash !== undefined)
     fail('INVALID_REQUEST')
   const limits = resolveLimits(input.limits)
-  const header = normalizeHeader(input.header, {defaults: true})
+  const header = normalizeHeader(input.header, {defaults: true, assets})
   const {items} = normalizeInputFiles(input.files, limits, {mode: 'build'})
   const candidate = {
     schema: header.schema,
@@ -494,7 +514,7 @@ export function buildManifest(input) {
     source: header.source,
     files: items.map(item => ({path: item.path, kind: item.kind, bytes: item.bytes, sha256: item.sha256}))
   }
-  const norm = normalizeManifestObject(candidate, limits)
+  const norm = normalizeManifestObject(candidate, limits, assets)
   return {
     manifest: norm.manifest,
     json: norm.json,
@@ -505,14 +525,16 @@ export function buildManifest(input) {
   }
 }
 
-export function verifyManifest(input) {
+export function verifyManifest(input) { return verify(input, false) }
+
+function verify(input, assets) {
   checkKeys(input, ENVELOPE_KEYS, ['manifest', 'files'])
   if (input.operation !== undefined && input.operation !== 'verify') fail('INVALID_REQUEST')
   if (input.strict !== undefined && typeof input.strict !== 'boolean') fail('INVALID_REQUEST')
   const strict = input.strict === true
   const limits = resolveLimits(input.limits)
 
-  const {manifest: m, rawBytes} = loadManifest(input.manifest, limits)
+  const {manifest: m, rawBytes} = loadManifest(input.manifest, limits, assets)
   const manifestSha256 = sha256Hex(rawBytes)
   let manifestHashMatched = null
   if (input.expectedManifestHash !== undefined) {
@@ -522,7 +544,7 @@ export function verifyManifest(input) {
 
   let headerMismatch = false
   if (input.header !== undefined) {
-    const expectedHeader = normalizeHeader(input.header, {defaults: true})
+    const expectedHeader = normalizeHeader(input.header, {defaults: true, assets})
     headerMismatch = JSON.stringify(expectedHeader) !== JSON.stringify({
       schema: m.schema, packageId: m.packageId, direction: m.direction, peer: m.peer,
       handoffId: m.handoffId, replyTo: m.replyTo, scope: m.scope, source: m.source
@@ -591,3 +613,10 @@ export function manifest(input) {
 export function artifactManifest(input) {
   return manifest(input)
 }
+
+// Only the Artifact adapter opts into asset provenance. The R4 API stays v1.
+export const artifactCodec = Object.freeze({
+  buildManifest: input => build(input, true),
+  parseManifest: (raw, options) => loadManifest(raw, parseOptionsLimits(options), true).manifest,
+  verifyManifest: input => verify(input, true)
+})

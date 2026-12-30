@@ -161,3 +161,7 @@ No shell, no free flags, no `sync`/`bisync`/`delete`/`purge`/`move`/`rmdir`, no 
 - 默认 `replyPath` 与路径安全：显式 `replyPath` 校验为安全相对目录后原值保留；省略时从 `scope.projectId/versionId` 推导——每个插值键必须是合法单路径段且拼接后的默认路径再过 `validateReplyDir`，`../escape`、`a/b`、反斜杠、盘符等恶意键抛 `OUT_OF_SCOPE`，中英文与 UUID 正常生成 `AgentExchange/...` 相对路径并附 `MISSING_REPLY_PATH`。
 - 附件限制与种类：只接受纯文本（非字符串 `INVALID_REQUEST`、`kind` 非 `text` 或含 NUL `OUT_OF_SCOPE`）；不得覆盖固定文档或控制文件（`OUT_OF_SCOPE`）；重复/大小写碰撞 `CONFLICT`；越界路径 `OUT_OF_SCOPE`；默认限额 `maxArtifacts:16`、`maxArtifactBytes:65536`、`maxTotalBytes:262144`、`maxContextBytes:65536`（超限 `LIMIT`）。
 - `inspect`：用 E02 `parseManifest`/`verifyManifest` 校验 `manifest` 与 `files`，独立核对 `expectedManifestHash` 外部摘要和 `ready`（`READY.json` 的 `packageId` 与 `manifestSha256` 须匹配实际 manifest 字节摘要）；返回 `{operation:"inspect", references, warnings, trust:"unverified", executable:false, verified, verifiedFrom, manifestSha256, manifestHashMatched, readyPresent, readyMatched, missing, unexpected, mismatchCount, bindings}`；从收到的 `task.json` 恢复 `replyPath`，其余绑定取自 `manifest`；`warnings` 恒含 `TRUST_UNVERIFIED`，即使全部摘要匹配也不提升信任。
+
+R10.6 leaves the default R4 manifest and exchange operations on agent-exchange/v1.
+Use @kaicreator/de-artifact for domain-artifact/v2. The manifest subpath exposes
+artifactCodec to that adapter only. No automatic exchange or handoff conversion.

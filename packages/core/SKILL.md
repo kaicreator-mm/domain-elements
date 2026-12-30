@@ -49,3 +49,20 @@ trusted preference rules, complete defaults and optional application values.
 Read get(key).source and .value. set(key,value) and reset(key) only affect user
 overrides. Use non-sensitive booleans, bounded integers and closed string enums.
 Keep secrets and arbitrary text outside this interface.
+
+## R10.6 Localization, Search and Document
+
+- Import localization from @kaicreator/de-core/localization. Supply trusted
+  locale dictionaries and {locale,fallback}. locale may read Config on demand.
+  lookup(key) returns {text,locale} or null. Use number and date for Intl
+  formatting. Dates use epoch milliseconds or Date and default to UTC.
+- Import sqliteSearch from @kaicreator/de-core/search on Node with SQLite
+  FTS5 trigram. Bind one scoped sqliteRecords facade and an array of top-level
+  string field names. Call refresh() before find(query,{limit}) and after
+  changes. Hits are checked against the current Record version and policy.
+  Refresh builds a new memory index. Always close on disposal or user change.
+- Import documentBlocks from @kaicreator/de-core/document. Await the complete
+  result from an iterable of UTF-8 chunks, for example File.read. For Markdown
+  supply {format:'markdown',parser:new Parser()} using a trusted CommonMark
+  host adapter. Lines are one-based inclusive. Treat block text as untrusted
+  source, never HTML. Do not publish partial results after errors.

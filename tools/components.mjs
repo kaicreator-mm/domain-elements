@@ -84,6 +84,11 @@ export function buildIndex(entries,versions){
     descriptor('core.config.config',core,'./config','config','factory','portable',['storage','host-callback'],'store'),
     descriptor('ui.progress.mountProgress','@kaicreator/de-ui','./progress','mountProgress','mount','browser',['dom','host-callback'],'component')
   )
+  descriptors.push(
+    descriptor('core.localization.localization',core,'./localization','localization','factory','portable',['host-callback'],'function'),
+    descriptor('core.search.sqliteSearch',core,'./search','sqliteSearch','factory','node',['storage','host-callback'],'store'),
+    descriptor('core.document.documentBlocks',core,'./document','documentBlocks','factory','portable',['host-callback'],'function')
+  )
   for(const {directory,package:name} of HOST_SOURCES){
     const load=file=>JSON.parse(readFileSync(new URL('../packages/'+directory+'/'+file,import.meta.url),'utf8'))
     const pkg=load('package.json')
