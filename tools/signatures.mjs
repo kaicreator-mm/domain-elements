@@ -83,7 +83,20 @@ add('core.task.card','生成任务卡片和服务端绑定',{task,state:'task-st
 add('core.task.submit','提交草稿并检查重放',{task,state:'task-state',message:'message',binding:'submission-binding','previous?':'receipt'},
   obj({state:'task-state',replay:'boolean',receipt:'receipt'},'submission-result'),'BINDING STALE')
 add('core.fields.validateFields','校验字段并返回快照',{schema,value},'validated-value','REQUIRED RANGE')
-add('core.fields.interactionReply','校验交互回复',{prompt:obj({...decision,actions:'string[]','fields?':'field[]'}),response:obj({...decision,action:'string','text?':'string','values?':'record'})},'interaction-reply','STALE ACTION LIMIT')
+const interactionResponse={
+  type:'object',
+  fields:fields({...decision,action:'string',
+    'text?':{type:'string',requiredWhen:{action:'text'}},
+    'values?':{type:'record',requiredWhen:{action:'submit'}}}),
+  constraints:[
+    {when:{action:'revise'},exactlyOneOf:['text','values']},
+    {when:{action:'text'},forbidden:['values']},
+    {when:{action:'submit'},forbidden:['text']},
+    {when:{action:['no-fit','reject','cancel']},forbidden:['text','values']},
+    {when:{action:'revise',present:'values'},nonEmpty:['values']}
+  ]
+}
+add('core.fields.interactionReply','校验交互回复',{prompt:obj({...decision,actions:'string[]','fields?':'field[]'}),response:interactionResponse},'interaction-reply','STALE ACTION LIMIT')
 add('core.draft.draftController','管理草稿版本与回执',{identity:obj(Object.fromEntries('host tenant actor kind target authEpoch baseRef schemaRef contextRef'.split(' ').map(k=>[k,'string']))),initial:'string','options?':obj({'parse?':fn,'validate?':fn})},
   api('draft-controller','read','edit','matches','begin','settle','destroy'),'IDENTITY STALE DISPOSED')
 add('core.storage.scopedHistory','隔离消息历史',{storage:'message-history',scope,authorize:{type:fn,arguments:['scopeTuple','conversation','operation'],returns:'boolean'}},api('scoped-history','append','list'),'SCOPE DENIED')
@@ -104,7 +117,7 @@ add('exchange.transport.deliverArtifact','传输工件并核验摘要',{request:
 const identity=obj(Object.fromEntries('scope target base schema context generation requestId model dialect'.split(' ').map(k=>[k,'string'])))
 add('agent.candidate.decodeCandidate','解码模型候选并检查请求身份',{raw:'string',options:obj({issued:identity,current:identity,validate:fn,'previous?':value,'signal?':signal})},
   obj({kind:'candidate',value:'record'},'model-candidate'),'STALE LIMIT SCHEMA NO_PROGRESS')
-add('agent.candidate.mapOutcome','仅映射已完成的工作流结果',{outcome:obj({status:'COMPLETE|ASK|WAIT|UNKNOWN|REJECT|FAILED','value?':'domain-value'}),validate:fn,next:fn},'outcome|callback-result','STATUS TERMINAL')
+add('agent.candidate.mapOutcome','仅映射已完成的工作流结果',{outcome:obj({status:'COMPLETE|ASK|WAIT|UNKNOWN|REJECT|FAILED','value?':{type:'domain-value',requiredWhen:{status:'COMPLETE'}}}),validate:fn,next:fn},'outcome|callback-result','STATUS TERMINAL')
 add('core.fields.validateSchema','校验结构并返回错误路径',{schema,value},
   {type:'validation-result',variants:[obj({ok:'true',value}),obj({ok:'false',error:obj({code:'string',path:'segment[]'})})]},'SCHEMA RANGE REQUIRED')
 add('core.kv.memoryStorage','创建作用域内存键值存储',{map:'Map',...auth},kv,'MAP SCOPE DENIED')

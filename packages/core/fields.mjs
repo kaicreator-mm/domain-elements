@@ -109,7 +109,7 @@ export function interactionReply(prompt,response){
   if(values){
     check(record(response.values)&&(response.action!=='revise'||Object.keys(response.values).length),'VALUES')
     const properties=Object.create(null)
-    for(const f of prompt.fields){
+    for(const f of prompt.fields??[]){
       check(safe(f.id)&&!Object.hasOwn(properties,f.id),'FIELD')
       if(f.kind==='file'&&Object.hasOwn(response.values,f.id))check(typeof response.values[f.id]==='string'&&response.values[f.id].trim(),'FILE')
       const opts=f.options?.map(o=>o.id)

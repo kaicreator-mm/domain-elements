@@ -27,7 +27,8 @@ de connect core.record.sqliteRecords core.search.sqliteSearch
 | outputs | 一个带 revision 的结果类型引用。同一类型代表相同用途的值或接口，仍需检查运行环境、作用域及语义 |
 | signature.mode | 55 个 sync、5 个 promise、1 个 async-iterable。后两者的 result 分别描述等待后的值和每次产出的事件 |
 | parameters | 数组下标是 JS 参数位置。name 是调用说明中的名称。required 表示是否必须由调用方提供，省略中间参数须保留 undefined 位置 |
-| fields | 对象属性或数组元素属性，亦有独立 required。requiredWhen 描述条件必填项，例如 Markdown 需要 parser |
+| fields | 对象属性或数组元素属性，亦有独立 required。requiredWhen 描述条件必填项，例如 Markdown 需要 parser、COMPLETE 需要 value |
+| constraints | 补充跨字段静态约束。when 为条件，exactlyOneOf 为二选一，forbidden 为禁止字段，nonEmpty 为非空对象；仍不是可执行校验器 |
 | type | 名义类型。竖线分隔候选，方括号后缀表示数组。true 和 false 表示字面量。callback、HTMLElement、Map、DatabaseSync、AbortSignal 均由宿主提供 |
 | result | 结果类型及可用的 fields、methods、variants 或 conformsTo。方法名描述可用能力，具体方法参数查包说明和实现 |
 | failures | 常见错误码或失败类别，包括后续调用返回接口时可能产生的错误。校验失败也可能通过结果分支返回 |
@@ -68,7 +69,7 @@ export function findTitles(db,scope,authorize,schema,query){
 ## 维护与验收
 
 - [签名源](../../tools/signatures.mjs) 通过 [索引构建器](../../tools/components.mjs) 写入 CLI 的 index.json。[发现与组合](../../packages/cli/discovery.mjs) 使用固定路径表。修改后运行 `npm run catalog` 和 `npm run r108:render`，禁止手工修改产物。
-- [历史兼容检查](../../tools/r10-inventory.mjs) 先核对新增引用，只在历史投影中移除新增签名并恢复对应空列表，再对照 R10、R10.6、R10.5、R10.4 和 R9.1 的固定摘要。实际用户和分类工具收到完整的新引用。
+- [历史兼容检查](../../tools/r10-inventory.mjs) 先核对新增引用，只在历史投影中移除新增签名、恢复对应空列表及 R11 修正前的四项保守副作用声明，再对照 R10、R10.6、R10.5、R10.4 和 R9.1 的固定摘要。实际用户和分类工具收到完整的新引用与修正后的直接副作用。
 - [专项测试](../../tests/r11.test.mjs) 复核导出、调用类别、零参工厂、条件字段、分支、异常、CLI 边界和组合。直接测试 KV → Config、Record → Search 与 DAG → 布局。其余组合在下述独立示例中执行。
 - `npm run r108:accept` 使用离线安装的 13 个包检查 104 个描述符、61 个签名、18 条建议并执行原有五条合成流程。无需模型、用户数据或真实业务系统。媒体示例需本地 FFmpeg 和 ffprobe。
 - 经验：JS 函数的 length 在首个默认参数前停止。distinctBatches 虽有默认对象，缺少 kind 仍会失败。selectionIndex 可省略 locators，mountForm 可省略 onSubmit 进入锁定状态。不要只凭 arity 或相同方法名推断可替换性。

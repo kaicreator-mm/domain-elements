@@ -7,14 +7,17 @@ export const categories='Infrastructure Data Content Intelligence Logic Applicat
 export function inventory(mapping=groups){
   const raw=readFileSync(new URL('../packages/cli/index.json',import.meta.url))
   const {signatures,...current}=JSON.parse(raw)
-  // Undo ONLY the new references for the R10 fingerprint and earlier gates.
-  // The pinned R10 digest also fixes which 61 descriptors had empty ports.
+  // Undo only R11 metadata changes for the pinned historical fingerprints.
+  // Current callers receive the refined ports, signatures and direct effects.
+  const previouslyOverdeclared=new Set(['core.fields.validateFields','core.fields.interactionReply',
+    'ui.collection.collection','engineering.evaluation.sampleEvidence'])
   const index={...current,descriptors:current.descriptors.map(d=>{
     if(!Object.hasOwn(signatures,d.id))return d
     const sig=signatures[d.id]
     assert.deepEqual(d.inputs,[{id:d.id+'.args',revision:sig.revision}])
     assert.deepEqual(d.outputs,[{id:sig.result.type,revision:sig.revision}])
-    return {...d,inputs:[],outputs:[]}
+    if(previouslyOverdeclared.has(d.id))assert.deepEqual(d.effects,[])
+    return {...d,inputs:[],outputs:[],...(previouslyOverdeclared.has(d.id)?{effects:['host-callback']}:{})}
   })}
   assert.equal(Object.keys(signatures).length,61)
   assert.equal(createHash('sha256').update(JSON.stringify(index)+'\n').digest('hex'),'419eb31fb82f5896a89b81662b01eb755fa0d4deca979caa9f0ac7a355062b17','R10 index drift')

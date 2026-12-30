@@ -58,7 +58,7 @@ V01 evidence covers CLI examples, direct consumer calls, browser fixtures (DOM),
 | ui.form.mountFields | @kaicreator/de-ui/form · mountFields | DOM | mount | ui.form.mountFields.args@1 → fields-view@1 | browser / dom, host-callback | – |
 | ui.form.fieldRegistry | @kaicreator/de-ui/form · fieldRegistry | DOM | factory | ui.form.fieldRegistry.args@1 → field-registry@1 | portable / host-callback | – |
 | ui.editor.mountDraftEditor | @kaicreator/de-ui/editor · mountDraftEditor | import | mount | ui.editor.mountDraftEditor.args@1 → draft-view@1 | browser / dom, host-callback | – |
-| ui.collection.collection | @kaicreator/de-ui/collection · collection | import | factory | ui.collection.collection.args@1 → collection-controller@1 | portable / host-callback | – |
+| ui.collection.collection | @kaicreator/de-ui/collection · collection | import | factory | ui.collection.collection.args@1 → collection-controller@1 | portable / – | – |
 | ui.collection.mountCollection | @kaicreator/de-ui/collection · mountCollection | import | mount | ui.collection.mountCollection.args@1 → collection-view@1 | browser / dom, host-callback | – |
 | ui.lifecycle.controlledMount | @kaicreator/de-ui/lifecycle · controlledMount | import | mount | ui.lifecycle.controlledMount.args@1 → controlled-view@1 | browser / dom, host-callback | – |
 | ui.progress.mountProgress | @kaicreator/de-ui/progress · mountProgress | DOM | mount | ui.progress.mountProgress.args@1 → progress-view@1 | browser / dom, host-callback | – |

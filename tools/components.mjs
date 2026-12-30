@@ -51,6 +51,8 @@ const additions=[
   ['exchange/transport','deliverArtifact'],
   ['agent/candidate','decodeCandidate mapOutcome']
 ]
+const pure=new Set(['core.fields.validateFields','core.fields.interactionReply',
+  'ui.collection.collection','engineering.evaluation.sampleEvidence'])
 export function buildIndex(entries,versions){
   function descriptor(id,name,path,symbol,use,runtime,effects,role){
     return {descriptorVersion:1,id,contractVersion:'1',package:name,packageVersion:versions[name],
@@ -67,7 +69,7 @@ export function buildIndex(entries,versions){
     const storage=['storage','graph-store','history'].includes(sub)&&pkg==='core'
     const transport=pkg==='exchange'
     const runtime=mount||symbol==='elementRegistry'?'browser':transport||storage?'node':'portable'
-    const effects=transport?['storage','network','process','host-callback']:storage?['storage','host-callback']:
+    const effects=pure.has(id)?[]:transport?['storage','network','process','host-callback']:storage?['storage','host-callback']:
       mount||symbol==='elementRegistry'?['dom','host-callback']:['host-callback']
     const d=descriptor(id,'@kaicreator/de-'+pkg,'./'+sub,symbol,transport?'host-only':mount?'mount':'factory',
       runtime,effects,transport?'adapter':storage?'store':mount?'component':'function')

@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {spawnSync} from 'node:child_process'
 import {inspect,plan,contract,discover,connect} from '@kaicreator/domain-elements-cli'
-import {validateFields} from '@kaicreator/de-core/fields'
+import {validateFields,interactionReply} from '@kaicreator/de-core/fields'
 import {memoryStorage} from '@kaicreator/de-core/kv'
 import {config} from '@kaicreator/de-core/config'
 import {sqliteRecords} from '@kaicreator/de-core/record'
@@ -145,4 +145,33 @@ test('R11 nested discovery, conditional parser and distinct API result shapes',(
   const {signature:batch}=contract('data.batch.distinctBatches')
   assert.equal(batch.parameters[1].fields.find(f=>f.name==='kind').required,true)
   assert.deepEqual(batch.result.variants.map(v=>v.fields[0].type),['false','true'])
+})
+
+test('R11 interaction reply declares action payload constraints',()=>{
+  const {parameters}=contract('core.fields.interactionReply').signature
+  const response=parameters[1]
+  assert.deepEqual(response.fields.find(f=>f.name==='text').requiredWhen,{action:'text'})
+  assert.deepEqual(response.fields.find(f=>f.name==='values').requiredWhen,{action:'submit'})
+  assert.deepEqual(response.constraints,[
+    {when:{action:'revise'},exactlyOneOf:['text','values']},
+    {when:{action:'text'},forbidden:['values']},
+    {when:{action:'submit'},forbidden:['text']},
+    {when:{action:['no-fit','reject','cancel']},forbidden:['text','values']},
+    {when:{action:'revise',present:'values'},nonEmpty:['values']}
+  ])
+  const value=contract('agent.candidate.mapOutcome').signature.parameters[0].fields.find(f=>f.name==='value')
+  assert.deepEqual(value.requiredWhen,{status:'COMPLETE'})
+})
+
+test('R11 interaction reply accepts an omitted field list as an empty schema',()=>{
+  const identity={decisionKey:'d',intentId:'q',revision:1}
+  const response={...identity,action:'submit',values:{}}
+  assert.deepEqual(interactionReply({...identity,actions:['submit']},response),response)
+  assert.throws(()=>interactionReply({...identity,actions:['text']},{...identity,action:'text'}),{code:'SHAPE'})
+})
+
+test('R11 pure entries do not request host callback authority',()=>{
+  for(const id of ['core.fields.validateFields','core.fields.interactionReply',
+    'ui.collection.collection','engineering.evaluation.sampleEvidence'])
+    assert.deepEqual(contract(id).effects,[],id)
 })

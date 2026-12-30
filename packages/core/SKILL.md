@@ -23,6 +23,11 @@ On mismatch read result.error.code and .path (string keys and zero-based
 numeric indices). Invalid rules and non-JSON inputs can throw. Use validateFields
 for legacy throwing validation. Do not pass JSON Schema documents directly.
 
+`interactionReply` keeps SDK actions distinct. `text` requires a nonblank text payload;
+`submit` requires values; `revise` requires exactly one of text or nonempty values;
+`no-fit`, `reject` and `cancel` accept no payload. When values are used, an omitted
+`prompt.fields` is an empty field schema rather than a native iteration error.
+
 Import memoryStorage or sqliteStorage from @kaicreator/de-core/kv. Pass a
 dedicated Map or open Node DatabaseSync, a trusted {host,tenant,actor,kind,target}
 and a synchronous (scope,key,op) => boolean policy. Grant only on literal true.
@@ -125,8 +130,8 @@ V01 evidence covers CLI examples, direct consumer calls, browser fixtures (DOM),
 | core.task.processor | @kaicreator/de-core/task · taskProcessor | import | factory | core.task.processor.args@1 → task-processor@1 | portable / host-callback | – |
 | core.task.card | @kaicreator/de-core/task · taskCard | import | factory | core.task.card.args@1 → task-card@1 | portable / host-callback | – |
 | core.task.submit | @kaicreator/de-core/task · applySubmission | import | factory | core.task.submit.args@1 → submission-result@1 | portable / host-callback | – |
-| core.fields.validateFields | @kaicreator/de-core/fields · validateFields | import | factory | core.fields.validateFields.args@1 → validated-value@1 | portable / host-callback | – |
-| core.fields.interactionReply | @kaicreator/de-core/fields · interactionReply | import | factory | core.fields.interactionReply.args@1 → interaction-reply@1 | portable / host-callback | – |
+| core.fields.validateFields | @kaicreator/de-core/fields · validateFields | import | factory | core.fields.validateFields.args@1 → validated-value@1 | portable / – | – |
+| core.fields.interactionReply | @kaicreator/de-core/fields · interactionReply | import | factory | core.fields.interactionReply.args@1 → interaction-reply@1 | portable / – | – |
 | core.draft.draftController | @kaicreator/de-core/draft · draftController | import | factory | core.draft.draftController.args@1 → draft-controller@1 | portable / host-callback | – |
 | core.storage.scopedHistory | @kaicreator/de-core/storage · scopedHistory | import | factory | core.storage.scopedHistory.args@1 → scoped-history@1 | node / storage, host-callback | – |
 | core.storage.borrowedGraphStore | @kaicreator/de-core/storage · borrowedGraphStore | import | factory | core.storage.borrowedGraphStore.args@1 → single-use-transaction@1 | node / storage, host-callback | – |
