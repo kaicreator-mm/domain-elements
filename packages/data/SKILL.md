@@ -26,6 +26,11 @@ Import from @kaicreator/de-data/review. Instantiate without arguments.
   retention(elapsed, stability) and days(stability, target) use exponential decay with
   90% retention at one stability period. These do not define a complete FSRS model.
   For existing schedules only, days(s,t,"legacy") multiplies before dividing. Default ratio-first avoids rounding 5 days at 90% up to 6.
+- ReviewStreakElement(accepted, threshold) snapshots accepted integer ratings.
+  historyLimit(current) bounds prior reads. reached(current, newestFirst) includes
+  the current rating once and stops on a gap or threshold. Supply prior ratings only.
+  A zero history limit can mean either a mismatch or an immediate match.
+  Hosts own state transitions, rating validation and storage ordering.
 All are portable pure leaves with adjacent .d.mts declarations. No CLI, I/O or state.
 For bundlers requiring .js, copy the matching .mjs and .d.mts as .js and .d.ts together.
 

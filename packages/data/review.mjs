@@ -49,3 +49,31 @@ export class ReviewIntervalElement {
     return Math.max(1, Math.ceil(raw))
   }
 }
+
+// Current observation is separate. Look back only as far as the decision needs.
+export class ReviewStreakElement {
+  #accepted
+  #threshold
+  constructor(accepted, threshold) {
+    if (!Array.isArray(accepted) || !accepted.length ||
+        !accepted.every(Number.isSafeInteger) || !Number.isSafeInteger(threshold) || threshold < 1)
+      throw new RangeError('INVALID_REVIEW_STREAK')
+    this.#accepted = new Set(accepted)
+    this.#threshold = threshold
+  }
+
+  historyLimit(current) {
+    return this.#accepted.has(current) ? this.#threshold - 1 : 0
+  }
+
+  reached(current, newestFirst) {
+    if (!this.#accepted.has(current)) return false
+    let remaining = this.#threshold - 1
+    if (!remaining) return true
+    for (const rating of newestFirst) {
+      if (!this.#accepted.has(rating)) return false
+      if (--remaining === 0) return true
+    }
+    return false
+  }
+}

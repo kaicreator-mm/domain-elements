@@ -12,3 +12,8 @@ export declare class ReviewIntervalElement {
   retention(elapsed: number, stability: number): number;
   days(stability: number, target: number, rounding?: 'ratio-first' | 'legacy'): number;
 }
+export declare class ReviewStreakElement {
+  constructor(accepted: readonly number[], threshold: number);
+  historyLimit(current: number): number;
+  reached(current: number, newestFirst: Iterable<number>): boolean;
+}
