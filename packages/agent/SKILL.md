@@ -19,3 +19,7 @@ invalid non-cloneable input fails INVALID_REQUEST before any request. Duplicate
 names are rejected after escape decoding in both the envelope and JSON content.
 Never turn a rejection into a completed workflow result.
 No model selection, retry or credential loading is performed by this adapter.
+HTTP error bodies and responses cancelled after their headers are explicitly
+closed without aggregation, so an oversized or slow error body cannot hide the
+HTTP status and a cancelled response does not retain its reader. Successful
+bodies remain bounded.

@@ -217,3 +217,27 @@ test('C02 remote cancellation stays unknown and remote missing tools are classif
   const missing={run:async()=>({status:'failed',exitCode:127,stdout:'',stderr:'env: ffprobe: No such file or directory'})}
   await assert.rejects(probeMedia({executor:missing},join(tmpdir(),'x.wav')),{code:'TOOL_MISSING'})
 })
+
+test('I01 HTTP status is not hidden by an oversized error response',async()=>{
+  let calls=0,cancelled=0
+  const body=new ReadableStream({pull(controller){controller.enqueue(new Uint8Array(2048))},cancel(){cancelled++}})
+  const net={origin:'http://127.0.0.1',methods:['POST'],maxBytes:512,fetch:async()=>{
+    calls++
+    return new Response(body,{status:401})
+  }}
+  await assert.rejects(generate({model:'test-model',net},{prompt,schema}),{code:'HTTP',status:401})
+  assert.equal(calls,1)
+  assert.equal(cancelled,1)
+})
+
+test('I01 cancellation after response headers releases the body',async()=>{
+  const ctl=new AbortController()
+  let cancelled=0
+  const body=new ReadableStream({pull(){},cancel(){cancelled++}})
+  const net={origin:'http://127.0.0.1',methods:['POST'],fetch:async()=>{
+    ctl.abort()
+    return new Response(body)
+  }}
+  await assert.rejects(generate({model:'test-model',net},{prompt,schema},ctl.signal),{code:'CANCELLED'})
+  assert.equal(cancelled,1)
+})

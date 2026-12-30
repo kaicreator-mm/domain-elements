@@ -16,18 +16,24 @@ export async function generate({net,model,path='/v1/chat/completions'},input,sig
     {role:'system',content:'Return only one JSON object matching this field contract: '+JSON.stringify(schema)},
     {role:'user',content:prompt}
   ]})
-  const {request}=await import('@kaicreator/de-net').catch(error=>{
+  const {stream}=await import('@kaicreator/de-net').catch(error=>{
     if(error.code==='ERR_MODULE_NOT_FOUND')requireValue(false,'NET_UNAVAILABLE')
     throw error
   })
   requireValue(net&&typeof net==='object'&&!Array.isArray(net),'NET_UNAVAILABLE')
   requireValue(!signal?.aborted,'CANCELLED')
-  const response=await request({...net,headers:{'content-type':'application/json',...net.headers}},
+  const response=await stream({...net,headers:{'content-type':'application/json',...net.headers}},
     {method:'POST',path,body},signal)
-  requireValue(!signal?.aborted,'CANCELLED')
-  requireValue(response.ok,'HTTP',{status:response.status})
+  if(signal?.aborted||!response.ok){
+    await response.cancel().catch(()=>{})
+    requireValue(!signal?.aborted,'CANCELLED')
+    requireValue(false,'HTTP',{status:response.status})
+  }
+  const parts=[]
+  for await(const chunk of response.body)parts.push(chunk)
+  const responseBody=Buffer.concat(parts)
   let envelope
-  try{envelope=parseJson(new TextDecoder('utf-8',{fatal:true}).decode(response.body))}
+  try{envelope=parseJson(new TextDecoder('utf-8',{fatal:true}).decode(responseBody))}
   catch(error){if(error?.code!=='DUPLICATE_FIELD')requireValue(false,'INVALID_RESPONSE');throw error}
   requireValue(Array.isArray(envelope?.choices)&&envelope.choices.length===1,'INVALID_RESPONSE')
   const choice=envelope.choices[0]
