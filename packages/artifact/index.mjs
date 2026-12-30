@@ -7,19 +7,26 @@ const {buildManifest,parseManifest,verifyManifest}=artifactCodec
 
 function fail(code){throw Object.assign(Error(code),{code})}
 
-async function measure({endpoints,endpoint,limits},entries){
+async function measure({endpoints,endpoint,limits,snapshotBytes},entries,snapshot){
   const {maxTotalBytes,maxFileBytes}={...DEFAULT_MANIFEST_LIMITS,...limits}
   let total=0
   const files=[]
   for(const {path,kind} of entries){
+    const chunks=snapshot ? [] : undefined
     let bytes=0
     const digest=createHash('sha256')
     for await(const chunk of read(endpoints,{endpoint,path})){
       total+=chunk.byteLength
       bytes+=chunk.byteLength
       if(bytes>maxFileBytes||total>maxTotalBytes)fail('LIMIT')
-      digest.update(chunk)
+      if(snapshot && total>snapshotBytes)fail('LIMIT')
+      if(chunks && chunk.byteLength){
+        const owned=Buffer.from(chunk)
+        chunks.push(owned)
+        digest.update(owned)
+      }else digest.update(chunk)
     }
+    if(snapshot)snapshot.set(path,Buffer.concat(chunks,bytes))
     files.push({path,kind,bytes,sha256:digest.digest('hex')})
   }
   return files
@@ -30,11 +37,15 @@ export async function create(host,{header,files}){
   // R4 checks names, duplicates, control paths and limits before any file access.
   const {manifest}=buildManifest({header,limits:host.limits,
     files:files.map(file=>({...file,bytes:0,sha256:'0'.repeat(64)}))})
-  const measured=await measure(host,manifest.files)
+  const {snapshotBytes}=host
+  if(snapshotBytes!==undefined && (!Number.isSafeInteger(snapshotBytes)||snapshotBytes<1))
+    fail('INVALID_REQUEST')
+  const snapshot=snapshotBytes===undefined ? undefined : new Map()
+  const measured=await measure(host,manifest.files,snapshot)
   const normalized={...manifest}
   delete normalized.files
   const built=buildManifest({header:normalized,limits:host.limits,files:measured})
-  return {manifest:built.manifest,ref:inspect(host,built.manifest).ref}
+  return {manifest:built.manifest,ref:inspect(host,built.manifest).ref,...(snapshot ? {snapshot} : {})}
 }
 
 export function inspect({limits},input){
