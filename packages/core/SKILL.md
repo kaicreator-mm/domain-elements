@@ -17,6 +17,8 @@ owns transactions, durable receipts, domain authorization and external effects.
 
 Import validateSchema from @kaicreator/de-core/fields. Pass the existing fields
 dialect and a plain JSON value. On success use result.value, a detached copy.
+Validation and the returned copy use the same stable snapshot, so accessors
+cannot substitute a different value after validation.
 On mismatch read result.error.code and .path (string keys and zero-based
 numeric indices). Invalid rules and non-JSON inputs can throw. Use validateFields
 for legacy throwing validation. Do not pass JSON Schema documents directly.
@@ -38,7 +40,8 @@ For insertion-ordered collections import sqliteRecords from @kaicreator/de-core/
 Pass an open DatabaseSync, the five-part Storage scope, a synchronous
 (scope,null,op) => boolean collection policy, and one object field schema.
 Use create(id,value), get(id), update(id,version,value), delete(id,version)
-and list({after,limit}). Version is opaque. On STALE re-read and reconcile.
+and list({after,limit}). The complete schema is validated when binding the
+collection. Version is opaque. On STALE re-read and reconcile.
 Only pass non-null next cursors to the same collection. The Host owns the DB.
 
 Import config from @kaicreator/de-core/config and pass a dedicated scoped KV,

@@ -24,5 +24,9 @@ Call update(runId,{label,status,value}) with a new id for each run. Omit value
 for indeterminate progress, otherwise supply a fraction from 0 to 1. Status is
 running, completed, failed or cancelled. Optional subscribe(id,emit) must return
 a disposer. cancel(id) requests cancellation, the host confirms the terminal
-snapshot. Route failures through onFailure(id). Always destroy() on unmount.
+snapshot. Signal a failed cancellation by throwing or returning a rejected
+Promise; onFailure(id) then enables a retry. A fulfilled return only records
+the request, not cancellation. subscribe must return its disposer successfully;
+registration failures and non-function disposers are Host contract violations.
+Route failures through onFailure(id). Always destroy() on unmount.
 Native ESM requires the core fields import map shown in examples/r105.

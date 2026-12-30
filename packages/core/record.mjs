@@ -1,7 +1,7 @@
 import {randomUUID} from 'node:crypto'
 import {bindScope} from './scope.mjs'
 import {canonical,check,id} from './graph.mjs'
-import {validateFields} from './fields.mjs'
+import {validateFields,validateSchema} from './fields.mjs'
 
 // Authorization covers a whole collection per operation, including list.
 // Use the insertion sequence for seek pagination and an independent token for CAS.
@@ -9,6 +9,7 @@ export function sqliteRecords(db,scope,authorize,schema){
   const grant=bindScope(scope,authorize)
   const rule=structuredClone(schema)
   check(rule?.type==='object','SCHEMA')
+  validateSchema(rule,{})
   let initialized=false
   function access(op){
     const space=canonical(grant(null,op))

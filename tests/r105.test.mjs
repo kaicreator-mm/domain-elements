@@ -46,6 +46,20 @@ test('S03 stale writes and ABA rejected, policy checked at use',t=>{
   for(const op of [()=>r.get('k'),()=>r.list(),()=>r.create('y',{step:1}),()=>r.update('k',a.version,{step:1}),()=>r.delete('k',a.version)])
     assert.throws(op,{code:'DENIED'})
 })
+test('S03 rejects invalid nested schemas when binding a collection',t=>{
+  const db=database(t)
+  const invalid={type:'object',properties:{nested:{type:'not-a-type'}}}
+  assert.throws(()=>sqliteRecords(db,scope,allow,invalid),{code:'TYPE'})
+  assert.deepEqual(db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all(),[])
+})
+test('S03 cannot persist a value that changes after validation',t=>{
+  const db=database(t),records=sqliteRecords(db,scope,allow,schema)
+  let reads=0
+  const created=records.create('stable',{get step(){return ++reads<3?1:0}})
+  assert.deepEqual(created.value,{step:1})
+  assert.deepEqual(records.get('stable').value,{step:1})
+  assert.deepEqual(records.list().items[0].value,{step:1})
+})
 const prefs={lang:{type:'string',enum:['zh','my']},count:{type:'integer',min:1,max:5},audio:{type:'boolean'}}
 const defaults={lang:'zh',count:2,audio:true}
 for(const mode of ['map','sqlite'])test('APP01 '+mode+' provenance, reset, rejection and isolation',t=>{
@@ -70,7 +84,8 @@ for(const mode of ['map','sqlite'])test('APP01 '+mode+' provenance, reset, rejec
 })
 test('APP01 disallow free text and credential fields, validate persisted data',()=>{
   const store=memoryStorage(new Map(),scope,allow)
-  for(const name of ['password','apiKey','access_token','secret','pin','passphrase','密码']){
+  for(const name of ['password','apiKey','access_token','secret','pin','passphrase','密码',
+    'pwd','passcode','pinCode','pin_number','accessKey','access-key','密碼','pass\u200bword']){
     assert.throws(()=>config(store,{[name]:prefs.lang},{[name]:'zh'}))
   }
   assert.throws(()=>config(store,{x:{type:'string'}},{x:'hi'}))

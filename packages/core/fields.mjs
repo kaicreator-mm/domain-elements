@@ -13,6 +13,8 @@ export function validateSchema(schema,value){
 
 function validate(schema,value,diagnostic){
   canonical(schema);canonical(value)
+  // Accessors cannot make the returned snapshot differ from the validated value.
+  schema=structuredClone(schema);value=structuredClone(value)
   function schemaCheck(s,depth){
     check(record(s)&&depth<=12,'SCHEMA')
     const dimensions=new Map([['object',['properties']],['array',['items','itemKey','maxItems','minItems','unique']],
@@ -78,8 +80,7 @@ function validate(schema,value,diagnostic){
     if(!diagnostic||!(error instanceof TypeError)||!error.code)throw error
     return {ok:false,error:{code:error.code,path:location}}
   }
-  const copy=structuredClone(value)
-  return diagnostic?{ok:true,value:copy}:copy
+  return diagnostic?{ok:true,value}:value
 }
 
 // Keep SDK actions distinct. The actual SDK still checks scope and captures the reply.

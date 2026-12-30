@@ -29,6 +29,12 @@ test('S01 nested task and exercise errors match legacy codes without mutating in
     }
   }
 })
+test('S01 validates and returns the same stable snapshot for accessor inputs',()=>{
+  const rule={type:'object',properties:{step:{type:'integer',min:1,required:true}}}
+  const changing=()=>{let reads=0;return {get step(){return ++reads<3?1:0}}}
+  assert.deepEqual(validateFields(rule,changing()),{step:1})
+  assert.deepEqual(validateSchema(rule,changing()),{ok:true,value:{step:1}})
+})
 test('S01 root, collection, keyed item and schema definition failures',()=>{
   assert.deepEqual(validateSchema(schema,false).error,{code:'OBJECT',path:[]})
   assert.deepEqual(validateSchema(schema,{rows:[]}).error,{code:'ARRAY',path:['rows']})
