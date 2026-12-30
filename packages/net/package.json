@@ -8,6 +8,7 @@
   "exports": "./index.mjs",
   "files": [
     "*.mjs",
+    "*.d.mts",
     "elements.json",
     "SKILL.md"
   ]
