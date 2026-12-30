@@ -16,3 +16,13 @@ receipt for authorization. No channel.send means read-only.
 R5.1: mountEditor is independently reusable. Check view.isDirty() before
 confirming, replacing a card or switching instances. Supply after when mounting
 a new history window. Keep pending requests across reloads in the host.
+
+## R10.5 Progress
+
+Import mountProgress from @kaicreator/de-ui/progress. Use a dedicated host.
+Call update(runId,{label,status,value}) with a new id for each run. Omit value
+for indeterminate progress, otherwise supply a fraction from 0 to 1. Status is
+running, completed, failed or cancelled. Optional subscribe(id,emit) must return
+a disposer. cancel(id) requests cancellation, the host confirms the terminal
+snapshot. Route failures through onFailure(id). Always destroy() on unmount.
+Native ESM requires the core fields import map shown in examples/r105.

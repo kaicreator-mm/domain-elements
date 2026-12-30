@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>R10.5 · Progress</title>
+<style>
+body{max-width:38rem;margin:10vh auto;padding:1rem;font:16px/1.6 system-ui;color:#14352e}
+#host>div{display:grid;gap:1rem;padding:1.25rem;background:#edf7f4;border-radius:12px}
+progress{width:100%;accent-color:#006857}
+button{padding:.5rem 1rem;cursor:pointer}
+</style>
+<script type="importmap">{"imports":{"@kaicreator/de-core/fields":"../../packages/core/fields.mjs"}}</script>
+<h1>学习与作业进度</h1>
+<p id="result" role="status">RUNNING</p>
+<div id="host"></div>
+<p><button id="start">重新验证</button></p>
+<script type="module">
+import {mountProgress} from '../../packages/ui/progress.mjs'
+const host=document.querySelector('#host')
+const result=document.querySelector('#result')
+function verify(){
+  let active=0,requests=0
+  const events=[]
+  const ctl=mountProgress(host,{
+    subscribe(id,emit){active++;events.push(emit);return ()=>active--},
+    cancel(){requests++}
+  })
+  const check=(ok,step)=>{if(!ok)throw Error(step)}
+  const running={label:'学习',status:'running'}
+  const bar=()=>host.querySelector('progress')
+  try{
+    ctl.update('lesson',running)
+    check(bar().position===-1,'unknown')
+    events[0]({...running,value:0})
+    check(bar().position===0,'zero')
+    const cancel=host.querySelector('button')
+    cancel.click();cancel.click()
+    check(requests===1&&host.textContent.includes('running'),'cancel pending')
+    events[0]({...running,status:'cancelled'})
+    check(host.textContent.includes('cancelled'),'cancelled')
+    ctl.update('job',{label:'作业',status:'running',value:0.4})
+    events[0](running)
+    check(active===1&&bar().position===0.4,'binding')
+    events[1]({label:'作业',status:'failed'})
+    check(host.textContent.includes('failed'),'failed')
+    ctl.update('done',{label:'回读',status:'completed'})
+    check(bar().position===1,'completed')
+    ctl.destroy()
+    events[2](running)
+    check(!active&&!host.childElementCount,'cleanup')
+    result.textContent='PASS Progress · 0 subscriptions'
+  }catch(error){result.textContent='FAIL '+error.message}
+  finally{ctl.destroy()}
+}
+document.querySelector('#start').onclick=verify
+verify()
+</script>
+</html>

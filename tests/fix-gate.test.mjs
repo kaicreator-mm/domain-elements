@@ -34,7 +34,7 @@ test('fix gate: direct bundle, clean install and installed feedback without npm_
     assert.equal(typeof rclone,'function')
     assert.equal((await disk(process.cwd()).stat('package.json')).type,'file')
     assert.equal(inspect('上传')[0].id,'file.copy')
-    assert.equal(inspect().length,95)
+    assert.equal(inspect().length,98)
     import {validateSchema} from '@kaicreator/de-core/fields'
     import {memoryStorage,sqliteStorage} from '@kaicreator/de-core/kv'
     import {DatabaseSync} from 'node:sqlite'
@@ -44,6 +44,15 @@ test('fix gate: direct bundle, clean install and installed feedback without npm_
       store.set('size',validateSchema({type:'integer',min:1},8).value)
       assert.deepEqual(store.get('size'),{found:true,value:8})
     }
+    import {sqliteRecords} from '@kaicreator/de-core/record'
+    import {config} from '@kaicreator/de-core/config'
+    import {mountProgress} from '@kaicreator/de-ui/progress'
+    const records=sqliteRecords(db,scope,()=>true,{type:'object',properties:{}})
+    records.create('task',{})
+    assert.equal(records.list().items.length,1)
+    const prefs=config(memoryStorage(new Map(),scope,()=>true),{auto:{type:'boolean'}},{auto:false})
+    assert.equal(prefs.get('auto').value,false)
+    assert.equal(typeof mountProgress,'function')
     db.close()
     for(const name of ['artifact','git','net','job']){
       const pkg='@kaicreator/de-'+name

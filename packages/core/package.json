@@ -17,6 +17,8 @@
     "./fields": "./fields.mjs",
     "./draft": "./draft.mjs",
     "./kv": "./kv.mjs",
+    "./record": "./record.mjs",
+    "./config": "./config.mjs",
     "./storage": "./storage.mjs"
   },
   "files": [

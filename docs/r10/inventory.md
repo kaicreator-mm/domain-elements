@@ -1,16 +1,16 @@
-# R10 · 95 项入口逐项归类
+# R10 · 98 项入口逐项归类
 
 来源为 [groups.json](groups.json) 与 当前 CLI 索引（R9.1 原有 92 项保持不变）。执行 npm run r10:render 更新。动作是后续建议，所有 ID 现阶段兼容。
 
 | 主类 | 入口数 | 逻辑域 |
 |---|---:|---|
 | Infrastructure | 16 | File、Executor、Net、Storage |
-| Data | 8 | Schema、Serialization、Text、Dataset |
+| Data | 9 | Record、Schema、Serialization、Text、Dataset |
 | Content | 0 | 尚无独立入口 |
 | Intelligence | 8 | Context、Model、Candidate、Evaluation |
 | Logic | 17 | Graph、DAG、Task、Draft |
-| Application | 3 | History |
-| Interaction | 24 | Chat、Collection、Form、Editor、GraphView、TaskView、Lifecycle |
+| Application | 4 | Config、History |
+| Interaction | 25 | Progress、Chat、Collection、Form、Editor、GraphView、TaskView、Lifecycle |
 | Operation | 13 | Job、Artifact、Exchange |
 | Integration | 6 | Git、Rclone |
 
@@ -69,6 +69,14 @@ HTTP 有界请求及流式响应
 
 
 ## Data
+
+### Record · keep
+
+SQLite 记录校验、版本更新与游标分页
+
+| 现有 ID | 使用形式 | 导入路径 | 导出符号 |
+|---|---|---|---|
+| `core.record.sqliteRecords` | `factory` | `@kaicreator/de-core/record` | `sqliteRecords` |
 
 ### Schema · keep
 
@@ -221,6 +229,14 @@ HTTP 有界请求及流式响应
 
 ## Application
 
+### Config · keep
+
+偏好分层、来源及重置
+
+| 现有 ID | 使用形式 | 导入路径 | 导出符号 |
+|---|---|---|---|
+| `core.config.config` | `factory` | `@kaicreator/de-core/config` | `config` |
+
 ### History · generalize
 
 对话历史与授权范围，提炼应用级历史合同
@@ -233,6 +249,14 @@ HTTP 有界请求及流式响应
 
 
 ## Interaction
+
+### Progress · keep
+
+原生进度与取消请求
+
+| 现有 ID | 使用形式 | 导入路径 | 导出符号 |
+|---|---|---|---|
+| `ui.progress.mountProgress` | `mount` | `@kaicreator/de-ui/progress` | `mountProgress` |
 
 ### Chat · keep
 

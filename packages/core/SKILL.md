@@ -31,3 +31,18 @@ The Host controls connection and transactions. Map does not survive reload.
 When testing disk SQLite on Windows, close the current connection before removing
 its directory; register combined cleanup hooks in that order.
 See examples/r104 and docs/r10/r104.md in the repository.
+
+## R10.5 Record and Config
+
+For insertion-ordered collections import sqliteRecords from @kaicreator/de-core/record.
+Pass an open DatabaseSync, the five-part Storage scope, a synchronous
+(scope,null,op) => boolean collection policy, and one object field schema.
+Use create(id,value), get(id), update(id,version,value), delete(id,version)
+and list({after,limit}). Version is opaque. On STALE re-read and reconcile.
+Only pass non-null next cursors to the same collection. The Host owns the DB.
+
+Import config from @kaicreator/de-core/config and pass a dedicated scoped KV,
+trusted preference rules, complete defaults and optional application values.
+Read get(key).source and .value. set(key,value) and reset(key) only affect user
+overrides. Use non-sensitive booleans, bounded integers and closed string enums.
+Keep secrets and arbitrary text outside this interface.

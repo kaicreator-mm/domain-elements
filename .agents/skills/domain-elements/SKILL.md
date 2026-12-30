@@ -38,3 +38,7 @@ Classification guides discovery only. Always check de inspect ID for the actual 
 For nested validation and scoped JSON snapshots inspect validateSchema,
 memoryStorage and sqliteStorage. Read packages/core/SKILL.md before binding
 a Host policy. These three imports are outside the synchronous CLI allowlist.
+
+For paged SQLite collections, preference provenance or progress controls inspect
+sqliteRecords, config and mountProgress. Read docs/r10/r105.md and the core/UI
+package guides. Bind policies and cancellation in trusted Host code.

@@ -7,6 +7,7 @@
     ["Storage","generalize","内存与 SQLite 的图持久化和宿主事务，尚非通用记录库",["core.graph-store.memoryGraphStore","core.graph-store.sqliteGraphStore","core.storage.borrowedGraphStore"]]
   ],
   "Data": [
+    ["Record","keep","SQLite 记录校验、版本更新与游标分页",["core.record.sqliteRecords"]],
     ["Schema","keep","嵌套结构校验，返回首个错误的代码和字段路径",["core.fields.validateSchema"]],
     ["Schema","generalize","嵌套字段校验，待分离表单约定",["core.fields.validateFields"]],
     ["Serialization","keep","规范化 JSON 记录",["core.json.canonical"]],
@@ -29,9 +30,11 @@
     ["Draft","keep","草稿同步及状态控制",["core.draft.sync","core.draft.draftController"]]
   ],
   "Application": [
+    ["Config","keep","偏好分层、来源及重置",["core.config.config"]],
     ["History","generalize","对话历史与授权范围，提炼应用级历史合同",["core.history.memory","core.history.sqlite","core.storage.scopedHistory"]]
   ],
   "Interaction": [
+    ["Progress","keep","原生进度与取消请求",["ui.progress.mountProgress"]],
     ["Chat","keep","聊天页面、消息与交互历史",["ui.chat.page","ui.messages","ui.history"]],
     ["Collection","keep","列表、集合视图与状态",["ui.list.page","ui.collection.collection","ui.collection.mountCollection"]],
     ["Form","keep","字段、表单、交互回复",["ui.form","ui.form.mountFields","ui.form.fieldRegistry","core.fields.interactionReply"]],

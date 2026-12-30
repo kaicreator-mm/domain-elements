@@ -1,17 +1,14 @@
-import {canonical,check,id,record} from './graph.mjs'
+import {bindScope} from './scope.mjs'
+import {canonical,check,id} from './graph.mjs'
 
 // The Host owns the dedicated backing store. Only hand scoped operations to
 // consumers. Canonical tuple encoding avoids delimiter and SQLite NUL collisions.
-const dimensions=['host','tenant','actor','kind','target']
 function scoped(scope,authorize,open){
-  check(record(scope)&&Object.keys(scope).length===dimensions.length&&dimensions.every(k=>Object.hasOwn(scope,k)),'SCOPE')
-  const identity=Object.freeze(Object.fromEntries(dimensions.map(k=>[k,scope[k]])))
-  check(Object.values(identity).every(id),'SCOPE')
-  check(typeof authorize==='function','DENIED')
+  const grant=bindScope(scope,authorize)
   let backend
   function access(key,op){
     check(id(key),'KEY')
-    check(authorize(identity,key,op)===true,'DENIED')
+    const identity=grant(key,op)
     backend??=open()
     return canonical([identity,key])
   }

@@ -7,7 +7,10 @@ export const categories='Infrastructure Data Content Intelligence Logic Applicat
 export function inventory(mapping=groups){
   const raw=readFileSync(new URL('../packages/cli/index.json',import.meta.url))
   const index=JSON.parse(raw)
-  const added=new Set(['core.fields.validateSchema','core.kv.memoryStorage','core.kv.sqliteStorage'])
+  const delta=new Set(['core.record.sqliteRecords','core.config.config','ui.progress.mountProgress'])
+  const prior={...index,descriptors:index.descriptors.filter(d=>!delta.has(d.id))}
+  assert.equal(createHash('sha256').update(JSON.stringify(prior)+'\n').digest('hex'),'5c6e525ae1c96a2e523b0d3f90be54ea17ef835238bc495e5fad83307095c833','R10.4 index drift')
+  const added=new Set([...delta,'core.fields.validateSchema','core.kv.memoryStorage','core.kv.sqliteStorage'])
   const baseline={...index,descriptors:index.descriptors.filter(d=>!added.has(d.id))}
   assert.equal(createHash('sha256').update(JSON.stringify(baseline)+'\n').digest('hex'),'24348b1c19ca13c21e359c6a2b9e87eca983bb6fcde5432811d4cb48432678a2','R9.1 index drift')
   const {descriptors}=index
