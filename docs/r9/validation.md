@@ -60,3 +60,14 @@ DE_SSH_TARGET=已配置别名 node tools/r9-job-smoke.mjs ssh
 ### 剩余限制
 
 仅实测 Windows 与 V100 systemd 259，未承诺其他 systemd 版本或主机重启恢复。SIGTERM 被忽略时返回待查证状态，不自动升级 SIGKILL；starting 阶段 kill 失败同样保持 unknown。未做 Windows 原生 Job Provider，未访问外部业务网络、Tally、训练或 GPU 队列，未修改系统级服务和常驻任务。HTTP 均为合成回环数据。
+
+## R9.1 · 取消身份与等待期限增量复验
+
+基于 d601f2bba76cb7589a94f47a5e711dc1e592e8f1。保留 R9 历史验收范围，未改变其余能力、包版本或 CLI 白名单。使用 Node 24.24.0 原生计时器、AbortSignal、R8 Executor 与现有 systemd 接口。
+
+- 红灯复现：先对原提交运行六项新增测试，0/6。轮询可将后续实例归入原取消请求，旧回执仍会触发 kill，子查询未收紧超时，慢查询在约 4 秒后错误返回成功，调用方中止也可能被忽略。
+- 绿灯复验：六项通过后增加真实 R8 子进程超时和较短 Host 超时两项。执行 node --test tests/r9.test.mjs tests/r91-job.test.mjs 得到 19/19。模拟不配合中止的 4 秒查询在约 3.02 秒返回未知，晚到的成功无效。真实 Node 子进程的 6 秒等待被中断。
+- 另以持续 running 的受控回执查证，约 3007 ms 后返回 CANCEL_PENDING、terminal=false，SIGTERM 一次，30 次状态轮询的请求上限由 3000 ms 降到 16 ms。时间是单次观测值。
+- 用户管理器复验仍需 Linux 真机。本环境 systemctl --user is-system-running 为 offline，实际脚本在首次提交返回 MANAGER_UNAVAILABLE。未把历史 R9 设备验证计入 R9.1。工具新增本次临时 sleep 单元重启、旧回执拒绝、新实例存活及随后正确取消的检查。
+- 本地执行 node tools/r9-job-smoke.mjs local 及指定 DE_SSH_TARGET 后的 ssh 模式。检查 stale 的两项身份不同，cancel 与 cancelResult 均属于替换后的实例。复核本次临时单元清理情况，禁止批量清理其它单元。
+- 累计回归：npm ci --offline --ignore-scripts --no-audit --no-fund 与 npm run check 通过，319/319，0 失败、0 跳过。

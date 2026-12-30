@@ -53,20 +53,53 @@ export async function result(host,{id},signal){
   const current=await status(host,{id},signal)
   return {...current,terminal:['completed','failed','stopped'].includes(current.state)}
 }
-export async function cancel(host,{id},signal){
+
+const changed=(id,invocation,observedInvocation)=>({
+  id,invocation,observedInvocation,state:'unknown',code:'INVOCATION_CHANGED',terminal:false
+})
+
+// Bound only the post-SIGTERM reconciliation window. A transport may ignore
+// AbortSignal, so race its reply as well as requesting cancellation.
+async function settle(host,{id,invocation},signal){
+  const budget=3000
+  const deadline=performance.now()+budget
+  const timeoutMs=host.timeoutMs??15000
+  const controller=new AbortController()
+  const combined=signal?AbortSignal.any([signal,controller.signal]):controller.signal
+  const pending=()=>({id,invocation,state:'unknown',terminal:false,
+    code:signal?.aborted?'CANCELLED':'CANCEL_PENDING'})
+  if(combined.aborted)return pending()
+  const timer=setTimeout(()=>controller.abort(),budget)
+  const {promise:interrupted,resolve}=Promise.withResolvers()
+  const interrupt=()=>resolve(null)
+  combined.addEventListener('abort',interrupt,{once:true})
+  try{
+    for(;;){
+      const remaining=Math.ceil(deadline-performance.now())
+      if(remaining<=0||combined.aborted)return pending()
+      const probe={executor:host.executor,timeoutMs:Math.min(timeoutMs,remaining)}
+      const next=await Promise.race([result(probe,{id},combined),interrupted])
+      if(combined.aborted||performance.now()>=deadline)return pending()
+      if(next.invocation&&next.invocation!==invocation)return changed(id,invocation,next.invocation)
+      if(next.code==='TIMEOUT'&&remaining<=timeoutMs)return pending()
+      if(!['starting','running'].includes(next.state))return {...next,invocation}
+      try{await sleep(Math.min(100,deadline-performance.now()),undefined,{signal:combined})}
+      catch(error){if(!combined.aborted)throw error;return pending()}
+    }
+  }finally{
+    clearTimeout(timer)
+    combined.removeEventListener('abort',interrupt)
+    controller.abort()
+  }
+}
+
+export async function cancel(host,{id,invocation},signal){
   const current=await result(host,{id},signal)
+  if(invocation!==undefined&&current.invocation&&current.invocation!==invocation)
+    return changed(id,invocation,current.invocation)
   if(!['starting','running'].includes(current.state))return current
   // stop can unload a transient unit; a terminal signal preserves its invocation record.
   const r=await invoke(host,'systemctl',['kill','--kill-whom=all','--signal=SIGTERM',unit(id)],signal)
-  if(r.status!=='completed')return unavailable(id,r)
-  const deadline=Date.now()+3000
-  let settled=current
-  for(;;){
-    settled=await result(host,{id},signal)
-    if(settled.terminal||!['starting','running'].includes(settled.state))return settled
-    const remaining=deadline-Date.now()
-    if(remaining<=0)return {...settled,state:'unknown',code:'CANCEL_PENDING',terminal:false}
-    try{await sleep(Math.min(100,remaining),undefined,{signal})}
-    catch{return {...settled,state:'unknown',code:'CANCELLED',terminal:false}}
-  }
+  if(r.status!=='completed')return {...unavailable(id,r),invocation:current.invocation,terminal:false}
+  return settle(host,current,signal)
 }

@@ -53,3 +53,11 @@ create 和 verify 对清单所列字节进行流式摘要。inspect 与 resolve 
 - Net 默认 GET、4 MiB、30 秒。请求体及读取后的响应体分别计量。流式调用需消费完毕、提前退出迭代或在未读取时调用 cancel。检查 ok/status，网络失败不表示远端写入未发生。源、凭据、路径授权及网络出口策略由 Host 约束。
 - Job 需要 Linux 用户管理器、用户 journal 和支持 --expand-environment=no 的 systemd-run。用户服务继承管理器环境，和 SSH 登录 shell 的 cwd、env 可以不同。宿主配置 recipes 及参数授权，保存目标与任务 ID 并隔离不同用户的作业。使用随机单元名、固定参数和 InvocationID 日志过滤，取最近 1–1000 行。成功的短作业以 RemainAfterExit 保留状态。取消使用 systemctl kill 向单元全部进程发送 SIGTERM 并有限等待；stopped 带 signal 且 terminal=true，只表示观测到信号终态，不证明由取消触发或业务成功。程序处理 SIGTERM 后正常退出可为 completed。CANCEL_PENDING 或 unknown 先查证，禁止自动重新提交。日志轮转、管理器退出或主机重启可能丢失记录。保留最终回执后由 Host 清理自己的终态单元。首版不承诺跨重启恢复。
 - 各包用法见 packages 下的 SKILL.md。复用 R8 的小接口，不新增调度、数据库、动态加载或领域决策。
+
+## R9.1 · Job 取消复核
+
+优先传入已保存的运行回执 `cancel(host,{id,invocation})`。旧调用只传 id 仍可用，此时以首次查询到的实例为准。已知实例不一致时，发送信号前停止；信号发出后每次回读均在接受终态前核对实例。变化时返回 `unknown / INVOCATION_CHANGED / terminal=false`，invocation 保留原值，observedInvocation 记录新值，不转用新实例的成功、失败或停止结果。
+
+systemctl 按单元名发送信号。首次核对与发送信号是两次调用，Host 仍须串行化同一单元的重启与取消，避免其间发生替换。没有单元记录时按未知处理。调用方保留原始回执，禁止盲重试。
+
+收到 SIGTERM 命令成功回执后，所有轮询与间隔共享单调时钟的 3000 ms 窗口。首次查询和信号调用仍各用 Host 超时。每次查证取剩余时间与 Host 超时的较小值，窗口到期中止探针并返回 CANCEL_PENDING，不等待忽略信号的异步实现。调用方中止返回 CANCELLED。较短的 Host 查询超时保留 TIMEOUT。事件循环负载可能影响实际返回时刻。
