@@ -10,7 +10,8 @@
     "./workflow": "./workflow.mjs",
     "./batch": "./batch.mjs",
     "./learning": "./learning.mjs",
-    "./review": "./review.mjs"
+    "./review": "./review.mjs",
+    "./registry": "./registry.mjs"
   },
   "files": [
     "*.mjs",
