@@ -28,4 +28,6 @@ Only expose the returned facade. get(key) returns {found:false} or
 {found:true,value}, set(key,json) replaces a snapshot, delete(key) reports
 whether it existed. First authorized SQLite access may create de_kv_v1.
 The Host controls connection and transactions. Map does not survive reload.
+When testing disk SQLite on Windows, close the current connection before removing
+its directory; register combined cleanup hooks in that order.
 See examples/r104 and docs/r10/r104.md in the repository.

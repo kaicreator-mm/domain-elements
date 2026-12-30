@@ -94,10 +94,13 @@ for(const adapter of ['Map','SQLite']){
 }
 test('S02 disk reopen, host transaction rollback and schema to storage composition',t=>{
   const root=mkdtempSync(join(tmpdir(),'de-kv-'))
-  t.after(()=>rmSync(root,{recursive:true,force:true}))
   const path=join(root,'学习.db')
-  let db=new DatabaseSync(path)
-  t.after(()=>db.close())
+  let db
+  t.after(()=>{
+    if(db?.isOpen)db.close()
+    rmSync(root,{recursive:true,force:true})
+  })
+  db=new DatabaseSync(path)
   const storage=sqliteStorage(db,scope,allow)
   const input={rows:[{score:99}]}
   storage.set('lesson',validateSchema(schema,input).value)
