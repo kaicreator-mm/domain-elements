@@ -20,6 +20,7 @@
     "r112:accept": "node tools/r108.mjs accept112",
     "r12:accept": "node tools/r108.mjs accept12",
     "r1231:accept": "node tools/r108.mjs accept1231",
+    "r124:accept": "node tools/r124.mjs",
     "r108:accept": "node tools/r108.mjs accept",
     "r108:render": "node tools/r108.mjs render",
     "r10:render": "node tools/r10.mjs render",
