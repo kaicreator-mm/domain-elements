@@ -116,6 +116,9 @@ export function firstUse(s,{call,obj}){
     settle:call({request:'string',current,state:'applied|rejected'},'boolean'),
     destroy:call({},'void')
   }
+  draft.result.calls.matches.failures=['IDENTITY']
+  draft.result.calls.settle.failures=['DISPOSED','IDENTITY']
+  graphResult.maps.up.definition=graphResult.maps.down.definition='node-set'
   const layout=s['ui.graph.layeredLayout']
   layout.additionalFailures=['invalid-options']
   layout.constraints=[{rule:'dense arrays, nonblank ids of at most 256 UTF-16 units',code:'invalid-layers'},

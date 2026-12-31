@@ -3,6 +3,9 @@ name: domain-elements
 description: Discover, compare and reuse local Domain Elements for Node projects, including chat, task DAG, lists, model policy, reply parsing, context budgeting, drafts, data, engineering and offline R4 file exchange planning, manifests, state reduction and handoff rendering.
 ---
 
+Read usage.invocation before calling. cli marks the JSON whitelist. host marks host-only entries, other imports may still require explicit callbacks, databases or DOM. Direct imports must be statically bound. Preserve original assertions and report first failures even when corrected.
+
+
 Use de from the installed CLI, or node packages/cli/de.mjs at repository root. No model or network needed.
 
 R11 discovery across all 104 entries

@@ -159,7 +159,10 @@ export function addCallDetails(signatures,{fields,obj,graph,graphRef}){
   for(const name of ['core.fields.validateFields','core.fields.validateSchema'])
     signatures[name].definitions={'field-schema':fieldSchema,'object-schema':objectSchema}
   signatures['core.dataset.importJsonl'].additionalFailures=['VALUE']
+  const graphItem=name=>({type:name,fields:graph.fields.find(f=>f.name===name+'s').fields})
   const graphTypes={
+    node:graphItem('node'),edge:graphItem('edge'),
+    'node-set':{type:'Set',items:'node-id'},
     'graph-v1':{...graph,constraints:[
       {when:{'edges[].kind':'data'},required:['edges[].from.port','edges[].to.port']},
       {when:{'edges[].kind':['control','reference']},forbidden:['edges[].from.port','edges[].to.port']}
@@ -189,6 +192,24 @@ export function addCallDetails(signatures,{fields,obj,graph,graphRef}){
   })
   signatures['core.task.flow'].result.invoke=call({input:'domain-value'},'record',undefined,{mode:'promise'})
 
+  const collection=signatures['ui.collection.mountCollection']
+  collection.definitions={
+    page:{type:'page',variants:['local','cursor','bounded'].map(kind=>obj({
+      kind:{type:'string',const:kind},rows:obj({id},'record[]'),
+      ...(kind==='local'?{complete:{type:'boolean',const:true}}:
+        kind==='cursor'?{'next?':'string|null','snapshot?':'string|null'}:{'reason?':'string'})
+    }))},
+    'list-options':obj({'query?':'string','sort?':'string','descending?':'boolean',
+      'page?':{type:'integer',min:1},'size?':{type:'integer',min:1,max:200}})
+  }
+  collection.guidance={columns:'Initial columns required. Updates with a page require columns. An absent or null page clears the host.',
+    rows:'Use unique nonblank string ids. Local rows hold scalar values. Sort only by a declared column.'}
+  collection.exampleInputs={initial:{columns:['title'],page:{kind:'local',complete:true,rows:[{id:'a',title:'Inbox'}]}}}
+  collection.additionalFailures=['PAGE','BAD_LIST','BAD_ROW','BAD_ROWS','BAD_ID']
+  collection.result.calls.update.failures=[...collection.additionalFailures]
+  cursor.additionalFailures=['REF','SHAPE','JSON','LIMIT']
+  cursor.result.invoke.failures.push('JSON','LIMIT')
+  signatures['core.document.documentBlocks'].additionalFailures=['OPTIONS','ENUM','RANGE','VALUE','CHUNK','ENCODING','POSITION','JSON']
   firstUse(signatures,{call,obj})
   signatures['core.media.probeMedia'].prerequisites={
     host:'authorized executor',program:'ffprobe',path:'authorized absolute file on executor',

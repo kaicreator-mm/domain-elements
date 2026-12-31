@@ -2,7 +2,7 @@ import {check,id,record} from './graph.mjs'
 
 function tag(name){
   check(id(name),'LOCALE')
-  return Intl.getCanonicalLocales(name)[0]
+  try{return Intl.getCanonicalLocales(name)[0]}catch{check(false,'LOCALE')}
 }
 
 export function localization(dictionaries,{locale='en',fallback=['en']}={}){

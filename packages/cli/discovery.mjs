@@ -24,6 +24,15 @@ export function contract(id){
     usage={kind:'host-binding',skill:d.package+'/SKILL.md',requiresHost:true}
   }else usage={kind:'import',skill:d.package+'/SKILL.md'}
   if(d.use==='host-only')usage.requiresHost=true
+  usage.invocation={cli:d.use==='json-sync',host:d.use==='host-only',
+    direct:{entry:d.package+d.subpath.slice(1),symbol:d.symbol}}
+  if(usage.invocation.cli)usage.invocation.cliValidation={schema:'usage.input',failure:'CONTRACT_INPUT'}
+  if(id==='ui.chat.page')Object.assign(usage.invocation.direct,{
+    required:['messages','query'],additionalProperties:false,messageExtras:'discard',
+    failures:['BAD_ROWS','BAD_ID','BAD_MESSAGE']})
+  if(id==='agent.llm.route')Object.assign(usage.invocation.direct,{
+    required:usage.input.required,additionalProperties:false,profileExtras:'reject',
+    failures:['BAD_POLICY','BAD_PROFILE']})
   return structuredClone({...d,entry:d.package+d.subpath.slice(1),signature:s,usage})
 }
 function collect(shape,tokens){

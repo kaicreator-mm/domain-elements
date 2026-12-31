@@ -1,4 +1,7 @@
 # Core helpers
+
+Read signature.result.calls for method-specific errors. Draft matches/settle can throw plain Error with message IDENTITY. documentBlocks requires an iterable of Uint8Array chunks, not a string. Use [new TextEncoder().encode(text)] for text. Bad UTF-8 fails ENCODING. For Markdown supply a trusted parser with parse(text).walker(). Bind fresh resources per trial and close search handles before databases in finally.
+
 Import from @kaicreator/de-core. Use core.json.canonical for flat rows with nonempty safe keys and scalar values only. Output follows JSON.stringify object enumeration after key sorting; no arbitrary JSON or signature guarantee. core.draft.sync retains free text and surviving string fields across a revision, reporting pruned names. The caller handles user confirmation, revision conflicts and persistence.
 
 ## First call from de contract

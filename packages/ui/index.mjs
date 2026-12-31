@@ -10,10 +10,14 @@ function indexed(rows,max){
   return ids
 }
 const contains=(v,q)=>String(v).toLowerCase().includes(q.toLowerCase())
-export function chatPage({messages,query=''}){
+export function chatPage(input){
+  if(!input||typeof input!=='object'||Array.isArray(input)||!Object.hasOwn(input,'messages')||
+    Object.keys(input).some(k=>k!=='messages'&&k!=='query'))reject('BAD_MESSAGE')
+  const {messages,query}=input
   indexed(messages,5000)
-  if(typeof query!=='string'||messages.some(m=>!['user','assistant','system'].includes(m.role)||typeof m.text!=='string'))
+  if(messages.some(m=>!['user','assistant','system'].includes(m.role)||typeof m.text!=='string'))
     reject('BAD_MESSAGE')
+  if(!Object.hasOwn(input,'query')||typeof query!=='string')reject('BAD_MESSAGE')
   const visible=messages.filter(m=>contains(m.text,query)).map(({id,role,text})=>({id,role,text}))
   return {visible,total:messages.length}
 }

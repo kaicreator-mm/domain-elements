@@ -72,16 +72,26 @@ export function collection(){
 }
 
 export function mountCollection(host,initial,{open,navigate}={}){
+  function validateColumns(columns){
+    check(Array.isArray(columns)&&columns.length>0&&columns.length<=32&&
+      new Set(columns).size===columns.length&&Array.from(columns).every(k=>
+        typeof k==='string'&&k.trim()&&!['__proto__','prototype','constructor'].includes(k)),'PAGE')
+  }
+  validateColumns(initial?.columns)
   let epoch=0,disposed=false
   function update(model){
     if(disposed)return 'disposed'
+    check(model&&typeof model==='object'&&!Array.isArray(model),'PAGE')
+    const page=model.page
+    if(page!=null||Object.hasOwn(model,'columns'))validateColumns(model.columns)
+    if(page==null){epoch++;host.replaceChildren();return 'applied'}
+    const local=page.kind==='local'
+    check(['local','cursor','bounded'].includes(page.kind)&&(!local||page.complete===true)&&
+      Array.isArray(page.rows)&&Array.from(page.rows).every(row=>key(row?.id))&&
+      new Set(page.rows.map(row=>row.id)).size===page.rows.length,'PAGE')
+    const view=local?listPage({...model.local,rows:page.rows,columns:model.columns}):null
     const version=++epoch
     host.replaceChildren()
-    const page=model.page
-    if(!page)return 'applied'
-    const local=page.kind==='local'
-    check(['local','cursor','bounded'].includes(page.kind)&&(!local||page.complete===true),'PAGE')
-    const view=local?listPage({...model.local,rows:page.rows,columns:model.columns}):null
     const table=node('table'),header=node('tr')
     for(const k of model.columns)header.append(node('th',model.labels?.[k]??k))
     table.append(header)

@@ -60,7 +60,7 @@ function filter(head,placeholder,update){
 }
 const empty=label=>el('div',label,'empty')
 export function mountChat(host,{title='对话',messages=[],onSend,refresh}={}){
-  let history=chatPage({messages}).visible,busy=false,closed=false,controller,pending
+  let history=chatPage({query:'',messages}).visible,busy=false,closed=false,controller,pending
   const {head,body,foot,destroy}=frame(host,title)
   const names={user:'我',assistant:'助手',system:'系统'}
   body.setAttribute('role','log')
@@ -93,7 +93,7 @@ export function mountChat(host,{title='对话',messages=[],onSend,refresh}={}){
       const batch=await onSend(text,{signal:controller.signal})
       if(closed)return
       if(!Array.isArray(batch)||!batch.length)throw Error()
-      history=chatPage({messages:[...history,...batch]}).visible
+      history=chatPage({query:'',messages:[...history,...batch]}).visible
       draft.value=field.value=status.textContent='';paint()
     }catch{if(!closed)status.textContent='未确认，请核对后重试'}
     finally{
@@ -105,12 +105,12 @@ export function mountChat(host,{title='对话',messages=[],onSend,refresh}={}){
               const snapshot=await refresh({signal:controller.signal})
               if(closed)break
               if(observed!==pending)continue
-              history=chatPage({messages:snapshot}).visible
+              history=chatPage({query:'',messages:snapshot}).visible
               break
             }
           }else{
             const ids=new Set(pending.map(m=>m.id))
-            history=chatPage({messages:[...pending,...history.filter(m=>!ids.has(m.id)&&!initialIds.has(m.id))]}).visible
+            history=chatPage({query:'',messages:[...pending,...history.filter(m=>!ids.has(m.id)&&!initialIds.has(m.id))]}).visible
           }
           if(!closed)paint()
         }catch{if(!closed)status.textContent='请重新加载记录'}
@@ -120,7 +120,7 @@ export function mountChat(host,{title='对话',messages=[],onSend,refresh}={}){
     }
   }
   paint()
-  return {update(messages){if(closed)return false;if(busy){pending=chatPage({messages}).visible;return false}history=chatPage({messages}).visible;paint();return true},
+  return {update(messages){if(closed)return false;if(busy){pending=chatPage({query:'',messages}).visible;return false}history=chatPage({query:'',messages}).visible;paint();return true},
     destroy(){closed=true;controller?.abort();destroy()}}
 }
 

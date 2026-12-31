@@ -1,16 +1,22 @@
 // Advisory only. No transport, credential lookup, or authorization.
 function reject(code){throw Object.assign(new TypeError(code),{code})}
-export function selectModel({mode,pin,profiles,inputTokens,tools}){
+function exact(value,keys){
+  return value!==null&&typeof value==='object'&&!Array.isArray(value)&&
+    Object.keys(value).length===keys.length&&keys.every(k=>Object.hasOwn(value,k))
+}
+export function selectModel(input){
+  if(!exact(input,['mode','pin','profiles','inputTokens','tools']))reject('BAD_POLICY')
+  const {mode,pin,profiles,inputTokens,tools}=input
   if(!['off','pin','inherit'].includes(mode)||typeof pin!=='string'||typeof tools!=='boolean'||
     !Number.isSafeInteger(inputTokens)||inputTokens<0||!Array.isArray(profiles)||profiles.length>128)
     reject('BAD_POLICY')
-  if(mode==='off')return {id:'',reason:'OFF'}
   const ids=new Set()
   for(const p of profiles){
-    if(!p||typeof p.id!=='string'||!p.id.trim()||ids.has(p.id)||!Number.isSafeInteger(p.limit)||p.limit<1||
+    if(!exact(p,['id','limit','enabled','approved','available','tools'])||typeof p.id!=='string'||!p.id.trim()||ids.has(p.id)||!Number.isSafeInteger(p.limit)||p.limit<1||
       ['enabled','approved','available','tools'].some(k=>typeof p[k]!=='boolean'))reject('BAD_PROFILE')
     ids.add(p.id)
   }
+  if(mode==='off')return {id:'',reason:'OFF'}
   const options=mode==='pin'?profiles.filter(p=>p.id===pin):profiles
   for(const p of options){
     if(p.enabled&&p.approved&&p.available&&(!tools||p.tools)&&inputTokens<=p.limit)

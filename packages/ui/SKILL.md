@@ -1,4 +1,7 @@
 # UI elements · Browser + headless
+
+chatPage requires {messages,query}. Pass an empty string for no filter. Direct calls reject extra top-level keys but strip private message fields. The CLI rejects extra message fields too. mountCollection requires initial.columns even for an empty host. Start with signature.exampleInputs.initial. Updates with a page require columns. Missing columns fail PAGE before rendering. Null or absent page clears the host. Always destroy the handle.
+
 For layeredLayout supply dense arrays of nonblank ids (up to 256 UTF-16 units), positive finite dimensions, finite nonnegative gap, and right or down direction. Check invalid-layers and invalid-options. For import entries marked requiresHost, bind authorized resources explicitly.
 Use ui.chat.page, ui.dag.page and ui.list.page with de describe for the exact JSON model. In a browser import mountChat, mountDag, mountList from @kaicreator/de-ui/browser. Use a dedicated div per view, call destroy on unmount. Shadow DOM isolates styles. Supply --de-accent and --de-height via the host. Labels in this release are Chinese.
 

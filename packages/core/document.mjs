@@ -16,14 +16,18 @@ export async function documentBlocks(chunks,options){
   validateFields(bounds,{format,maxBytes,maxBlocks})
   if(format==='markdown')check(typeof parser?.parse==='function','PARSER')
   const decoder=new TextDecoder('utf-8',{fatal:true})
+  function decode(chunk){
+    try{return chunk===undefined?decoder.decode():decoder.decode(chunk,{stream:true})}
+    catch(error){if(error instanceof TypeError)check(false,'ENCODING');throw error}
+  }
   let size=0,text=''
   for await(const chunk of chunks){
     check(chunk instanceof Uint8Array,'CHUNK')
     size+=chunk.byteLength
     check(size<=maxBytes,'LIMIT')
-    text+=decoder.decode(chunk,{stream:true})
+    text+=decode(chunk)
   }
-  text=(text+decoder.decode()).replace(/\r\n?/g,'\n')
+  text=(text+decode()).replace(/\r\n?/g,'\n')
   check(!text.includes('\0'),'BINARY')
   const lines=text.split('\n'),blocks=[]
   function add(kind,start,end){

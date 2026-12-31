@@ -105,7 +105,7 @@ export function runCursor(ref,runId,sequence=0){
   const key=canonical(ref)
   let gap=false
   return event=>{
-    check(canonical(event.ref)===key&&event.runId===runId&&Number.isSafeInteger(event.sequence)&&event.sequence>0,'EVENT')
+    check(event!=null&&canonical(event.ref)===key&&event.runId===runId&&Number.isSafeInteger(event.sequence)&&event.sequence>0,'EVENT')
     if(gap)return 'reload'
     if(event.sequence<=sequence)return 'duplicate'
     if(event.sequence!==sequence+1){gap=true;return 'reload'}

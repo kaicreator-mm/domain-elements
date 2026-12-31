@@ -1,4 +1,7 @@
 # Agent functions
+
+Use de contract agent.llm.route. For JSON use run([id], usage.example) with the CLI package. For direct selectModel pass exactly mode, pin, profiles, inputTokens, tools. Every profile requires only id, enabled, approved, available, tools, limit. Extra fields or null fail BAD_POLICY or BAD_PROFILE even in off mode. CLI schema failures are CONTRACT_INPUT. Never put endpoints or credentials in profiles.
+
 The root entry @kaicreator/de-agent provides pure functions. Inspect examples through de describe.
 - agent.llm.route selects the first usable profile in supplied preference order. Never falls back from a pin. Pass only public profile facts, no credentials. Recheck policy in the Host before any request.
 - agent.llm.fields parses an exact flat string record, optionally in a JSON fence. Reject duplicates and extra fields. No tool execution or nested objects.

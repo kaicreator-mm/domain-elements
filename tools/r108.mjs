@@ -16,7 +16,7 @@ if(process.argv[2]==='render'){
     const intro=readFileSync(file,'utf8').split(marker)[0].trimEnd()
     writeFileSync(file,intro+'\n\n'+section(rows.filter(d=>d.package===pkg)))
   }
-}else if(['accept','accept111','accept112','accept12'].includes(process.argv[2])){
+}else if(['accept','accept111','accept112','accept12','accept1231'].includes(process.argv[2])){
   const cwd=mkdtempSync(join(tmpdir(),'de-v01-'))
   const run=args=>execFileSync(process.execPath,args,{cwd,stdio:'inherit'})
   try{
@@ -35,17 +35,24 @@ if(process.argv[2]==='render'){
         run(name.endsWith('.test.mjs')?['--test',name]:[name])
       }
     }
-    if(['accept112','accept12'].includes(process.argv[2])){
+    if(['accept112','accept12','accept1231'].includes(process.argv[2])){
       copyFileSync(new URL('../tests/r112.test.mjs',import.meta.url),join(cwd,'r112.test.mjs'))
       run(['--test','r112.test.mjs'])
     }
-    if(process.argv[2]==='accept12'){
+    if(['accept12','accept1231'].includes(process.argv[2])){
       mkdirSync(join(cwd,'tests'))
       mkdirSync(join(cwd,'examples','r12'),{recursive:true})
       for(const path of ['tests/r12.test.mjs','examples/r12/queries.json','examples/r12/lookup.mjs'])
         copyFileSync(new URL('../'+path,import.meta.url),join(cwd,path))
       run(['--test','tests/r12.test.mjs'])
       run(['examples/r12/lookup.mjs'])
+    }
+    if(process.argv[2]==='accept1231'){
+      for(const path of ['tests/r1231.test.mjs','examples/r1231/consumer.mjs']){
+        const name=path.split('/').pop()
+        copyFileSync(new URL('../'+path,import.meta.url),join(cwd,name))
+        run(name.endsWith('.test.mjs')?['--test',name]:[name])
+      }
     }
   }finally{rmSync(cwd,{recursive:true,force:true})}
 }else{

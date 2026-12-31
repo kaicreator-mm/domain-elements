@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Collection and chat contract check</title>
+<main><h1>Collection and chat</h1>
+<button id="again">Run again</button>
+<output id="result" role="status">Running</output>
+<section id="stage"></section></main>
+<script type="module">
+import {mountCollection} from '../../packages/ui/collection.mjs'
+import {mountChat} from '../../packages/ui/browser.mjs'
+const stage=document.querySelector('#stage'),result=document.querySelector('#result')
+let round=0
+function check(ok){if(!ok)throw Error('assertion failed')}
+function pageError(f){
+  try{f()}catch(error){check(error.code==='PAGE');return}
+  throw Error('expected PAGE')
+}
+function run(){
+  result.textContent='Running'
+  const columns=['title'],rows=[{id:'n',title:'Inbox'}]
+  pageError(()=>mountCollection(stage,{}))
+  const list=mountCollection(stage,{columns,page:{kind:'local',rows,complete:true}})
+  try{
+    for(const kind of ['local','cursor','bounded']){
+      const page={kind,rows,complete:true}
+      const table=stage.querySelector('table')
+      pageError(()=>list.update({page}))
+      check(table&&table===stage.querySelector('table'))
+      check(list.update({columns,page})==='applied')
+      check(stage.querySelector('td').textContent==='Inbox')
+    }
+  }finally{list.destroy()}
+  check(!stage.childNodes.length&&list.update(null)==='disposed')
+  const box=document.createElement('div')
+  stage.append(box)
+  const messages=[{id:'m',role:'user',text:'Hello'}]
+  const chat=mountChat(box,{title:'Demo',messages,onSend:async()=>[]})
+  try{
+    check(box.shadowRoot.textContent.includes('Hello'))
+    chat.update([{...messages[0],text:'Updated'}])
+    check(box.shadowRoot.textContent.includes('Updated'))
+  }finally{chat.destroy();box.remove()}
+  check(!stage.childNodes.length)
+  result.textContent='PASS '+(++round)
+}
+document.querySelector('#again').onclick=run
+run()
+</script></html>
