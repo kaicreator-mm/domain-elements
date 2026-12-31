@@ -15,14 +15,29 @@ export function renderers(){
     entries.set(kind+':'+name,fn);return this
   },get:(kind,name)=>entries.get(kind+':'+name)}
 }
-export function layeredLayout(layers,{width=210,height=100,gap=68,direction='right'}={}){
-  if(!Array.isArray(layers)||!layers.every(layer=>Array.isArray(layer)&&layer.every(id=>typeof id==='string'&&id.length>0)))
-    throw Object.assign(new TypeError('invalid-layers'),{code:'invalid-layers'})
+export function layeredLayout(layers,options={}){
+  function fail(code){throw Object.assign(new TypeError(code),{code})}
+  if(!Array.isArray(layers))fail('invalid-layers')
+  let breadth=1
+  for(let i=0;i<layers.length;i++){
+    const layer=layers[i]
+    if(!Object.hasOwn(layers,i)||!Array.isArray(layer))fail('invalid-layers')
+    breadth=Math.max(breadth,layer.length)
+    for(let j=0;j<layer.length;j++){
+      const id=layer[j]
+      if(!Object.hasOwn(layer,j)||typeof id!=='string'||!id.trim()||id.length>256)fail('invalid-layers')
+    }
+  }
+  if(!options||typeof options!=='object'||Array.isArray(options))fail('invalid-options')
+  const {width=210,height=100,gap=68,direction='right'}=options
+  if(![width,height,gap].every(Number.isFinite)||width<=0||height<=0||gap<0||
+    !['right','down'].includes(direction))fail('invalid-options')
   const points=new Map(),vertical=direction==='down'
-  const breadth=Math.max(1,...layers.map(l=>l.length))
   layers.forEach((layer,i)=>layer.forEach((id,j)=>{
     const offset=(breadth-layer.length)/2+j
-    points.set(id,{x:24+(vertical?offset:i)*(width+gap),y:24+(vertical?i:offset)*(height+gap),width,height})
+    const x=24+(vertical?offset:i)*(width+gap),y=24+(vertical?i:offset)*(height+gap)
+    if(!Number.isFinite(x)||!Number.isFinite(y))fail('invalid-options')
+    points.set(id,{x,y,width,height})
   }))
   return points
 }

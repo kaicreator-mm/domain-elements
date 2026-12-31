@@ -1,4 +1,5 @@
 # UI elements · Browser + headless
+For layeredLayout supply dense arrays of nonblank ids (up to 256 UTF-16 units), positive finite dimensions, finite nonnegative gap, and right or down direction. Check invalid-layers and invalid-options. For import entries marked requiresHost, bind authorized resources explicitly.
 Use ui.chat.page, ui.dag.page and ui.list.page with de describe for the exact JSON model. In a browser import mountChat, mountDag, mountList from @kaicreator/de-ui/browser. Use a dedicated div per view, call destroy on unmount. Shadow DOM isolates styles. Supply --de-accent and --de-height via the host. Labels in this release are Chinese.
 
 For de contract use usage.example for JSON operations. listPage requires a nonempty sort key to be in columns. layeredLayout accepts arrays of node ids per layer and returns a Map keyed by id; each value is an object {x,y,width,height}, not a tuple. Invalid layer arrays throw coded invalid-layers. Read points with get(id). In a browser map the exact package subpaths before import, bind a dedicated container, subscribe once and dispose listeners on destroy.

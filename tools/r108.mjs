@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {execFileSync} from 'node:child_process'
-import {copyFileSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs'
+import {copyFileSync,mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {tmpdir} from 'node:os'
 import {inspect} from '@kaicreator/domain-elements-cli'
@@ -16,7 +16,7 @@ if(process.argv[2]==='render'){
     const intro=readFileSync(file,'utf8').split(marker)[0].trimEnd()
     writeFileSync(file,intro+'\n\n'+section(rows.filter(d=>d.package===pkg)))
   }
-}else if(['accept','accept111','accept112'].includes(process.argv[2])){
+}else if(['accept','accept111','accept112','accept12'].includes(process.argv[2])){
   const cwd=mkdtempSync(join(tmpdir(),'de-v01-'))
   const run=args=>execFileSync(process.execPath,args,{cwd,stdio:'inherit'})
   try{
@@ -35,9 +35,17 @@ if(process.argv[2]==='render'){
         run(name.endsWith('.test.mjs')?['--test',name]:[name])
       }
     }
-    if(process.argv[2]==='accept112'){
+    if(['accept112','accept12'].includes(process.argv[2])){
       copyFileSync(new URL('../tests/r112.test.mjs',import.meta.url),join(cwd,'r112.test.mjs'))
       run(['--test','r112.test.mjs'])
+    }
+    if(process.argv[2]==='accept12'){
+      mkdirSync(join(cwd,'tests'))
+      mkdirSync(join(cwd,'examples','r12'),{recursive:true})
+      for(const path of ['tests/r12.test.mjs','examples/r12/queries.json','examples/r12/lookup.mjs'])
+        copyFileSync(new URL('../'+path,import.meta.url),join(cwd,path))
+      run(['--test','tests/r12.test.mjs'])
+      run(['examples/r12/lookup.mjs'])
     }
   }finally{rmSync(cwd,{recursive:true,force:true})}
 }else{

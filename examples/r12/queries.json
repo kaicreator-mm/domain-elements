@@ -1,0 +1,18 @@
+[
+ ["I need to store versioned records in SQLite and reject stale writes when a user edits a row","core.record.sqliteRecords"],
+ ["Search the records for a phrase after refreshing the local SQLite index and check permissions again","core.search.sqliteSearch"],
+ ["Find cycles and report which downstream nodes are blocked in my dependency DAG","core.dag.analyzeDag"],
+ ["Compute a layered layout for nodes in a diagram and return coordinates without mounting a view","ui.graph.layeredLayout"],
+ ["Merge new chat messages from a replay and get the latest cursor for this conversation","ui.history"],
+ ["Import batches of JSONL data and roll back the staging transaction when the checksum fails","core.dataset.importJsonl"],
+ ["Read media duration and audio stream metadata from a local file using ffprobe","core.media.probeMedia"],
+ ["Validate a nested schema and give me the path to the invalid array item","core.fields.validateSchema"],
+ ["请从一段 Markdown 文档解析出标题和代码块，并保留原来的行号","core.document.documentBlocks"],
+ ["我想在网页上挂载一个能取消的进度条，并在页面关闭时释放订阅","ui.progress.mountProgress"],
+ ["为一个新任务定义生命周期并启动第一个实例，之后允许继续执行","core.task.definition"],
+ ["如何把本地记录按列排序分页展示，还能通过关键词过滤列表","ui.list.page"],
+ ["我需要一个本地化字典，当前语言找不到翻译时回退到英文","core.localization.localization"],
+ ["用内存键值存储隔离不同租户的偏好数据，不希望写入磁盘","core.kv.memoryStorage"],
+ ["如何比较两个图的变更，找出受影响的节点和需要复查的依赖","core.graph-change.graphDiff"],
+ ["我需要校验文件传输后的内容是否完整，比较字节数和摘要","file.verify"]
+]

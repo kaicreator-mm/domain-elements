@@ -3,6 +3,8 @@ Import from @kaicreator/de-core. Use core.json.canonical for flat rows with none
 
 ## First call from de contract
 
+Read result.calls for draft operations, graph walk and subgraph. result.maps describes graph maps. Validation failures can include property keys and array indices. A Dataset row error carries line when decoding, parsing or validating. Database handles and backing Maps remain host-owned.
+
 Use signature.exampleArgs as positional data. For exampleInputs bind only named fields and supply missing resources yourself. Read guidance before writing assertions. Never evaluate metadata. Fields use required on the property and nested properties/items. validateSchema returns {ok:false,error:{code,path}} for value errors. Invalid schemas throw. For thrown failures check error.code where defined and error.message for plain Error. A graph transaction is a function, not an object with a transaction method.
 
 For a local Record → Search trial bind a dedicated node:sqlite DatabaseSync(':memory:') and a host permission check. Use the record scope and schema from exampleInputs, then result.calls.create.exampleArgs. Bind fields from the search contract, refresh before find, close the search and then the database in finally. Revoked access throws DENIED even on a miss. For JSONL encode fixture.utf8 with TextEncoder into a one-element chunks array and bind options from exampleInputs. Stage privately until commit.

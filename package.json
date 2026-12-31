@@ -18,6 +18,7 @@
     "check": "node tools/catalog.mjs --check && node tools/tasks.mjs check && node tools/r10.mjs check && npm test",
     "r111:accept": "node tools/r108.mjs accept111",
     "r112:accept": "node tools/r108.mjs accept112",
+    "r12:accept": "node tools/r108.mjs accept12",
     "r108:accept": "node tools/r108.mjs accept",
     "r108:render": "node tools/r108.mjs render",
     "r10:render": "node tools/r10.mjs render",

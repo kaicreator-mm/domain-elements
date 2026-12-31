@@ -1,7 +1,7 @@
 // Build-time data only. Host bindings are described separately from literal arguments.
 import {createHash} from 'node:crypto'
 
-export function firstUse(s){
+export function firstUse(s,{call,obj}){
   const text={type:'string',required:true,minLength:1}
   const row={type:'object',properties:{title:text}}
   const nested={type:'object',properties:{items:{type:'array',required:true,items:row}}}
@@ -55,6 +55,7 @@ export function firstUse(s){
       cleanup:'Caller owns any supplied database.'}
   }
   const records=s['core.record.sqliteRecords']
+  records.keywords=['local records','本地记录','versioned records']
   records.exampleInputs.schema=row
   for(const method of ['create','update','get','list'])append(records.result.calls[method],'additionalFailures',validationFailures)
   records.result.calls.create.exampleArgs=['note',sample]
@@ -76,13 +77,49 @@ export function firstUse(s){
     rollback:'Discard staged data on rollback. Preflight errors can occur before staging.',
     validation:'Row validation preserves concrete codes such as LENGTH, ENUM, RANGE and VALUE; a row validation error also exposes error.line.'}
   const config=s['core.config.config']
-  append(config,'additionalFailures',['VALUE','LENGTH','RANGE','ENUM'])
-  config.guidance={validation:'Preference validation preserves concrete codes: closed string enums throw ENUM and bounded numbers throw RANGE.'}
+  append(config,'additionalFailures',['VALUE','LENGTH','RANGE','ENUM','SCHEMA','DEFAULT'])
+  config.guidance={validation:'Preference validation preserves concrete codes: closed string enums throw ENUM and bounded numbers throw RANGE. LENGTH is conditional on string length constraints.'}
   s['data.batch.distinctBatches'].guidance={maxRows:'Exceeding maxRows throws a plain Error with message LIMIT and no error.code.'}
   s['core.document.documentBlocks'].guidance={markdown:'Provide a CommonMark parser. Fenced blocks use code_block.',
     text:'Original source lines including fences, with LF line endings. start and end are one-based inclusive.'}
   for(const id of ['core.graph-store.memoryGraphStore','core.graph-store.sqliteGraphStore','core.storage.borrowedGraphStore'])
     s[id].guidance={transaction:'Call the returned function with synchronous work(read,write). Never retain the callbacks or return a promise.'}
+  append(s['core.fields.validateFields'],'additionalFailures',['SCHEMA'])
+  const diagnostic=s['core.fields.validateSchema']
+  diagnostic.definitions.segment={type:'segment',variants:[{type:'string'},{type:'integer',min:0}]}
+  diagnostic.result.variants.forEach((variant,i)=>Object.assign(variant.fields[0],{const:i===0,valueType:'boolean'}))
+  append(dataset,'additionalFailures',['SCHEMA','SINK','CHUNK','ENCODING','EMPTY_LINE','EMPTY_DATASET','INVALID_JSON','DUPLICATE_FIELD'])
+  dataset.errorFields={line:{type:'integer',min:1,when:'row decoding, parsing or validation'}}
+  search.result.calls.refresh.failures=['TEXT','DENIED','CLOSED','LIMIT']
+  s['data.batch.distinctBatches'].failureFields={CONFIG:'message',LIMIT:'message'}
+  s['core.kv.memoryStorage'].guidance.cleanup='Host owns the Map. Reopening with the same scope retains data. No close method.'
+  for(const name of ['core.graph.graphIndex','core.graph-change.graphDiff','core.dag.analyzeDag','core.dag.validateDag'])
+    append(s[name],'additionalFailures',['SCHEMA','JSON','LIMIT','SHAPE','REF','NODE','DUPLICATE_NODE','PORT',
+      'EDGE','DUPLICATE_EDGE','DANGLING','CARDINALITY','TYPE'])
+  const graphResult=s['core.graph.graphIndex'].result
+  graphResult.methods=["walk","subgraph"]
+  graphResult.maps={nodes:{key:'node-id',value:'node'},edges:{key:'edge-id',value:'edge'},
+    up:{key:'node-id',value:'Set<node-id>'},down:{key:'node-id',value:'Set<node-id>'}}
+  graphResult.calls={
+    walk:call({ids:'node-id[]','direction?':'up|down'},'node-id[]',[['a']],{failures:['NODE']}),
+    subgraph:call({ids:'node-id[]'},obj({ref:'graph-ref',complete:'false',nodes:'node[]',edges:'edge[]'}),[['a']],{failures:['NODE']})
+  }
+  const identity=draft.parameters[0].type
+  const current={type:identity,fields:draft.parameters[0].fields}
+  const state=obj({raw:'string',parsed:'unknown',validated:'unknown',applied:'unknown',error:'string|null|undefined',
+    dirty:'boolean',rebase:'boolean',epoch:'integer',pending:'string[]'},'draft-state')
+  draft.result.calls={
+    read:call({},state,undefined,{failures:['DISPOSED']}),
+    edit:call({value:'string'},state,['{}'],{failures:['LIMIT','DISPOSED']}),
+    matches:call({current,version:'integer'},'boolean'),
+    begin:call({request:'string',current,version:'integer'},'domain-value',undefined,{failures:['STALE','IDENTITY','DISPOSED']}),
+    settle:call({request:'string',current,state:'applied|rejected'},'boolean'),
+    destroy:call({},'void')
+  }
+  const layout=s['ui.graph.layeredLayout']
+  layout.additionalFailures=['invalid-options']
+  layout.constraints=[{rule:'dense arrays, nonblank ids of at most 256 UTF-16 units',code:'invalid-layers'},
+    {rule:'positive finite width and height, finite gap >= 0, right or down direction, finite coordinates',code:'invalid-options'}]
   s['core.task.definition'].keywords=['task lifecycle','define task','start task']
   s['ui.history'].keywords=['merge messages','chat messages']
   s['core.fields.validateSchema'].keywords=['validate schema','nested fields','验证嵌套字段']

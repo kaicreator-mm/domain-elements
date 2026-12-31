@@ -23,6 +23,7 @@ export function contract(id){
   }else if(!s){
     usage={kind:'host-binding',skill:d.package+'/SKILL.md',requiresHost:true}
   }else usage={kind:'import',skill:d.package+'/SKILL.md'}
+  if(d.use==='host-only')usage.requiresHost=true
   return structuredClone({...d,entry:d.package+d.subpath.slice(1),signature:s,usage})
 }
 function collect(shape,tokens){
@@ -33,26 +34,57 @@ function collect(shape,tokens){
 }
 // ICU tokenization works offline. Match literal intent words, never execute query text.
 const segmenter=new Intl.Segmenter('zh',{granularity:'word'})
-const stop=new Set('and or with this that how can the for from please create a an to using use in on is it what show me get 一个 如何 使用 帮我 需要 进行'.split(' '))
+const stop=new Set('and or with this that how can the for from please create a an to using use in on is it what show me get 一个 如何 使用 帮我 需要 进行 可以 通过 然后 我想 我们 之后 以及 能够 这个 want need would like should when into then after return without which'.split(' '))
 function terms(q){
   const parts=[...segmenter.segment(q)].filter(x=>x.isWordLike).map(x=>x.segment)
   if(parts.length<2)return []
+  // ICU may split Chinese compounds into single characters. Rejoin adjacent
+  // characters within a run only, never across whitespace or punctuation.
+  for(const [run] of q.matchAll(/\p{Script=Han}{2,}/gu)){
+    const chars=[...run]
+    for(let i=1;i<chars.length;i++)parts.push(chars[i-1]+chars[i])
+  }
   return [...new Set(parts.filter(x=>x.length>1&&!stop.has(x)))]
 }
 function legacyMatch(text,word){
   if(!/^[a-z0-9]+(?:\s+[a-z0-9]+)*$/.test(word))return text.includes(word)
   return new RegExp('(?:^|[^a-z0-9])'+word).test(text)
 }
-function relevance(words,primary,vocabulary,tokens){
-  const groups=[primary,vocabulary,tokens].map(xs=>xs.map(x=>x.toLowerCase()))
-  let hits=0,weight=0
-  for(const word of words){
-    const group=groups.findIndex((xs,i)=>xs.some(x=>i===1?legacyMatch(x,word):x.includes(word)))
-    if(group<0)continue
-    hits++
-    weight+=3-group
+// Score only fallback candidates. Ignore words absent from the catalog and
+// discount terms repeated across many entries (inverse document frequency).
+function evidence(words,primary,vocabulary,tokens){
+  const names=primary.map(x=>x.toLowerCase())
+  const legacy=vocabulary.map(x=>x.toLowerCase())
+  const fields=tokens.map(x=>x.toLowerCase())
+  const identifiers=new Set(primary.flatMap(x=>x.replace(/([a-z])([A-Z])/g,'$1 $2').toLowerCase().split(/[^a-z0-9]+/)))
+  return words.map(word=>{
+    const variants=[word]
+    if(/^[a-z]{4,}s$/.test(word))variants.push(word.slice(0,-1))
+    for(const term of variants){
+      if(names.includes(term))return 6
+      if(identifiers.has(term))return 5
+      if(names.some(x=>x.includes(term)))return 4
+      if(legacy.some(x=>legacyMatch(x,term)))return 3
+      if(fields.some(x=>x===term))return 2
+      if(term.length>=4&&fields.some(x=>x.includes(term)))return 1
+    }
+    return 0
+  })
+}
+function order(matches,words){
+  const frequency=words.map((_,i)=>matches.filter(m=>m.weights[i]).length)
+  const known=frequency.filter(Boolean).length
+  const minimum=known>=3?2:1
+  for(const m of matches){
+    m.hits=m.weights.filter(Boolean).length
+    m.score=m.weights.reduce((sum,w,i)=>sum+w*Math.log1p(rows.size/(1+frequency[i])),0)
   }
-  return hits>=Math.ceil(words.length/2)&&hits>0?hits*1000+weight:0
+  const ranked=matches.filter(m=>m.rank<5||m.hits>=minimum&&m.hits>0&&
+    (words.length<3||m.hits>=2||m.weights.includes(6)))
+    .sort((a,b)=>a.rank-b.rank||b.moduleMatch-a.moduleMatch||b.score-a.score)
+  // Bound speculative results only. Literal matches and empty inspection stay complete.
+  const literal=ranked.filter(m=>m.rank<5).length
+  return ranked.slice(0,literal+8).map(m=>m.item)
 }
 export function discover(query=''){
   if(typeof query!=='string'||query.length>256)throw Object.assign(Error('INVALID_QUERY'),{code:'INVALID_QUERY'})
@@ -86,13 +118,11 @@ export function discover(query=''){
     // "table" does not match "Stable" while prefixes such as "read" still work.
     const rank=[!q||id.toLowerCase()===q,primary.some(v=>v.toLowerCase()===q),
       primary.some(contains),vocabulary.some(vocabularyContains),tokens.some(contains)].indexOf(true)
-    const score=words.length?relevance(words,primary,vocabulary,tokens):0
-    // Prefer a complete module name over incidental prefixes in sibling modules.
-    const parts=id.split('.')
-    const moduleMatch=parts.length===3&&parts[1]===(words.length===1?words[0]:q)
-    if(rank>=0||score)matches.push({rank:rank<0?5:rank,score:score+Number(moduleMatch),item:{id,use,summary,inputs,outputs}})
+    const weights=words.length?evidence(words,primary,vocabulary,tokens):[]
+    const moduleMatch=id.split('.').slice(1,-1).includes(words.length===1?words[0]:q)
+    if(rank>=0||weights.some(Boolean))matches.push({rank:rank<0?5:rank,weights,moduleMatch,item:{id,use,summary,inputs,outputs}})
   }
-  return structuredClone(matches.sort((a,b)=>a.rank-b.rank||b.score-a.score).map(x=>x.item))
+  return structuredClone(order(matches,words))
 }
 
 // Only reviewed result → argument bindings. No inference from field spelling,

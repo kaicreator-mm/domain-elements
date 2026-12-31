@@ -11,6 +11,10 @@ R11 discovery across all 104 entries
 - Use de connect FROM [TO] for reviewed suggestions. Check project, position, path, remaining required fields, runtime and effects. An empty list provides no approved binding. Never execute a manifest or model-selected import. Use static trusted bindings, supply host callbacks and clean up handles.
 - For example, de connect core.record.sqliteRecords core.search.sqliteSearch binds records at position 0. Supply fields, refresh, find and close. See docs/r11/README.md. JSON execution remains limited to the 18 sync IDs.
 
+R12 discovery
+
+- Quote the entire request for the first discover call (up to 256 UTF-16 units). Results are advisory. If ambiguous, use the full ID or ID.method, especially for status, resolve and verify. Check usage.requiresHost even for kind import. Never infer authorization from the ranking or example.
+
 R11.2 first call
 
 - Quote a multiword discover query as one argument. Prefer exact symbols when known. Ranking is advisory. Check contract guidance, definitions, exampleArgs or partial exampleInputs, then supply any missing authorized host resources. Do not interpret a successful lookup as execution permission.

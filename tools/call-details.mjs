@@ -189,7 +189,7 @@ export function addCallDetails(signatures,{fields,obj,graph,graphRef}){
   })
   signatures['core.task.flow'].result.invoke=call({input:'domain-value'},'record',undefined,{mode:'promise'})
 
-  firstUse(signatures)
+  firstUse(signatures,{call,obj})
   signatures['core.media.probeMedia'].prerequisites={
     host:'authorized executor',program:'ffprobe',path:'authorized absolute file on executor',
     localBinding:{entry:'@kaicreator/de-executor',symbol:'local',parameter:'host.executor'}
