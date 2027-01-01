@@ -182,7 +182,7 @@ export const DOMAINS = deepFreeze({
         negativeTerms:['取消机场接送','查询机场接送'],op:'update',
         target:{mode:'taskKind',kind:'ride'},patchRef:'patch.city.ride.time',
         positiveExamples:['另外帮我把昨天的机场接送改到十点，'],negativeExamples:['机场接送的历史记录']},
-      {id:'city.print.new',terms:['打印'],negativeTerms:['打印预览'],op:'new',
+      {id:'city.print.new',terms:['打印'],negativeTerms:['打印预览','不要打印'],op:'new',
         definitionRef:'print',target:{mode:'definition',definitionRef:'print'},
         positiveExamples:['再帮我打印两份材料。'],negativeExamples:['不要打印']},
       {id:'city.repair.new',terms:['车辆故障','检修'],negativeTerms:[],op:'new',
@@ -205,14 +205,14 @@ export const DOMAINS = deepFreeze({
         kind:'build',title:'构建配置',aliases:['构建配置','构建'],definitionRef:'build'}
     ],
     rules:[
-      {id:'software.review.continue',terms:['审核'],negativeTerms:['结束审核'],op:'continue',
+      {id:'software.review.continue',terms:['审核'],negativeTerms:['结束审核','删除审核'],op:'continue',
         target:{mode:'current'},
         positiveExamples:['继续当前审核，'],negativeExamples:['删除审核记录']},
       {id:'software.build.update',terms:['构建配置'],requiredTerms:['构建配置','修改'],
         negativeTerms:['删除构建配置'],op:'update',
         target:{mode:'taskKind',kind:'build'},patchRef:'patch.software.build.config',
         positiveExamples:['同时修改昨天的构建配置，'],negativeExamples:['构建配置说明']},
-      {id:'software.regression.new',terms:['浏览器回归测试','回归测试'],negativeTerms:['取消回归测试'],op:'new',
+      {id:'software.regression.new',terms:['浏览器回归测试','回归测试'],negativeTerms:['取消回归测试','查看回归测试'],op:'new',
         definitionRef:'regression',target:{mode:'definition',definitionRef:'regression'},
         positiveExamples:['再创建一个浏览器回归测试任务。'],negativeExamples:['查看回归测试结果']}
     ]
@@ -233,14 +233,14 @@ export const DOMAINS = deepFreeze({
         resultRef:'result-training-v1',previous:true}
     ],
     rules:[
-      {id:'training.evaluation.continue',terms:['评测'],negativeTerms:['终止评测'],op:'continue',
+      {id:'training.evaluation.continue',terms:['评测'],negativeTerms:['终止评测','评测报告'],op:'continue',
         target:{mode:'current'},
         positiveExamples:['继续当前评测，'],negativeExamples:['评测报告在哪']},
       {id:'training.rate.update',terms:['学习率'],requiredTerms:['训练','学习率'],
         negativeTerms:['删除训练'],op:'update',
         target:{mode:'taskKind',kind:'training'},patchRef:'patch.training.learningRate',
         positiveExamples:['把之前的训练学习率调低，'],negativeExamples:['学习率是什么意思']},
-      {id:'training.vocabulary.new',terms:['词表验证','词表'],negativeTerms:['删除词表'],op:'new',
+      {id:'training.vocabulary.new',terms:['词表验证','词表'],negativeTerms:['删除词表','旧词表'],op:'new',
         definitionRef:'vocabulary',target:{mode:'definition',definitionRef:'vocabulary'},
         positiveExamples:['另外创建一个新词表验证实验。'],negativeExamples:['旧词表在哪里']},
       {id:'training.follow.new',terms:['派生'],requiredTerms:['训练','派生'],negativeTerms:[],op:'follow',
