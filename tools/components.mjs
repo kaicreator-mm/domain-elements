@@ -49,10 +49,18 @@ const additions=[
   ['engineering/evaluation','sampleEvidence'],
   ['data/batch','distinctBatches'],
   ['exchange/transport','deliverArtifact'],
-  ['agent/candidate','decodeCandidate mapOutcome']
+  ['agent/candidate','decodeCandidate mapOutcome'],
+  ['core/router','planRoutes'],
+  ['core/task-policy','guardTransition'],
+  ['core/proposal','reduceProposal'],
+  ['core/task-memory','planMemory'],
+  ['core/task-template','validateTemplate'],
+  ['data/task-view','assessData']
 ]
 const pure=new Set(['core.fields.validateFields','core.fields.interactionReply',
-  'ui.collection.collection','engineering.evaluation.sampleEvidence'])
+  'ui.collection.collection','engineering.evaluation.sampleEvidence',
+  'core.router.planRoutes','core.task-policy.guardTransition','core.proposal.reduceProposal',
+  'core.task-memory.planMemory','core.task-template.validateTemplate','data.task-view.assessData'])
 export function buildIndex(entries,versions){
   function descriptor(id,name,path,symbol,use,runtime,effects,role){
     return {descriptorVersion:1,id,contractVersion:'1',package:name,packageVersion:versions[name],

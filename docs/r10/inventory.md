@@ -1,15 +1,15 @@
-# R10 · 104 项入口逐项归类
+# R10 · 110 项入口逐项归类
 
 来源为 [groups.json](groups.json) 与 当前 CLI 索引（R9.1 原有 92 项保持不变）。执行 npm run r10:render 更新。动作是后续建议，所有 ID 现阶段兼容。
 
 | 主类 | 入口数 | 逻辑域 |
 |---|---:|---|
 | Infrastructure | 16 | File、Executor、Net、Storage |
-| Data | 11 | Dataset、Search、Record、Schema、Serialization、Text |
+| Data | 12 | Dataset、Search、Record、Schema、Serialization、Text、TaskView |
 | Content | 2 | Media、Document |
 | Intelligence | 9 | Model、Context、Candidate、Evaluation |
-| Logic | 17 | Graph、DAG、Task、Draft |
-| Application | 5 | Localization、Config、History |
+| Logic | 21 | Graph、DAG、Task、Draft、TaskRouting、TaskFactory |
+| Application | 6 | Localization、Config、History、Memory |
 | Interaction | 25 | Progress、Chat、Collection、Form、Editor、GraphView、TaskView、Lifecycle |
 | Operation | 13 | Job、Artifact、Exchange |
 | Integration | 6 | Git、Rclone |
@@ -136,6 +136,14 @@ SQLite 记录校验、版本更新与游标分页
 |---|---|---|---|
 | `data.pairs.dedup` | `json-sync` | `@kaicreator/de-data` | `deduplicatePairs` |
 | `data.batch.distinctBatches` | `factory` | `@kaicreator/de-data/batch` | `distinctBatches` |
+
+### TaskView · keep
+
+R14 任务驱动数据需求投影、时效核实与缺口候选
+
+| 现有 ID | 使用形式 | 导入路径 | 导出符号 |
+|---|---|---|---|
+| `data.task-view.assessData` | `factory` | `@kaicreator/de-data/task-view` | `assessData` |
 
 
 ## Content
@@ -265,6 +273,24 @@ SQLite 记录校验、版本更新与游标分页
 | `core.draft.sync` | `json-sync` | `@kaicreator/de-core` | `reconcileDraft` |
 | `core.draft.draftController` | `factory` | `@kaicreator/de-core/draft` | `draftController` |
 
+### TaskRouting · generalize
+
+R14 统一 Router 多意图分段归属、业务生命周期转移守卫与候选提议
+
+| 现有 ID | 使用形式 | 导入路径 | 导出符号 |
+|---|---|---|---|
+| `core.router.planRoutes` | `factory` | `@kaicreator/de-core/router` | `planRoutes` |
+| `core.task-policy.guardTransition` | `factory` | `@kaicreator/de-core/task-policy` | `guardTransition` |
+| `core.proposal.reduceProposal` | `factory` | `@kaicreator/de-core/proposal` | `reduceProposal` |
+
+### TaskFactory · keep
+
+R14 声明式任务模板校验、版本摘要与引用闭合
+
+| 现有 ID | 使用形式 | 导入路径 | 导出符号 |
+|---|---|---|---|
+| `core.task-template.validateTemplate` | `factory` | `@kaicreator/de-core/task-template` | `validateTemplate` |
+
 
 ## Application
 
@@ -293,6 +319,14 @@ SQLite 记录校验、版本更新与游标分页
 | `core.history.memory` | `factory` | `@kaicreator/de-core/history` | `memoryHistory` |
 | `core.history.sqlite` | `factory` | `@kaicreator/de-core/history` | `sqliteHistory` |
 | `core.storage.scopedHistory` | `factory` | `@kaicreator/de-core/storage` | `scopedHistory` |
+
+### Memory · generalize
+
+R14 分层记忆检索、合并、失效传播与上下文预算
+
+| 现有 ID | 使用形式 | 导入路径 | 导出符号 |
+|---|---|---|---|
+| `core.task-memory.planMemory` | `factory` | `@kaicreator/de-core/task-memory` | `planMemory` |
 
 
 ## Interaction

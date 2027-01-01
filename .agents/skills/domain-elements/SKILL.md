@@ -68,6 +68,15 @@ For paged SQLite collections, preference provenance or progress controls inspect
 sqliteRecords, config and mountProgress. Read docs/r10/r105.md and the core/UI
 package guides. Bind policies and cancellation in trusted Host code.
 
+R14 task routing, Chat, memory and task-driven data: `de discover planRoutes` /
+`guardTransition` / `reduceProposal` / `planMemory` / `validateTemplate` /
+`assessData`; then `de contract ID` for static subpath import, arguments,
+definitions, exampleArgs, effects and failure codes. These six portable
+factories are additive and remain outside `de run` (18 sync IDs unchanged).
+`@kaicreator/de-core/task-template` is data-only and rejects executable/template
+commands; `@kaicreator/de-data/task-view` is standalone. The interactive R14 IM
+example is `examples/r14/index.html` (Router Chat, Task Chat, contacts, drafts).
+
 For language selection, Record text lookup and text imports inspect localization,
 sqliteSearch and documentBlocks. See docs/r10/r106.md for the optional parser
 and scoped index lifecycle. Non-Git artifacts require explicit domain-artifact/v2.

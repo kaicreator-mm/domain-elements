@@ -11,6 +11,9 @@ const consumer=new Set([
   'file.read','file.write','file.verify','artifact.create','artifact.resolve','artifact.verify'
 ])
 const browser=new Set(['ui.form.fieldRegistry','ui.form.mountFields','ui.progress.mountProgress'])
+const r14=new Set(['core.router.planRoutes','core.task-policy.guardTransition',
+  'core.proposal.reduceProposal','core.task-memory.planMemory',
+  'core.task-template.validateTemplate','data.task-view.assessData'])
 function evidence(d){
   if(d.use==='json-sync')return 'CLI'
   if(consumer.has(d.id))return 'consumer'
@@ -27,13 +30,28 @@ export function section(rows){
 }
 export async function audit(expected){
   const rows=inspect(),sync=verify()
-  assert.equal(rows.length,104)
+  const legacy=rows.filter(d=>!r14.has(d.id))
+  assert.equal(rows.length,110)
+  assert.equal(legacy.length,104)
+  assert.equal(legacy.filter(d=>d.use==='json-sync').length,18)
+  assert.equal(legacy.filter(d=>d.use==='factory').length,44)
+  assert.equal(legacy.filter(d=>d.use==='mount').length,13)
+  assert.equal(legacy.filter(d=>d.use==='host-only').length,29)
+  for(const id of r14){
+    const row=rows.find(d=>d.id===id)
+    assert.equal(row?.use,'factory',id)
+    assert.deepEqual(row.effects,[],id)
+    assert.ok(row.runtime.includes('portable'),id)
+    assert.equal(contract(id).signature.mode,'sync',id)
+    assert.equal(contract(id).usage.invocation.cli,false,id)
+  }
   for(const id of [...consumer,...browser])assert.ok(rows.some(d=>d.id===id),id)
   assert.equal(rows.filter(d=>!d.inputs.length||!d.outputs.length).length,0)
   assert.deepEqual(rows.toSorted(byId),expected.toSorted(byId))
   assert.deepEqual(sync.sort(),rows.filter(d=>d.use==='json-sync').map(d=>d.id).sort())
-  assert.equal(discover().length,104)
-  assert.equal(rows.filter(d=>contract(d.id).signature).length,61)
+  assert.equal(discover().length,110)
+  assert.equal(rows.filter(d=>contract(d.id).signature).length,61+r14.size)
+  assert.equal(legacy.filter(d=>contract(d.id).signature).length,61)
   assert.equal(rows.flatMap(d=>connect(d.id).candidates).length,18)
   assert.equal(sync.length,18)
   assert.equal(rows.filter(d=>d.use==='host-only').length,29)

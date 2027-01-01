@@ -1,4 +1,5 @@
 import {firstUse} from './first-use.mjs'
+import {templateDigest} from '../packages/core/task-template.mjs'
 // Enrich the existing R11 descriptors at catalog build time. These are data,
 // never executable bindings. Preserve result.methods for older readers.
 export function addCallDetails(signatures,{fields,obj,graph,graphRef}){
@@ -210,6 +211,141 @@ export function addCallDetails(signatures,{fields,obj,graph,graphRef}){
   cursor.additionalFailures=['REF','SHAPE','JSON','LIMIT']
   cursor.result.invoke.failures.push('JSON','LIMIT')
   signatures['core.document.documentBlocks'].additionalFailures=['OPTIONS','ENUM','RANGE','VALUE','CHUNK','ENCODING','POSITION','JSON']
+  // R14 pure planning contracts. Descriptions are data; examples are replayable
+  // snapshots and all six entries remain outside de run (factory/import only).
+  const r14Now=Date.UTC(2027,0,1)
+  const r14Defs={
+    'route-input-v1':obj({v:'integer',messageId:'string',origin:'string',text:'string','currentId?':'string',
+      visible:'record[]',definitions:'string[]',parts:'record[]'},'route-input-v1'),
+    'route-plan-v1':obj({v:'integer',messageId:'string',kind:'string',rows:'record[]'},'route-plan-v1'),
+    'transition-request-v1':obj({instance:'record',event:'record',template:'record',
+      'evidence?':'record|record[]','now':'integer'},'transition-request-v1'),
+    'transition-decision-v1':obj({allowed:'boolean',reason:'string','nextPhase?':'string',
+      expectedRevision:'integer'},'transition-decision-v1'),
+    'proposal-reduction-v1':obj({proposal:'record',event:'record',now:'integer',policy:'record'},'proposal-reduction-v1'),
+    'proposal-reduction-result-v1':obj({next:'record',issues:'record[]','createIntent?':'record'},'proposal-reduction-result-v1'),
+    'memory-plan-request-v1':obj({records:'record[]',revokedRefs:'record[]','query?':'string|record',
+      liveTasks:'record[]',now:'integer',budget:'integer',reserved:'integer',turns:'record[]'},'memory-plan-request-v1'),
+    'memory-plan-result-v1':obj({selectedRefs:'string[]',invalidRefs:'string[]',turns:'record[]',
+      used:'integer',omitted:'integer',reasons:'record[]'},'memory-plan-result-v1'),
+    'template-validation-request-v1':obj({template:'record',catalog:'record[]',bindings:'record[]',
+      'fixtures?':'record'},'template-validation-request-v1'),
+    'template-validation-result-v1':obj({valid:'boolean',issues:'record[]',requiredRefs:'record[]'},'template-validation-result-v1'),
+    'data-assessment-request-v1':obj({requirements:'record[]',contracts:'record[]',facts:'record[]',
+      invalidRefs:'record[]',now:'integer','scope?':'string|record'},'data-assessment-request-v1'),
+    'data-assessment-result-v1':obj({availability:'ready|partial|blocked',view:'record',
+      gaps:'record[]',proposals:'record[]'},'data-assessment-result-v1')
+  }
+  const r14Ids=['core.router.planRoutes','core.task-policy.guardTransition',
+    'core.proposal.reduceProposal','core.task-memory.planMemory',
+    'core.task-template.validateTemplate','data.task-view.assessData']
+  for(const id of r14Ids)signatures[id].definitions=structuredClone(r14Defs)
+  const r14RouteInput={v:1,messageId:'m-1',origin:'router-chat',text:'abc',currentId:'a',
+    visible:[{id:'a',revision:2,phase:'active',allowedOps:['continue','update','read']}],
+    definitions:['print'],
+    parts:[{key:'p-1',span:[0,3],op:'continue',ids:['a'],evidenceRefs:['rule:test']}]}
+  const r14GuardTemplate={
+    transitions:[
+      {from:'active',kind:'ask',to:'waitingUser'},
+      {from:'active',kind:'finish',to:'completed'},
+      {from:'*',kind:'cancel',to:'cancelled'}
+    ],
+    completion:{requiredEvidence:['receipt']}
+  }
+  const r14GuardInput={
+    instance:{taskId:'t-1',revision:0,phase:'active'},
+    event:{kind:'ask',taskId:'t-1',expectedRevision:0},
+    template:r14GuardTemplate,now:r14Now
+  }
+  const r14ProposalInput={
+    proposal:{id:'proposal-1',revision:1,definitionRef:{definitionId:'print',version:'1'},
+      schemaVersion:'1',source:{messageId:'m-1',key:'p-1'},values:{copies:2},
+      fieldSources:{copies:'user'},expiresAt:r14Now+3600000,status:'draft',contextVersion:'ctx-1'},
+    event:{expectedRevision:1,kind:'preview',requestId:'req-1',reviewRef:'review-1'},
+    now:r14Now,
+    policy:{schema:{type:'object',properties:{copies:{type:'integer',required:true,min:1}}},
+      inherit:{allowed:['copies']}}
+  }
+  const r14MemoryInput={records:[],revokedRefs:[],query:'',liveTasks:[],
+    now:r14Now,budget:100,reserved:0,turns:[]}
+  const r14TemplateBody={
+    definitionId:'print',version:'1',
+    intent:{terms:['打印'],negativeTerms:['不要打印']},
+    examples:{positive:['打印材料'],negative:['不要打印']},
+    reuseRule:{mode:'follow'},ambiguity:'clarify',
+    schema:{type:'object',properties:{copies:{type:'integer',required:true}}},
+    card:{title:'打印',version:'1',fields:[{name:'copies',type:'integer'}]},
+    inherit:{allowed:['copies']},
+    actor:{kind:'virtual',id:'print-bot'},
+    participants:[{participantId:'user-1',channelId:'im-1',visibility:'private'}],
+    states:{active:'active',completed:'completed',cancelled:'cancelled'},
+    initial:'active',
+    transitions:[
+      {from:'active',kind:'finish',to:'completed'},
+      {from:'*',kind:'cancel',to:'cancelled'}
+    ],
+    completion:{requiredEvidence:['receipt']},
+    graph:{nodes:[{id:'main',dependsOn:[]}]},
+    author:'author-1',reviewer:'reviewer-1',simulationRef:'sim-print',releaseScope:'demo'
+  }
+  const r14Template={...r14TemplateBody,digest:templateDigest(r14TemplateBody)}
+  const r14TemplateInput={template:r14Template,catalog:[],bindings:[],
+    fixtures:{siblings:[],compound:[],repeat:[]}}
+  const r14DataInput={
+    requirements:[{id:'req-price',contractRef:'quote@1',selectors:{route:'ride'},
+      fields:['price'],required:true,maxAgeMs:1000,
+      verificationPolicy:{required:false},onGap:'wait'}],
+    contracts:[{id:'quote',version:'1',schema:{type:'object',properties:{
+      route:{type:'string'},price:{type:'number'}}},units:{},scope:'demo',
+      allowedSources:['*'],verificationRule:null}],
+    facts:[{id:'fact-1',version:'1',contractRef:'quote@1',
+      value:{route:'ride',price:1200},observedAt:r14Now-100,verifiedAt:r14Now-50,
+      verification:{status:'verified'},sourceRefs:[{id:'src-1',version:'1'}]}],
+    invalidRefs:[],now:r14Now,scope:{taskId:'task-1',revision:1,scope:'demo'}
+  }
+  Object.assign(signatures['core.router.planRoutes'],{
+    exampleArgs:[r14RouteInput],
+    guidance:{pure:'Synchronous deterministic attribution only; no model, tool, side effect or original text in output.',
+      order:'One row per part in order; single part kind equals decision; multi-part kind is MULTI_TASK.',
+      errors:'SEGMENT is thrown for gaps, overlaps, disorder, duplicate keys or illegal actions; LIMIT for oversized input.',
+      privacy:'Hidden or unauthorized IDs never appear in CLARIFY rows.'},
+    keywords:['router','route','intent routing','任务路由','多意图']
+  })
+  Object.assign(signatures['core.task-policy.guardTransition'],{
+    exampleArgs:[r14GuardInput],
+    guidance:{terminal:'completed and cancelled reject every original-task write with CLOSED.',
+      phases:'Custom states map to standard phases; undeclared transitions reject by default.',
+      evidence:'finish requires template completion evidence; retry requires bounded recovery policy and fresh runRef.'},
+    keywords:['lifecycle','transition','guard','任务生命周期','状态守卫']
+  })
+  Object.assign(signatures['core.proposal.reduceProposal'],{
+    exampleArgs:[r14ProposalInput],
+    guidance:{preview:'Confirm requires the exact saved preview values, reference, schemaVersion and fieldSources.',
+      expiry:'now >= expiresAt expires the proposal; consume happens only on confirm with no taskId allocation.',
+      inheritance:'Historical derivation uses the policy whitelist and blocks authorization, token and outbound permission keys.'},
+    keywords:['proposal','task draft','确认意图','任务提议','候选卡']
+  })
+  Object.assign(signatures['core.task-memory.planMemory'],{
+    exampleArgs:[r14MemoryInput],
+    guidance:{budget:'reserved > budget throws CONTEXT_INSUFFICIENT; records are chosen with Host-measured costs then fitHistory.',
+      authority:'liveTasks outranks stale task summaries; revoked sources invalidate derived summaries and merged items.',
+      hints:'candidate and inference records are labelled hints and never outrank solid records unless explicitly referenced.'},
+    keywords:['memory','context budget','记忆','记忆规划','长期记忆']
+  })
+  Object.assign(signatures['core.task-template.validateTemplate'],{
+    exampleArgs:[r14TemplateInput],
+    guidance:{dataOnly:'Templates are declarative data; functions, paths, credentials and commands are rejected without execution.',
+      digest:'digest hashes the exact template content excluding digest; any revision needs a new digest.',
+      refs:'Required tools/elements/knowledge must exist in static catalog/bindings; optional refs may degrade as declared.'},
+    keywords:['template','task factory','模板校验','任务模板']
+  })
+  Object.assign(signatures['data.task-view.assessData'],{
+    exampleArgs:[r14DataInput],
+    guidance:{availability:'ready when all requirements are satisfied; partial when only optional gaps; blocked when any required gap.',
+      freshness:'Age uses observedAt only; age >= maxAgeMs, future/unknown time or validUntil <= now is stale.',
+      proposals:'Gaps produce candidate proposals only per domain onGap policy; no collection, network or external operation.'},
+    keywords:['data view','data gap','任务数据','数据视图','缺口']
+  })
   firstUse(signatures,{call,obj})
   signatures['core.media.probeMedia'].prerequisites={
     host:'authorized executor',program:'ffprobe',path:'authorized absolute file on executor',

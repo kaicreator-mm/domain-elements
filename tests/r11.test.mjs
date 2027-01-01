@@ -12,6 +12,7 @@ import {validateDag} from '@kaicreator/de-core/dag'
 import {layeredLayout} from '@kaicreator/de-ui/graph'
 import {distinctBatches} from '@kaicreator/de-data/batch'
 import {complete} from '../tools/signatures.mjs'
+import {R14_IDS,R14_ID_SET} from '../tools/r14-ids.mjs'
 
 const rows=inspect()
 const typed=rows.filter(d=>contract(d.id).signature)
@@ -24,9 +25,11 @@ function verifyFields(fields){
   }
 }
 test('R11 all ports resolve and callable kinds match the public exports',async()=>{
-  assert.equal(typed.length,61)
+  assert.equal(typed.length,61+R14_IDS.length)
+  assert.equal(typed.filter(d=>!R14_ID_SET.has(d.id)).length,61)
+  assert.equal(typed.filter(d=>R14_ID_SET.has(d.id)).length,R14_IDS.length)
   assert.ok(rows.every(d=>d.inputs.length&&d.outputs.length))
-  assert.equal(new Set(typed.map(d=>d.inputs[0].id)).size,61)
+  assert.equal(new Set(typed.map(d=>d.inputs[0].id)).size,61+R14_IDS.length)
   for(const d of typed){
     const {entry,signature:s}=contract(d.id)
     assert.equal(s.revision,1)
@@ -56,7 +59,7 @@ test('R11 generation rejects incomplete, mixed or unknown sets',()=>{
   assert.throws(()=>complete(unknown),/CONTRACT/)
 })
 test('R11 discovery returns isolated results and fails closed',()=>{
-  assert.equal(discover().length,104)
+  assert.equal(discover().length,104+R14_IDS.length)
   assert.ok(discover('键值存储').some(d=>d.id==='core.kv.memoryStorage'))
   assert.ok(discover('record-store').some(d=>d.id==='core.search.sqliteSearch'))
   assert.equal(contract('file.read').signature,null)

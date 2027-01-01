@@ -4,7 +4,72 @@
 // network or external service, and never executes a proposal. Raw Data and
 // Domain Data remain immutable facts supplied by the Host; multiple tasks can
 // project the same underlying fact without copying it.
-import {validateSchema} from '@kaicreator/de-core/fields'
+// Local bounded schema/value validator keeps this package standalone.
+function checkSchemaStructure(schema,depth=0){
+  if(!record(schema)||depth>12)fail('SCHEMA')
+  const allowed={object:['properties'],array:['items','itemKey','maxItems','minItems','unique'],
+    number:['min','max','enum'],integer:['min','max','enum'],boolean:['enum'],
+    reference:['enum'],string:['enum','minLength','maxLength']}
+  if(!allowed[schema.type])fail('SCHEMA')
+  for(const key of Object.keys(schema))if(!['type','nullable','required',...allowed[schema.type]].includes(key))
+    fail('SCHEMA')
+  for(const key of ['nullable','required','unique'])if(key in schema&&typeof schema[key]!=='boolean')fail('SCHEMA')
+  for(const key of ['min','max'])if(key in schema&&!Number.isFinite(schema[key]))fail('SCHEMA')
+  for(const key of ['minLength','maxLength','maxItems','minItems'])if(key in schema&&
+    (!Number.isSafeInteger(schema[key])||schema[key]<0))fail('SCHEMA')
+  if('enum' in schema)check(Array.isArray(schema.enum)&&schema.enum.length>0&&
+    schema.enum.length<=256&&new Set(schema.enum).size===schema.enum.length,'SCHEMA')
+  if(schema.type==='object'){
+    if(!record(schema.properties)||Object.keys(schema.properties).length>128)fail('SCHEMA')
+    for(const child of Object.values(schema.properties))checkSchemaStructure(child,depth+1)
+  }
+  if(schema.type==='array'){
+    checkSchemaStructure(schema.items,depth+1)
+    if('itemKey' in schema&&(!id(schema.itemKey)||schema.items.type!=='object'||
+      !Object.hasOwn(schema.items.properties??{},schema.itemKey)))fail('SCHEMA')
+  }
+}
+function schemaValid(schema){try{checkSchemaStructure(schema);return true}catch{return false}}
+function valueFits(schema,value,depth=0,budget={left:10000}){
+  if(depth>12||--budget.left<0)return false
+  if(value===null)return schema.nullable===true
+  if(schema.type==='object'){
+    if(!record(value))return false
+    for(const key of Object.keys(value))
+      if(!Object.hasOwn(schema.properties,key))return false
+    for(const [key,child] of Object.entries(schema.properties)){
+      if(!Object.hasOwn(value,key)){if(child.required===true)return false;continue}
+      if(!valueFits(child,value[key],depth+1,budget))return false
+    }
+    return true
+  }
+  if(schema.type==='array'){
+    if(!Array.isArray(value)||value.length<(schema.minItems??0)||
+      value.length>Math.min(1024,schema.maxItems??1024))return false
+    if(schema.unique&&new Set(value.map(stableStringify)).size!==value.length)return false
+    const seen=new Set()
+    for(const item of value){
+      if(schema.itemKey){
+        if(!record(item)||!id(item[schema.itemKey])||seen.has(item[schema.itemKey]))return false
+        seen.add(item[schema.itemKey])
+      }
+      if(!valueFits(schema.items,item,depth+1,budget))return false
+    }
+    return true
+  }
+  const typeOk=schema.type==='integer'?Number.isSafeInteger(value):typeof value===schema.type
+  if(!typeOk)return false
+  if(typeof value==='string'&&(value.length<(schema.minLength??0)||
+    value.length>Math.min(schema.maxLength??65536,65536)))return false
+  if(typeof value==='number'&&(!Number.isFinite(value)||value<(schema.min??-Infinity)||
+    value>(schema.max??Infinity)))return false
+  if(schema.enum&&!schema.enum.includes(value))return false
+  return true
+}
+function validateValue(schema,value){
+  if(!schemaValid(schema))return false
+  return valueFits(schema,value)
+}
 
 const MAX_REQUIREMENTS=256
 const MAX_FACTS=10000
@@ -102,7 +167,7 @@ function normalizeScope(scope){
 
 function normalizeContract(raw,index){
   if(!record(raw)||!id(raw.id)||!versionish(raw.version)||!record(raw.schema))fail('SHAPE')
-  try{validateSchema(raw.schema,{})}catch{fail('SHAPE')}
+  if(!schemaValid(raw.schema))fail('SHAPE')
   const units=raw.units===undefined?{}:raw.units
   if(!record(units)||Object.values(units).some(value=>typeof value!=='string'||!value.trim()))fail('SHAPE')
   const allowedSources=raw.allowedSources===undefined?['*']:raw.allowedSources
@@ -249,9 +314,7 @@ function factMatchesContract(fact,contract){
     return true
   }
   // Facts may omit contractRef when they are shared by a single contract shape.
-  try{
-    return validateSchema(contract.schema,fact.value).ok
-  }catch{return false}
+  return validateValue(contract.schema,fact.value)
 }
 
 function selectorValue(fact,key){
@@ -373,10 +436,8 @@ function evaluateCandidate(fact,requirement,contract,invalidRefs,now){
   }
   if(refIdRevoked(fact.id,fact.version,invalidRefs))
     return {status:'invalid',detail:'FACT_REVOKED'}
-  try{
-    if(!validateSchema(contract.schema,fact.value).ok)
-      return {status:'invalid',detail:'SCHEMA'}
-  }catch{return {status:'invalid',detail:'SCHEMA'}}
+  if(!validateValue(contract.schema,fact.value))
+    return {status:'invalid',detail:'SCHEMA'}
   const verification=verificationState(fact,requirement,contract)
   if(verification.explicit==='invalid')return {status:'invalid',detail:'VERIFICATION'}
   if(verification.explicit==='disputed')return {status:'disputed',detail:'VERIFICATION'}

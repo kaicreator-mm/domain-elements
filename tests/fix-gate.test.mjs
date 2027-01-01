@@ -34,7 +34,8 @@ test('fix gate: direct bundle, clean install and installed feedback without npm_
     assert.equal(typeof rclone,'function')
     assert.equal((await disk(process.cwd()).stat('package.json')).type,'file')
     assert.equal(inspect('上传')[0].id,'file.copy')
-    assert.equal(inspect().length,104)
+    assert.equal(inspect().length,110)
+    assert.equal(inspect().filter(d=>d.use==='json-sync').length,18)
     import {validateSchema} from '@kaicreator/de-core/fields'
     import {memoryStorage,sqliteStorage} from '@kaicreator/de-core/kv'
     import {DatabaseSync} from 'node:sqlite'

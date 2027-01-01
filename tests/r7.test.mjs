@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {DatabaseSync} from 'node:sqlite'
 import baseline from './r7-baseline.json' with {type:'json'}
 import {inspect,components,resolveEffects,plan} from '@kaicreator/domain-elements-cli'
+import {R14_IDS,R14_ID_SET} from '../tools/r14-ids.mjs'
 import {interactionReply,validateFields} from '@kaicreator/de-core/fields'
 import {draftController} from '@kaicreator/de-core/draft'
 import {scopedHistory,borrowedGraphStore} from '@kaicreator/de-core/storage'
@@ -30,7 +31,8 @@ test('R7-01/02 R6 public surface, executable allowlist and isolated discovery',a
   }
   assert.deepEqual(components().map(c=>c.id),baseline.components)
   const rows=inspect()
-  assert.equal(rows.length,104)
+  assert.equal(rows.length,104+R14_IDS.length)
+  assert.equal(rows.filter(d=>!R14_ID_SET.has(d.id)).length,104)
   assert.equal(rows.filter(d=>d.use==='json-sync').length,18)
   for(const d of rows){
     assert.equal(typeof (await import(d.package+d.subpath.slice(1)))[d.symbol],'function',d.id)

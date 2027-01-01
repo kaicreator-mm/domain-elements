@@ -139,6 +139,14 @@ add('core.dataset.importJsonl','按批导入并验证 JSONL 数据集',{chunks:s
 add('core.media.probeMedia','探测音视频媒体属性',{host:obj({executor:'executor','program?':'string','timeoutMs?':'integer'}),path:'absolute-path','signal?':signal},
   obj({format:'string',durationSeconds:'number|null',streams:obj({index:'integer',type:'audio|video',codec:'string','sampleRate?':'integer','channels?':'integer','width?':'integer','height?':'integer'},'stream[]')},'media-metadata'),'TOOL_MISSING UNKNOWN PROBE_FAILED INVALID_MEDIA','promise')
 
+// R14 pure planning functions. All are synchronous, portable and effect-free.
+add('core.router.planRoutes','统一任务路由与归属预览',{input:'route-input-v1'},'route-plan-v1','SHAPE LIMIT SEGMENT')
+add('core.task-policy.guardTransition','业务生命周期转移守卫',{input:'transition-request-v1'},'transition-decision-v1','SHAPE LIMIT')
+add('core.proposal.reduceProposal','任务提议状态归约与确认意图',{input:'proposal-reduction-v1'},'proposal-reduction-result-v1','SHAPE LIMIT SCHEMA')
+add('core.task-memory.planMemory','长期记忆规划、合并、失效与上下文预算',{input:'memory-plan-request-v1'},'memory-plan-result-v1','SHAPE LIMIT BAD_BUDGET CONTEXT_INSUFFICIENT')
+add('core.task-template.validateTemplate','声明式任务模板发布前校验',{input:'template-validation-request-v1'},'template-validation-result-v1','SHAPE LIMIT')
+add('data.task-view.assessData','任务驱动数据需求视图与缺口评估',{input:'data-assessment-request-v1'},'data-assessment-result-v1','SHAPE LIMIT')
+
 export function complete(descriptors){
   const missing=descriptors.filter(d=>!d.inputs.length||!d.outputs.length)
   if(new Set(missing.map(d=>d.id)).size!==missing.length||missing.length!==Object.keys(signatures).length)throw Error('COVERAGE')

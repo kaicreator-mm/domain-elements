@@ -7,7 +7,7 @@ import {inventory} from '../tools/r10-inventory.mjs'
 
 test('V01 public exports, Skill tables, discovery, CLI boundary and effect closure',async()=>{
   const expected=inventory().map(({category,family,action,why,...d})=>d)
-  assert.deepEqual(await audit(expected),{entries:104,sync:18,skills:12})
+  assert.deepEqual(await audit(expected),{entries:110,sync:18,skills:12})
 })
 
 test('V01 SQLite cleanup preserves a reopen failure instead of closing twice',()=>{

@@ -25,7 +25,11 @@
     "./dataset": "./dataset.mjs",
     "./media": "./media.mjs",
     "./storage": "./storage.mjs",
-    "./task-memory": "./task-memory.mjs"
+    "./task-memory": "./task-memory.mjs",
+    "./router": "./router.mjs",
+    "./task-policy": "./task-policy.mjs",
+    "./proposal": "./proposal.mjs",
+    "./task-template": "./task-template.mjs"
   },
   "files": [
     "*.mjs",

@@ -9,6 +9,7 @@ import {pathToFileURL} from 'node:url'
 import {chatPage} from '@kaicreator/de-ui'
 import {inspect} from '@kaicreator/domain-elements-cli'
 import {planView} from '../examples/r124/plan.mjs'
+import {R14_ID_SET} from './r14-ids.mjs'
 
 const revision='ce70e8a34c08682703aaae137365db73de92e089'
 const repo=process.argv[2]
@@ -148,7 +149,7 @@ try{
   const candidate=await exercise(join(tmp,'candidate'),true)
   assert.deepEqual(candidate,baseline)
   const rows=JSON.parse(blobs.get(web+'catalog.json'))
-  const current=new Map(inspect().map(d=>[d.id,d]))
+  const current=new Map(inspect().filter(d=>!R14_ID_SET.has(d.id)).map(d=>[d.id,d]))
   assert.equal(current.size,104)
   assert.equal(new Set(rows.map(r=>r.id)).size,104)
   for(const [layer,groups] of Object.entries(JSON.parse(read('docs/r10/groups.json')))){
