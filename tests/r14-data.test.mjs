@@ -1,7 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
+import {DatabaseSync} from 'node:sqlite'
 import {assessData} from '../packages/data/task-view.mjs'
+import {sqliteRecords} from '../packages/core/record.mjs'
 import {T0,LEARNING_SOURCE,LEARNING_RESULT_HISTORY} from '../examples/r14/fixtures.mjs'
 
 const scope={taskId:'task-city-1',revision:3,scope:'city'}
@@ -410,4 +412,29 @@ test('D08 shape and limits fail closed with coded TypeErrors',()=>{
   assert.throws(()=>assessData({...base,requirements:Array.from({length:257},(_,i)=>requirement({id:'r'+i}))}),{code:'LIMIT'})
   assert.throws(()=>assessData({...base,facts:Array.from({length:10001},(_,i)=>fact({id:'f'+i}))}),{code:'LIMIT'})
   assert.throws(()=>assessData({...base,invalidRefs:Array.from({length:2049},(_,i)=>'src'+i)}),{code:'LIMIT'})
+})
+
+test('D08 memory and SQLite adapters produce identical assessment assertions',()=>{
+  const input={requirements:[requirement()],contracts:[quoteV1],facts:[fact()],
+    invalidRefs:[],now:T0,scope}
+  const memory_result=assessData(input)
+  const db=new DatabaseSync(':memory:')
+  try{
+    const store=sqliteRecords(db,{host:'demo',tenant:'t',actor:'u',kind:'data',target:'adapter'},
+      ()=>true,{type:'object',properties:{json:{type:'string',required:true}}})
+    store.create('contracts',{json:JSON.stringify([quoteV1])})
+    store.create('facts',{json:JSON.stringify([fact()])})
+    const contracts=JSON.parse(store.get('contracts').value.json)
+    const facts=JSON.parse(store.get('facts').value.json)
+    const sqlite_result=assessData({...input,contracts,facts})
+    assert.deepEqual(sqlite_result,memory_result)
+    for(const result of [memory_result,sqlite_result]){
+      assert.equal(result.availability,'ready')
+      assert.deepEqual(result.view.requirements[0].fields,{price:1200,currency:'MMK'})
+      assert.deepEqual(result.view.requirements[0].sourceVersions,[{id:'pricing:ride',version:'1'}])
+    }
+    const revoked=assessData({...input,contracts,facts,invalidRefs:[{id:'pricing:ride',version:'1'}]})
+    assert.equal(revoked.availability,'blocked')
+    assert.equal(revoked.gaps[0].reason,'invalid')
+  }finally{db.close()}
 })

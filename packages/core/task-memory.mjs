@@ -355,7 +355,7 @@ export function planMemory(args){
       if(!allowed)reason='OUT_OF_SCOPE'
     }
     if(!reason&&isRevoked({id:item.id,version:item.version},revoked))reason='REVOKED'
-    if(!reason&&item.sourceRefs.length===0)reason='MISSING_SOURCE'
+    if(!reason&&item.sourceRefs.length===0&&item.parentRefs.length===0)reason='MISSING_SOURCE'
     if(!reason){
       for(const ref of item.parentRefs){
         if(!byId.has(ref.id)){reason='MISSING_PARENT';break}

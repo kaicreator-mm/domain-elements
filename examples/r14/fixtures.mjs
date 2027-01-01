@@ -170,9 +170,11 @@ export const DOMAINS = deepFreeze({
     ],
     tasks:[
       {id:'plan',revision:3,phase:'active',allowedOps:['continue','update','read','follow'],
-        kind:'plan',title:'电话卡套餐',aliases:['套餐','电话卡'],definitionRef:'plan'},
+        kind:'plan',title:'电话卡套餐',aliases:['套餐','电话卡'],definitionRef:'plan',
+        values:{tariff:'5GB'}},
       {id:'ride',revision:5,phase:'active',allowedOps:['update','read','cancel','follow'],
-        kind:'ride',title:'机场接送',aliases:['机场接送','接送'],definitionRef:'ride'}
+        kind:'ride',title:'机场接送',aliases:['机场接送','接送'],definitionRef:'ride',
+        values:{time:'08:00',pickup:'机场'}}
     ],
     rules:[
       {id:'city.tariff.question',terms:['套餐','流量'],negativeTerms:['取消套餐'],op:'continue',
@@ -200,9 +202,11 @@ export const DOMAINS = deepFreeze({
     ],
     tasks:[
       {id:'review',revision:7,phase:'active',allowedOps:['continue','read','follow'],
-        kind:'review',title:'代码审核',aliases:['审核','代码审核'],definitionRef:'review'},
+        kind:'review',title:'代码审核',aliases:['审核','代码审核'],definitionRef:'review',
+        values:{scope:'src'}},
       {id:'build',revision:2,phase:'active',allowedOps:['update','read','cancel','follow'],
-        kind:'build',title:'构建配置',aliases:['构建配置','构建'],definitionRef:'build'}
+        kind:'build',title:'构建配置',aliases:['构建配置','构建'],definitionRef:'build',
+        values:{config:'node20'}}
     ],
     rules:[
       {id:'software.review.continue',terms:['审核'],negativeTerms:['结束审核','删除审核'],op:'continue',
@@ -227,10 +231,11 @@ export const DOMAINS = deepFreeze({
     ],
     tasks:[
       {id:'evaluation',revision:4,phase:'active',allowedOps:['continue','read','follow'],
-        kind:'evaluation',title:'模型评测',aliases:['评测','模型评测'],definitionRef:'evaluation'},
+        kind:'evaluation',title:'模型评测',aliases:['评测','模型评测'],definitionRef:'evaluation',
+        values:{model:'base'}},
       {id:'training',revision:9,phase:'completed',allowedOps:['read','follow'],
         kind:'training',title:'之前的训练',aliases:['训练','之前训练'],definitionRef:'training',
-        resultRef:'result-training-v1',previous:true}
+        resultRef:'result-training-v1',previous:true,values:{learningRate:0.001,epochs:12}}
     ],
     rules:[
       {id:'training.evaluation.continue',terms:['评测'],negativeTerms:['终止评测','评测报告'],op:'continue',
