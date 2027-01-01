@@ -161,10 +161,11 @@ function normalizeDefinitions(definitions){
   return list
 }
 
-export function createHost({db,definitions=[],hooks={},authorizeRead,authorizeOutbound}={}){
+export function createHost({db,definitions=[],hooks={},authorizeRead,authorizeOutbound,authorizeTaskAction}={}){
   if(!record(hooks)||
     (authorizeRead!==undefined&&typeof authorizeRead!=='function')||
-    (authorizeOutbound!==undefined&&typeof authorizeOutbound!=='function'))fail('SHAPE')
+    (authorizeOutbound!==undefined&&typeof authorizeOutbound!=='function')||
+    (authorizeTaskAction!==undefined&&typeof authorizeTaskAction!=='function'))fail('SHAPE')
   initSchema(db)
   const history=sqliteHistory(db)
   const definitionList=normalizeDefinitions(definitions)
@@ -237,6 +238,23 @@ export function createHost({db,definitions=[],hooks={},authorizeRead,authorizeOu
     const bound=db.prepare('SELECT 1 FROM r14_participant WHERE task_id=? AND participant_id=? LIMIT 1')
       .get(task.task_id,actor)
     return !!bound
+  }
+  // Read/participant access never implies a business write. Ownership comes only
+  // from the task's main conversation; collaborators need an explicit action grant.
+  function checkTaskAction({scope,actor,task,action,recipient,channelId}){
+    if(!canAccessTask(scope,actor,task)||!id(action))return false
+    const owners=db.prepare(`SELECT scope,actor_id FROM r14_conversation WHERE kind='task' AND task_id=?`)
+      .all(task.task_id)
+    if(owners.length!==1||owners[0].scope!==task.scope||!id(owners[0].actor_id))return false
+    let allowed=owners[0].actor_id===actor
+    if(typeof authorizeTaskAction==='function'){
+      try{
+        allowed=authorizeTaskAction({scope,actor,task:taskView(task),action,
+          ...(recipient===undefined?{}:{recipient}),
+          ...(channelId===undefined?{}:{channelId})})===true
+      }catch{return false}
+    }
+    return allowed
   }
   function externalBinding(taskId,participantId,channelId){
     const binding=db.prepare(`SELECT * FROM r14_participant WHERE task_id=? AND participant_id=? AND channel_id=?`)
@@ -455,14 +473,18 @@ export function createHost({db,definitions=[],hooks={},authorizeRead,authorizeOu
         fail('DENIED')
       if(typeof authorizeRead==='function'&&!authorizeRead({scope,actor,conversation:conversationView(conversationRow)}))
         fail('DENIED')
+      let task=null
+      if(conversationRow.kind==='router'){
+        if(conversationRow.actor_id!==actor)fail('DENIED')
+      }else{
+        task=taskRow(conversationRow.task_id)
+        if(!task)fail('TASK_NOT_FOUND')
+        if(!checkTaskAction({scope,actor,task,action:'message'}))fail('DENIED')
+        if(PHASE_TERMINAL.has(task.phase))fail('CLOSED')
+      }
       const replay=readReplay(scope,actor,messageId,fingerprint)
       if(replay)return {...replay,replay:true}
       if(conversationRow.sealed===1)fail('PARTITION_READ_ONLY')
-      if(conversationRow.kind==='task'){
-        const task=taskRow(conversationRow.task_id)
-        if(!task)fail('TASK_NOT_FOUND')
-        if(PHASE_TERMINAL.has(task.phase))fail('CLOSED')
-      }
       const parts=segmentMessage({
         v:1,messageId,origin,text,
         ...(currentId===undefined?{}:{currentId}),
@@ -498,6 +520,7 @@ export function createHost({db,definitions=[],hooks={},authorizeRead,authorizeOu
       if(!row)fail('NOT_FOUND')
       if(row.scope!==scope)fail('DENIED')
       if(!canAccessTask(scope,actor,row))fail('DENIED')
+      if(!checkTaskAction({scope,actor,task:row,action:event.kind}))fail('DENIED')
       const definition=findDefinition({definitionId:row.definition_id,version:row.definition_version})
       if(!definition||!definition.template)fail('INVALID_DEFINITION')
       const state=JSON.parse(row.values_json)
@@ -653,6 +676,7 @@ export function createHost({db,definitions=[],hooks={},authorizeRead,authorizeOu
       if(!task||task.scope!==scope)fail('DENIED')
       if(PHASE_TERMINAL.has(task.phase))fail('CLOSED')
       if(task.revision!==taskRevision)fail('STALE')
+      if(!checkTaskAction({scope,actor,task,action:'outbound.confirm',recipient,channelId}))fail('DENIED')
       if(!checkOutboundPolicy({purpose:'confirm',scope,actor,task,recipient,channelId}))fail('DENIED')
       if(!externalBinding(taskId,recipient,channelId))fail('PARTICIPANT_UNBOUND')
       if(confirmationId){
@@ -721,6 +745,7 @@ export function createHost({db,definitions=[],hooks={},authorizeRead,authorizeOu
       // Identity and authorization checks run before any confirmation state
       // inspection/mutation so an unauthorized caller cannot probe or pollute it.
       if(confirmation.approved_by!==actor||
+        !checkTaskAction({scope,actor,task,action:'outbound.submit',recipient,channelId})||
         !checkOutboundPolicy({purpose:'submit',scope,actor,task,confirmation,
           recipient,channelId}))
         fail('DENIED')
@@ -772,7 +797,7 @@ export function createHost({db,definitions=[],hooks={},authorizeRead,authorizeOu
   function listOutbox(){return db.prepare('SELECT * FROM r14_outbox ORDER BY created_at,command_id').all().map(outboxView)}
   // Shared pre-dispatch validation. Runs inside the caller's transaction so
   // the outbox claim CAS and task/binding/policy checks cannot interleave.
-  function validateOutboxStart(row){
+  function validateOutboxStart(row,action){
     const task=taskRow(row.task_id)
     if(!task)fail('NOT_FOUND')
     if(PHASE_TERMINAL.has(task.phase))fail('CLOSED')
@@ -788,6 +813,8 @@ export function createHost({db,definitions=[],hooks={},authorizeRead,authorizeOu
       fail('INVALID_CONFIRMATION')
     if(!externalBinding(task.task_id,row.recipient,row.channel_id))
       fail('PARTICIPANT_UNBOUND')
+    if(!checkTaskAction({scope:task.scope,actor:submitter,task,action,
+      recipient:row.recipient,channelId:row.channel_id}))fail('DENIED')
     if(!checkOutboundPolicy({purpose:'dispatch',scope:task.scope,actor:submitter,
       task,recipient:row.recipient,channelId:row.channel_id,confirmation:conf,outbox:row}))
       fail('DENIED')
@@ -808,7 +835,7 @@ export function createHost({db,definitions=[],hooks={},authorizeRead,authorizeOu
     return transact('claimOutbound',()=>{
       const row=rawOutbox(commandId)
       requirePendingState(row)
-      validateOutboxStart(row)
+      validateOutboxStart(row,'outbound.claim')
       const token=allocate('dispatch')
       const updated=db.prepare(`UPDATE r14_outbox SET state='dispatching',attempts=attempts+1,
         dispatch_token=?,claimed_at=? WHERE command_id=? AND state='pending'`)
@@ -855,7 +882,7 @@ export function createHost({db,definitions=[],hooks={},authorizeRead,authorizeOu
     return transact('dispatchOutbound',()=>{
       const row=rawOutbox(commandId)
       requirePendingState(row)
-      validateOutboxStart(row)
+      validateOutboxStart(row,'outbound.dispatch')
       const updated=db.prepare(`UPDATE r14_outbox SET state=?,attempts=attempts+1,
         external_receipt=?,claimed_at=? WHERE command_id=? AND state='pending'`)
         .run(result,result==='sent'?receipt:null,now,commandId)
