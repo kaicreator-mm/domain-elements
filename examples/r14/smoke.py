@@ -1,5 +1,12 @@
 """R14 IM composition browser gate. Run against a local static server from repo root.
 Usage: python examples/r14/smoke.py /path/to/chromium [base-url]
+
+Contact business-action permissions (a contact cannot cancel/confirm/send for the
+owner) are enforced by the reference Host, not by this synthetic page UI; that
+boundary is tested in tests/r142-host.test.mjs. This browser gate keeps the
+terminal read-only and contact outbox assertions, and exercises the R14.2 model
+candidate journey through the page's real ES modules without adding production
+switches.
 """
 import sys
 import time
@@ -89,6 +96,93 @@ with sync_playwright() as pw:
         page.wait_for_timeout(150)
         page.locator("#tab-router").click()
         page.wait_for_timeout(200)
+        # The page has no model injection entry (routeRouterOutgoing passes
+        # model:()=>null), so exercise the same public segment/router modules the
+        # page imports with a full-text single-segment update model candidate.
+        model_journey = page.evaluate("""async () => {
+          const [{segmentMessage}, {planRoutes}, {DOMAINS, journeyCases}] = await Promise.all([
+            import('/examples/r14/segment.mjs'),
+            import('/packages/core/router.mjs'),
+            import('/examples/r14/fixtures.mjs')
+          ])
+          const before = window.__r14.getState()
+          const baseById = new Map(
+            DOMAINS.city.tasks.concat(DOMAINS.software.tasks, DOMAINS.training.tasks)
+              .map(task => [task.id, task]))
+          const visible = before.tasks.map(task => {
+            const base = baseById.get(task.taskId)
+            return {
+              id: task.taskId, revision: task.revision, phase: task.phase,
+              allowedOps: task.allowedOps ?? base?.allowedOps ?? ['continue', 'read'],
+              kind: task.kind ?? base?.kind ?? task.definitionId,
+              title: task.title ?? base?.title ?? task.taskId,
+              aliases: base?.aliases ?? [],
+              definitionRef: task.definitionId ?? base?.definitionRef
+            }
+          })
+          const definitions = [...new Set([
+            ...DOMAINS.city.definitions, ...DOMAINS.software.definitions,
+            ...DOMAINS.training.definitions
+          ].map(item => item.definitionId))]
+          const rules = [
+            ...DOMAINS.city.rules, ...DOMAINS.software.rules, ...DOMAINS.training.rules
+          ]
+          const text = journeyCases.A.text
+          const messageId = 'browser-r142-model-a'
+          const currentId = before.selectedTaskId
+          let calls = 0
+          const model = ({text: candidateText}) => {
+            calls += 1
+            return [{op: 'update', span: [0, candidateText.length]}]
+          }
+          const parts = segmentMessage({
+            v: 1, messageId, origin: 'router-chat', text,
+            ...(currentId ? {currentId} : {}),
+            visible, definitions, rules, model
+          })
+          const plan = planRoutes({
+            v: 1, messageId, origin: 'router-chat', text,
+            ...(currentId ? {currentId} : {}),
+            visible: visible.map(({id, revision, phase, allowedOps}) =>
+              ({id, revision, phase, allowedOps: [...allowedOps]})),
+            definitions, parts
+          })
+          const after = window.__r14.getState()
+          const business = state => JSON.stringify({
+            tasks: state.tasks, outbox: state.outbox,
+            confirmations: state.confirmations, proposals: state.proposals,
+            pending: state.pending, messageCounts: state.messageCounts
+          })
+          return {
+            calls, currentId, unchanged: business(before) === business(after),
+            partOps: parts.map(part => part.op),
+            evidence: parts.map(part => part.evidenceRefs),
+            decisions: plan.rows.map(row => row.decision),
+            targets: plan.rows.map(row => row.target ?? null),
+            definitions: plan.rows.map(row => row.definitionRef ?? null),
+            summary: plan.rows.map(row =>
+              `${row.decision} → ${row.target ?? row.definitionRef ?? '-'}`).join(' · ')
+          }
+        }""")
+        assert model_journey["calls"] == 1
+        assert model_journey["currentId"] == "plan"
+        assert model_journey["partOps"] == ["continue", "update", "new"]
+        assert model_journey["evidence"][0][0] == "rule:city.tariff.question"
+        assert model_journey["evidence"][1][0] == "rule:city.ride.reschedule"
+        assert model_journey["evidence"][2][0] == "rule:city.print.new"
+        assert all("model:verified" not in refs for refs in model_journey["evidence"])
+        assert model_journey["decisions"] == [
+            "PASS_THROUGH", "UPDATE_EXISTING", "NEW_TASK"]
+        assert model_journey["targets"] == ["plan", "ride", None]
+        assert model_journey["definitions"] == [None, None, "print"]
+        expected_route = ("PASS_THROUGH → plan · UPDATE_EXISTING → ride · "
+                          "NEW_TASK → print")
+        assert model_journey["summary"] == expected_route
+        assert model_journey["unchanged"] is True
+        business_before = page.evaluate("""() => {
+          const s = window.__r14.getState()
+          return {tasks: s.tasks, outbox: s.outbox, confirmations: s.confirmations}
+        }""")
         textarea = page.locator("#router-chat textarea")
         textarea.fill("这个套餐多少流量？另外帮我把昨天的机场接送改到十点，再帮我打印两份材料。")
         textarea.press("Control+Enter")
@@ -97,9 +191,15 @@ with sync_playwright() as pw:
             "e=>e.shadowRoot?e.shadowRoot.textContent:''")
         assert "PASS_THROUGH" in router_text and "UPDATE_EXISTING" in router_text
         assert "NEW_TASK" in router_text
+        assert expected_route in router_text, router_text
         expect(page.locator("#pending .pending-item[data-kind=preview]")).to_have_count(1)
         expect(page.locator("#pending .pending-item[data-kind=candidate]")).to_have_count(1)
         state = page.evaluate("window.__r14.getState()")
+        assert state["tasks"] == business_before["tasks"], "unconfirmed business write"
+        assert state["outbox"] == business_before["outbox"]
+        assert state["confirmations"] == business_before["confirmations"]
+        assert len(state["outbox"]) == 0
+        assert all(proposal["status"] != "consumed" for proposal in state["proposals"])
         preview = [item for item in state["pending"] if item["kind"] == "preview"][0]["preview"]
         assert preview["before"]["time"] == "08:00"
         assert preview["after"]["time"] == "10:00"
