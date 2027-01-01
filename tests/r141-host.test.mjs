@@ -565,3 +565,66 @@ test('R14.1 F06 overlapping claim and one-shot dispatch across two connections n
   assert.equal(hostA.getOutbox('cmd-overlap-send').externalReceipt,'ext-once')
   assert.equal(hostA.getOutbox('cmd-overlap-send').attempts,1)
 })
+
+test('R14.1 F07 pure guardTransition rejects missing/invalid expectedRevision and accepts 0',async()=>{
+  const {guardTransition}=await import('../packages/core/task-policy.mjs')
+  const instance={taskId:'t-pure',revision:0,phase:'active'}
+  const tpl={transitions:[{from:'active',kind:'cancel',to:'cancelled'},{from:'active',kind:'ask',to:'waitingUser'}]}
+  for(const bad of [undefined,null,-1,0.5,'0',NaN]){
+    assert.throws(()=>guardTransition({
+      instance,event:{kind:'cancel',taskId:'t-pure',expectedRevision:bad},
+      template:tpl,now:T0
+    }),{code:'SHAPE'})
+  }
+  const ok=guardTransition({instance,event:{kind:'ask',taskId:'t-pure',expectedRevision:0},
+    template:tpl,now:T0})
+  assert.equal(ok.allowed,true)
+  assert.equal(ok.nextPhase,'waitingUser')
+})
+
+test('R14.1 F07 Host Router Chat, Task Chat and Contact Chat all CLARIFY missing target consistently',t=>{
+  const {host}=hostFixture(t)
+  const task=makeTask(host)
+  const policy={zone:'Asia/Yangon',period:'day',cutover:'00:00',policyVersion:'r141'}
+  const router=host.openRouter({scope:SCOPE,actor:ACTOR,routerId:'r141-router',policy,now:T0})
+  const contactConv=host.openRouter({scope:SCOPE,actor:ACTOR,routerId:'r141-contact',policy,now:T0})
+  const text='把昨天的机场接送改到十点'
+  const visible=[{id:task.taskId,revision:0,phase:'active',allowedOps:['continue','update','read'],
+    kind:'plan',title:'电话卡套餐'}]
+  const rules=[{
+    id:'r141.ride.update',terms:['接送'],requiredTerms:['改'],negativeTerms:[],
+    op:'update',target:{mode:'taskKind',kind:'ride'},patchRef:'patch.ride.time'
+  }]
+  const decisions=[]
+  for(const [origin,conversationId] of [
+    ['router-chat',router.conversationId],
+    ['task-chat',task.conversationId],
+    ['contact-task-chat',contactConv.conversationId]
+  ]){
+    const res=host.handleMessage({scope:SCOPE,actor:ACTOR,origin,conversationId,
+      messageId:'m-missing-'+origin,text,currentId:task.taskId,visible,
+      definitions:['print'],rules,now:T0})
+    decisions.push(res.plan.rows.map(row=>({decision:row.decision,target:row.target??null})))
+  }
+  for(const item of decisions)assert.deepEqual(item,[{decision:'CLARIFY',target:null}])
+  assert.equal(host.getTask(task.taskId).revision,0)
+  assert.deepEqual(host.getTask(task.taskId).values,{copies:2})
+})
+
+test('R14.1 F06 unknown reconcile found:false marks failed and never sent',t=>{
+  const {host}=hostFixture(t)
+  const task=makeTask(host)
+  bindContact(host,task.taskId)
+  pendingCommand(host,task.taskId,{commandId:'cmd-reconcile-false'})
+  const claim=host.claimOutbound({commandId:'cmd-reconcile-false',now:T0+10})
+  host.recordOutboundResult({commandId:'cmd-reconcile-false',dispatchToken:claim.dispatchToken,
+    result:'unknown',now:T0+11})
+  assert.throws(()=>host.reconcileOutbound({commandId:'cmd-reconcile-false',found:true,receipt:''}),
+    {code:'SHAPE'})
+  const reconciled=host.reconcileOutbound({commandId:'cmd-reconcile-false',found:false})
+  assert.equal(reconciled.state,'failed')
+  assert.equal(reconciled.externalReceipt,null)
+  assert.throws(()=>host.dispatchOutbound({commandId:'cmd-reconcile-false',result:'sent',
+    receipt:'after-failed',now:T0+12}))
+  assert.equal(host.getOutbox('cmd-reconcile-false').state,'failed')
+})

@@ -363,19 +363,24 @@ function taskRow(task){
   return {id:task.taskId??task.id,revision:task.revision,phase:task.phase,allowedOps:task.allowedOps}
 }
 function buildVisibleForRouter(){
-  const extra=tasks.filter(task=>task.kind).map(task=>({
-    id:task.taskId,revision:task.revision,phase:task.phase,allowedOps:task.allowedOps,
-    kind:task.kind,title:task.title,aliases:[],definitionRef:task.definitionId
-  }))
-  const base=DOMAINS.city.tasks.concat(DOMAINS.software.tasks,DOMAINS.training.tasks)
+  const baseById=new Map(
+    DOMAINS.city.tasks.concat(DOMAINS.software.tasks,DOMAINS.training.tasks)
+      .map(task=>[task.id,task])
+  )
   const map=new Map()
-  for(const task of [...base,...extra]){
-    if(!map.has(task.id))map.set(task.id,{...task})
-    else{
-      const current=map.get(task.id)
-      map.set(task.id,{...task,...current,revision:taskFor(task.id)?.revision??current.revision,
-        phase:taskFor(task.id)?.phase??current.phase})
-    }
+  for(const task of tasks){
+    if(!task?.taskId)continue
+    const base=baseById.get(task.taskId)
+    map.set(task.taskId,{
+      id:task.taskId,
+      revision:task.revision,
+      phase:task.phase,
+      allowedOps:task.allowedOps??base?.allowedOps??['continue','read'],
+      kind:task.kind??base?.kind??task.definitionId,
+      title:task.title??base?.title??task.taskId,
+      aliases:base?.aliases??[],
+      definitionRef:task.definitionId??base?.definitionRef
+    })
   }
   return [...map.values()]
 }

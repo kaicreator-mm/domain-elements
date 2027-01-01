@@ -26,6 +26,26 @@ with sync_playwright() as pw:
         expect(page.locator("#task-chat input[name=copies]")).to_be_disabled()
         expect(page.locator("#task-chat select[name=paper]")).to_be_disabled()
         expect(page.locator("#task-chat button")).to_be_disabled()
+        # Terminal task has no message composer and locked old card ignores submit attempts.
+        composer_count = page.locator("#task-chat").evaluate(
+            "e=>e.shadowRoot?e.shadowRoot.querySelectorAll('form textarea').length:-1")
+        assert composer_count == 0, f"terminal composer present: {composer_count}"
+        history_before_card = [task for task in page.evaluate("window.__r14.getState().tasks")
+                               if task["taskId"] == "history"][0]
+        page.evaluate("""()=>{
+          const host = document.getElementById('task-chat')
+          const cards = host.shadowRoot.querySelectorAll('article[data-card=true]')
+          for (const card of cards) {
+            const inner = card.querySelector('div').shadowRoot
+            const form = inner.querySelector('form')
+            if (form) form.requestSubmit()
+          }
+        }""")
+        page.wait_for_timeout(200)
+        history_after_card = [task for task in page.evaluate("window.__r14.getState().tasks")
+                              if task["taskId"] == "history"][0]
+        assert history_after_card == history_before_card
+        assert len(page.evaluate("window.__r14.getState().outbox")) == 0
         field = page.locator("#fields input[data-field-id=preferredTime]")
         expect(field).to_have_value("09:00")
         field.fill("11:30")
@@ -145,6 +165,69 @@ with sync_playwright() as pw:
         history = [task for task in state["tasks"] if task["taskId"] == "history"][0]
         assert history["phase"] == "completed" and history["values"]["copies"] == 2
 
+        # Cross-task insert: "继续当前任务" on plan is PASS_THROUGH without creating tasks.
+        page.evaluate("window.__r14.actions.setTab('task')")
+        page.wait_for_timeout(150)
+        page.locator("#conversations tr", has_text="电话卡套餐").locator("button").click()
+        page.wait_for_timeout(150)
+        page.locator("#tab-router").click()
+        page.wait_for_timeout(150)
+        # Fresh Router view after remount to read its committed log cleanly.
+        page.reload(wait_until="networkidle")
+        page.locator("#conversations tr", has_text="电话卡套餐").locator("button").click()
+        page.wait_for_timeout(150)
+        page.locator("#tab-router").click()
+        page.wait_for_timeout(200)
+        rt = page.locator("#router-chat textarea")
+        rt.fill("继续当前任务")
+        rt.press("Control+Enter")
+        page.wait_for_timeout(400)
+        router_log = page.locator("#router-chat").evaluate(
+            "e=>e.shadowRoot?e.shadowRoot.textContent:''")
+        assert "PASS_THROUGH" in router_log
+        s_cont = page.evaluate("window.__r14.getState()")
+        assert len(s_cont["tasks"]) == 10
+
+        # Missing target: remove ride from live task store and reload; update on missing
+        # ride must CLARIFY and never modify current plan or create a preview.
+        page.evaluate("""()=>{
+          const key = 'de-r14:demo-v1'
+          const saved = JSON.parse(localStorage.getItem(key))
+          saved.tasks = saved.tasks.filter(task => task.taskId !== 'ride')
+          localStorage.setItem(key, JSON.stringify(saved))
+        }""")
+        page.reload(wait_until="networkidle")
+        page.locator("#conversations tr", has_text="电话卡套餐").locator("button").click()
+        page.wait_for_timeout(150)
+        page.locator("#tab-router").click()
+        page.wait_for_timeout(200)
+        rt = page.locator("#router-chat textarea")
+        rt.fill("把昨天的机场接送改到十点")
+        rt.press("Control+Enter")
+        page.wait_for_timeout(500)
+        router_log = page.locator("#router-chat").evaluate(
+            "e=>e.shadowRoot?e.shadowRoot.textContent:''")
+        assert "CLARIFY" in router_log, router_log
+        assert "UPDATE_EXISTING" not in router_log, router_log
+        missing_state = page.evaluate("window.__r14.getState()")
+        assert not [item for item in missing_state["pending"] if item["kind"] == "preview"]
+        plan_now = [task for task in missing_state["tasks"] if task["taskId"] == "plan"][0]
+        assert plan_now["values"] == {"tariff": "5GB"} and plan_now["revision"] == 3
+        # Restore ride into live store for subsequent Scenario B context.
+        page.evaluate("""()=>{
+          const key = 'de-r14:demo-v1'
+          const saved = JSON.parse(localStorage.getItem(key))
+          saved.tasks.push({
+            taskId:'ride',title:'机场接送',kind:'ride',definitionId:'ride',
+            phase:'active',revision:5,values:{time:'08:00',pickup:'机场'},
+            actorId:'virtual:ride-bot',relations:{related:['plan']},
+            inheritWhitelist:['time'],allowedOps:['update','read','cancel','follow']
+          })
+          localStorage.setItem(key, JSON.stringify(saved))
+        }""")
+        page.reload(wait_until="networkidle")
+        page.wait_for_timeout(200)
+
         # Scenario B: current review continues, build config preview needs input,
         # regression candidate is not confirmed and no executor is started.
         page.locator("#tab-task").click()
@@ -220,6 +303,22 @@ with sync_playwright() as pw:
         assert state["outbox"][0]["state"] == "sent"
         print_contact = [task for task in state["tasks"] if task["taskId"] == "print-contact"][0]
         assert print_contact["phase"] == "active"  # sent != completed
+
+        # Derived from historical task confirmed: new ID, derivedFrom relation, old unchanged.
+        derived_pid = page.evaluate(
+            "window.__r14.actions.deriveFromTask('history')")
+        page.wait_for_timeout(150)
+        derived_confirm = page.evaluate(
+            "pid => window.__r14.actions.confirmCandidate(pid)", derived_pid)
+        assert derived_confirm.get("replay") is False
+        page.wait_for_timeout(150)
+        after_derive = page.evaluate("window.__r14.getState()")
+        new_derived = [task for task in after_derive["tasks"]
+                       if task["taskId"] == derived_confirm["taskId"]][0]
+        assert new_derived["relations"]["derivedFrom"]["taskId"] == "history"
+        old_history = [task for task in after_derive["tasks"] if task["taskId"] == "history"][0]
+        assert old_history["phase"] == "completed" and old_history["revision"] == 3
+        assert old_history["values"] == {"copies": 2, "paper": "a4"}
         assert not errors, errors
         print(width, "R14 IM PASS")
         ctx.close()

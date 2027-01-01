@@ -23,7 +23,8 @@
 ~~~ts
 type Part = { key:string, span?:[number,number], actionRef?:string,
   op:'answer'|'continue'|'resume'|'update'|'new'|'follow'|'read'|'relation'|'replan'|'unknown',
-  ids:string[], definitionRef?:string, patchRef?:string, evidenceRefs:string[] }
+  ids:string[], targetResolution?:'EXPLICIT_CURRENT'|'EXPLICIT_TARGET'|'MATCHED_TARGET'|'NO_MATCH'|'AMBIGUOUS'|'UNKNOWN'|'INCOMPATIBLE'|'NONE',
+  definitionRef?:string, patchRef?:string, evidenceRefs:string[] }
 type Input = { v:1, messageId:string, origin:string, text:string, currentId?:string,
   visible:{id:string,revision:number,phase:string,allowedOps:string[]}[],
   definitions:string[], parts:Part[] }
@@ -123,3 +124,12 @@ Task Factory 声明消费需求，Data Factory 按多个模板合并需求，维
 - assessData({requirements,contracts,facts,invalidRefs,now,scope}) → {availability,view,gaps,proposals}。先过滤权限，再核来源闭包、Schema、单位和选择器，检查 verified 状态、冲突和时效。未来采集、未知时间、过期或 age ≥ maxAgeMs 不可作新鲜事实。无值 missing，来源失效 invalid，冲突 disputed，未核实 unverified，超期 stale。必需项任一缺口 blocked，可选缺口 partial，全部可用 ready。只返回有效字段，禁止用摘要填补缺失。
 - gap = {requirementId,reason,sourceRefs,blocking,next}。按策略提示、等待或提议 collect / verify / refresh，经同一 Proposal 入口确认。按 scope、contractRef、规范选择器和缺口类型查已有工作，发现自身依赖、环或深度超限则停止并人工处理。禁止自动外发。新事实审核通过后重算受影响视图，提交前再次校验，历史结果保留原版本并提示失效，不改旧安排。
 - 合成例：两项任务共享同一条报价。新版冲突先隔离，批准后新推荐引用 v2，原结果仍指 v1。撤销来源时两份活动视图和相关记忆同时失效。训练数据同理，字节校验通过不代表允许训练，准入由领域规则单独提供。
+
+
+## R14.1 集中整改补充（不改变 R14 纯函数签名与既有兼容边界）
+
+1. **目标解析（`targetResolution`）**：可选字段表达目标解析原因。`NO_MATCH` / `INCOMPATIBLE` / `UNKNOWN` / `AMBIGUOUS` 且无可确认唯一目标时返回 `CLARIFY`，绝不回退 `currentId`。当前任务回退仅允许：`EXPLICIT_CURRENT`、经 Host/适配器验证的结构化 `actionRef` 绑定（`ids=[]` 且非 `NO_MATCH`）或语义兼容的 `continue` 续办。模型提供的 `ids` 只在适配器匹配集合内作子集验证，最终 `ids` 仍来自适配器匹配结果，模型不能凭 ID 建立绑定。缺 `targetResolution` 的旧 Part：`update` 等可变更操作不再推断当前任务（仅只读终态上下文可给 `READ_ONLY`）。
+2. **外发身份与参与方**：参考 Host 的 `createConfirmation` 和 `requestSend` 要求 `recipient` + `channelId` 在 `ParticipantBinding` 中存在且 `visibility` 为 `contact` 或 `shared`（`private` 不可外发）。确认者默认必须等于提交者（`confirmation.approved_by === actor`）；代理策略不在本轮建设。`requestSend` 先核身份与授权再读改 confirmation 状态，未授权失败不污染确认记录。重复 `commandId` 返回历史 outbox 前复核提交者、确认者、`canAccessTask` 与 `authorizeOutbound`/`authorizeRead`。`getConfirmation(id, {scope, actor})` 与 `getOutbox(commandId, {scope, actor})` 支持鉴权读取；Host 端点应向调用方暴露带 `auth` 的形式（不传 `auth` 的单参形式是可信 Host 内部接口）。
+3. **预期版本**：`transitionTask` 外部入口不再以数据库 `row.revision` 补齐 `expectedRevision`；缺失、`null`、负数、非安全整数抛 `REVISION_REQUIRED`（纯函数 `guardTransition` 对非法形状抛 `SHAPE`），不一致抛 `STALE`，终态仍优先 `CLOSED`。SQL `UPDATE ... WHERE task_id=? AND revision=?` 做 CAS 复核。内部入口须携带 `internalCommand{commandId,runRef,attempt,inputRevision}` 并与持久化 `r14_run` 行及当前版本核对，否则拒绝。
+4. **外发状态与两阶段**：outbox 状态含 `pending`、`dispatching`（已领取）、`sent`、`failed`、`unknown`、`cancelled`（未派发即失效）。`claimOutbound({commandId,now,workerId?})` 在 `BEGIN IMMEDIATE` 内做 CAS 领取（`pending→dispatching`，`attempts+1`，发放 `dispatchToken`）。`recordOutboundResult({commandId,dispatchToken,result,receipt?,now})` 只记录已领取命令的真实结果（`sent/unknown/failed`），不要求任务仍非终态、不重开任务。`dispatchOutbound` 无 `dispatchToken` 时在同一事务内完成原子领取与单次进程内结果记录（保持原参考调用），带 `dispatchToken` 时等价于 `recordOutboundResult`。`transitionTask` 在同一事务内把未领取的 `pending` 命令置为 `cancelled`；`dispatching`/`unknown` 不受终态影响，继续按结果回写或对账。`unknown` 必须先 `reconcileOutbound`，不得直接重发。
+5. **核验证据**：`verification.status`、`method`、`ruleRef`、`approved`、`verifiedAt` 分别核验。合同 `verificationRule` 或策略 `ruleRef` 指定 `expectedRule` 时，事实必须提供匹配的 `verification.ruleRef`（不能只靠 method/status/approved）。提供的 `verifiedAt` 必须是 `[observedAt, now]` 内的非负安全整数；`verification.factVersion`/`version`（如提供）须等于事实 `version`。`verificationPolicy.requireVerifiedAt:true` 或合同 `verificationRule.requireVerifiedAt:true` 要求必须存在 `verifiedAt`；不要求时间的旧策略允许省略。显式 `invalid/failed/disputed` 核验即使在免核验策略下也不进入有效视图；`approved` 仅在均已达 `ready` 的事实的选择中用于隔离冲突。

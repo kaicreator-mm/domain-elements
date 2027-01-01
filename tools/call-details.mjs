@@ -308,7 +308,8 @@ export function addCallDetails(signatures,{fields,obj,graph,graphRef}){
     guidance:{pure:'Synchronous deterministic attribution only; no model, tool, side effect or original text in output.',
       order:'One row per part in order; single part kind equals decision; multi-part kind is MULTI_TASK.',
       errors:'SEGMENT is thrown for gaps, overlaps, disorder, duplicate keys or illegal actions; LIMIT for oversized input.',
-      privacy:'Hidden or unauthorized IDs never appear in CLARIFY rows.'},
+      privacy:'Hidden or unauthorized IDs never appear in CLARIFY rows.',
+      targetResolution:'Optional Part.targetResolution distinguishes EXPLICIT_CURRENT, EXPLICIT_TARGET, MATCHED_TARGET, NO_MATCH, AMBIGUOUS, UNKNOWN, INCOMPATIBLE and NONE. Empty ids alone never binds an update to currentId; unmatched explicit targets return CLARIFY.'},
     keywords:['router','route','intent routing','任务路由','多意图']
   })
   Object.assign(signatures['core.task-policy.guardTransition'],{
@@ -343,7 +344,8 @@ export function addCallDetails(signatures,{fields,obj,graph,graphRef}){
     exampleArgs:[r14DataInput],
     guidance:{availability:'ready when all requirements are satisfied; partial when only optional gaps; blocked when any required gap.',
       freshness:'Age uses observedAt only; age >= maxAgeMs, future/unknown time or validUntil <= now is stale.',
-      proposals:'Gaps produce candidate proposals only per domain onGap policy; no collection, network or external operation.'},
+      proposals:'Gaps produce candidate proposals only per domain onGap policy; no collection, network or external operation.',
+      verification:'When contract verificationRule or policy ruleRef names an expected rule, fact verification.ruleRef must be present and match. Provided verifiedAt must be a safe integer in [observedAt, now]; rules with requireVerifiedAt require it. method, status, ruleRef and approved are distinct evidence.'},
     keywords:['data view','data gap','任务数据','数据视图','缺口']
   })
   firstUse(signatures,{call,obj})
