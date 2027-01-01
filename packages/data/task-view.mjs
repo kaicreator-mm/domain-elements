@@ -337,7 +337,7 @@ function matchesSelectors(fact,selectors){
 
 function verificationRequirement(requirement,contract){
   const policy=requirement.verificationPolicy
-  let required=true,methods=null,ruleRef=null
+  let required=true,methods=null,ruleRef=null,requireVerifiedAt=false
   if(policy===false||policy==='none'||policy==='optional')required=false
   else if(typeof policy==='string'){
     required=true
@@ -346,17 +346,53 @@ function verificationRequirement(requirement,contract){
     required=policy.required!==false
     methods=policy.methods??policy.allowedMethods??null
     ruleRef=policy.ruleRef??policy.rule??null
+    requireVerifiedAt=policy.requireVerifiedAt===true||policy.requireTime===true||
+      policy.timeRequired===true
   }
   if(methods!==null){
     if(!Array.isArray(methods)||methods.some(method=>!id(method)))fail('SHAPE')
   }
+  if(ruleRef!==null&&(typeof ruleRef!=='string'||!ruleRef.trim()))fail('SHAPE')
   const contractRule=contract.verificationRule
-  const expectedRule=ruleRef??(typeof contractRule==='string'?contractRule:
-    record(contractRule)?(contractRule.id??contractRule.ref??contractRule.rule??null):null)
-  return {required,methods,expectedRule}
+  const contractRuleRef=typeof contractRule==='string'?contractRule:
+    record(contractRule)?(contractRule.id??contractRule.ref??contractRule.rule??null):null
+  const expectedRule=ruleRef??contractRuleRef??null
+  if(expectedRule!==null&&(typeof expectedRule!=='string'||!expectedRule.trim()))fail('SHAPE')
+  const contractRequireTime=record(contractRule)&&(
+    contractRule.requireVerifiedAt===true||contractRule.requireTime===true||
+    contractRule.requiresVerifiedAt===true)
+  return {
+    required,methods,expectedRule,
+    requireVerifiedAt:requireVerifiedAt||contractRequireTime
+  }
 }
 
-function verificationState(fact,requirement,contract){
+// Verification time is independent from observation/freshness time. Any
+// provided timestamp must be a non-negative safe integer in [observedAt, now];
+// rules that require time evidence reject missing verifiedAt. Facts observed
+// later than the claimed verification cannot be verified retroactively.
+function verificationTimeState(fact,policy,now){
+  const status=record(fact.verification)?fact.verification:null
+  const candidates=[]
+  if(fact.verifiedAt!==null&&fact.verifiedAt!==undefined)candidates.push(fact.verifiedAt)
+  if(status&&status.verifiedAt!==null&&status.verifiedAt!==undefined)
+    candidates.push(status.verifiedAt)
+  const observedAt=Number.isSafeInteger(fact.observedAt)&&fact.observedAt>=0?fact.observedAt:null
+  for(const value of candidates){
+    if(!Number.isSafeInteger(value)||value<0||value>now)return {invalid:true}
+    if(observedAt!==null&&value<observedAt)return {invalid:true}
+  }
+  if(status){
+    const refVersion=status.factVersion??status.version
+    if(refVersion!==undefined&&refVersion!==null&&
+      versionKey(refVersion)!==versionKey(fact.version))return {invalid:true}
+  }
+  const effective=fact.verifiedAt??status?.verifiedAt??null
+  if(policy.requireVerifiedAt&&effective===null)return {missing:true}
+  return {invalid:false,missing:false}
+}
+
+function verificationState(fact,requirement,contract,now){
   const status=fact.verification
   let verified=false,explicit=null,method=null,ruleRef=null,approved=fact.approved
   if(typeof status==='string'){
@@ -377,14 +413,20 @@ function verificationState(fact,requirement,contract){
   }else if(status===true)verified=true
   else if(status===false)verified=false
   if(explicit)return {explicit,approved}
-  if(fact.approved===true)approved=true
   const policy=verificationRequirement(requirement,contract)
+  const time=verificationTimeState(fact,policy,now)
+  if(time.invalid)return {unverified:true,detail:'VERIFICATION_TIME',approved}
   if(!policy.required)return {ready:true,approved,method,ruleRef,verified}
-  if(!verified)return {unverified:true,approved,method,ruleRef,verified}
+  if(!verified)return {unverified:true,detail:'VERIFICATION',approved}
+  if(time.missing)return {unverified:true,detail:'VERIFICATION_TIME_REQUIRED',approved}
   if(policy.methods&&!policy.methods.includes(method))
-    return {unverified:true,approved,method,ruleRef,verified}
-  if(ruleRef!==null&&policy.expectedRule!==null&&!same(ruleRef,policy.expectedRule))
-    return {unverified:true,approved,method,ruleRef,verified}
+    return {unverified:true,detail:'VERIFICATION_METHOD',approved}
+  // An expected verification rule always requires matching ruleRef evidence;
+  // matching method or approved=true alone cannot substitute for ruleRef.
+  if(policy.expectedRule!==null){
+    if(ruleRef===null||ruleRef===undefined||!same(ruleRef,policy.expectedRule))
+      return {unverified:true,detail:'VERIFICATION_RULE_REF',approved}
+  }
   return {ready:true,approved,method,ruleRef,verified}
 }
 
@@ -438,11 +480,12 @@ function evaluateCandidate(fact,requirement,contract,invalidRefs,now){
     return {status:'invalid',detail:'FACT_REVOKED'}
   if(!validateValue(contract.schema,fact.value))
     return {status:'invalid',detail:'SCHEMA'}
-  const verification=verificationState(fact,requirement,contract)
+  const verification=verificationState(fact,requirement,contract,now)
   if(verification.explicit==='invalid')return {status:'invalid',detail:'VERIFICATION'}
   if(verification.explicit==='disputed')return {status:'disputed',detail:'VERIFICATION'}
   if(!freshness(fact,requirement,now))return {status:'stale',detail:'FRESHNESS'}
-  if(verification.unverified)return {status:'unverified',detail:'VERIFICATION'}
+  if(verification.unverified)
+    return {status:'unverified',detail:verification.detail??'VERIFICATION'}
   return {status:'ready',approved:verification.approved}
 }
 

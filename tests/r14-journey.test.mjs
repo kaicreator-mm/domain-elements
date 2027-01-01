@@ -256,7 +256,7 @@ test('D12 Scenario D xLearn shared source revocation closes both activities and 
   const fact=taskId=>({
     id:'fact-'+taskId,version:'1',contractRef:'learning-progress@1',
     value:{taskId,completed:3},observedAt:T0-1000,verifiedAt:T0-500,
-    verification:{status:'verified',method:'learning.review.rule'},
+    verification:{status:'verified',method:'learning.review.rule',ruleRef:'learning.review.rule'},
     sourceRefs:[{id:LEARNING_SOURCE.id,version:LEARNING_SOURCE.version}]
   })
   const requirement=taskId=>({

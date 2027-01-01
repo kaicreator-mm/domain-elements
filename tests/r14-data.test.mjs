@@ -117,7 +117,7 @@ test('D08 source revocation, version changes and shared learning views',()=>{
     id:'fact-'+taskId,version:'1',contractRef:'learning-progress@1',
     value:{taskId,completed:3},
     observedAt:T0-1000,verifiedAt:T0-500,
-    verification:{status:'verified',method:'learning.review.rule'},
+    verification:{status:'verified',method:'learning.review.rule',ruleRef:'learning.review.rule'},
     sourceRefs:[{id:LEARNING_SOURCE.id,version:LEARNING_SOURCE.version}]
   })
   const learningReq=(taskId)=>({
@@ -190,7 +190,7 @@ test('D08 missing, invalid, unverified and disputed gaps remain distinct',()=>{
   })
   assert.equal(policyNone.availability,'ready')
   const workflowVerified=assess({
-    facts:[fact({verification:{status:'verified',method:'price.reviewed'}})]
+    facts:[fact({verification:{status:'verified',method:'price.reviewed',ruleRef:'price.reviewed'}})]
   })
   assert.equal(workflowVerified.availability,'ready')
   const neither=assess({facts:[fact(),fact({
@@ -208,7 +208,7 @@ test('D08 missing, invalid, unverified and disputed gaps remain distinct',()=>{
 test('D08 fact versions, approval and supersedes isolate conflict while retaining history',()=>{
   const v1=fact({id:'fact-quote-v1',version:'1',observedAt:T0-10000,
     value:{route:'ride',price:1200,currency:'MMK'}})
-  const v2=fact({id:'fact-quote-v2',version:'2',observedAt:T0-1000,
+  const v2=fact({id:'fact-quote-v2',version:'2',observedAt:T0-1000,verifiedAt:T0-500,
     value:{route:'ride',price:1400,currency:'MMK'}})
   const initial=assess({facts:[v1]})
   assert.equal(initial.availability,'ready')
@@ -228,7 +228,7 @@ test('D08 fact versions, approval and supersedes isolate conflict while retainin
   assert.deepEqual(superseded.view.requirements[0].factRef,{id:'fact-quote-v2',version:'2'})
   const twoApproved=assess({facts:[{...v1,approved:true},{...v2,approved:true}]})
   assert.equal(twoApproved.gaps[0].reason,'disputed')
-  const sameValueV2=fact({id:'fact-quote-v2b',version:'2',observedAt:T0-1000,
+  const sameValueV2=fact({id:'fact-quote-v2b',version:'2',observedAt:T0-1000,verifiedAt:T0-500,
     value:{route:'ride',price:1200,currency:'MMK'}})
   const same=assess({facts:[v1,sameValueV2]})
   assert.equal(same.availability,'ready')
@@ -270,7 +270,7 @@ test('D08 contracts, units, selectors and fact contract binding',()=>{
     facts:[{
       id:'fact-selector',version:'1',contractRef:'quote@1',
       value:{price:1200,currency:'MMK'},selectors:{route:'ride'},
-      observedAt:T0-1000,verification:{status:'verified',method:'price.reviewed'},
+      observedAt:T0-1000,verification:{status:'verified',method:'price.reviewed',ruleRef:'price.reviewed'},
       sourceRefs:['pricing:ride@1']
     }]
   })

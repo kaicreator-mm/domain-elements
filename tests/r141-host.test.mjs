@@ -523,3 +523,45 @@ test('R14.1 F03 explicit internal command contract validates run, attempt and in
   assert.equal(ok.nextPhase,'active')
   assert.equal(ok.revision,2)
 })
+
+test('R14.1 F06 overlapping claim and one-shot dispatch across two connections never send twice',t=>{
+  const tmp=mkdtempSync(join(tmpdir(),'de-r141-overlap-'))
+  const file=join(tmp,'overlap.sqlite')
+  const dbA=new DatabaseSync(file)
+  const hostA=createHost({db:dbA,definitions:DEFINITIONS})
+  const task=makeTask(hostA,{proposalId:'p-overlap-1'})
+  bindContact(hostA,task.taskId)
+  pendingCommand(hostA,task.taskId,{commandId:'cmd-overlap-send'})
+  pendingCommand(hostA,task.taskId,{commandId:'cmd-overlap-3',confirmOver:{confirmationId:'c-overlap-3'}})
+  const dbB=new DatabaseSync(file)
+  dbB.exec('PRAGMA busy_timeout=0')
+  const hostB=createHost({db:dbB,definitions:DEFINITIONS})
+  const dbLock=new DatabaseSync(file)
+  dbLock.exec('PRAGMA busy_timeout=0')
+  t.after(()=>{
+    for(const db of [dbA,dbB,dbLock]){try{if(db.isOpen)db.close()}catch{}}
+    rmSync(tmp,{recursive:true,force:true})
+  })
+  // Worker B cannot claim while another connection holds BEGIN IMMEDIATE lock.
+  let bBusy=null
+  dbLock.exec('BEGIN IMMEDIATE')
+  try{hostB.claimOutbound({commandId:'cmd-overlap-3',now:T0+11})}
+  catch(error){bBusy=error}
+  finally{if(dbLock.isTransaction)dbLock.exec('ROLLBACK')}
+  assert.ok(bBusy)
+  assert.equal(bBusy.code,'BUSY')
+  // After lock released, B claims once; A claim fails ALREADY_CLAIMED.
+  const bClaim=hostB.claimOutbound({commandId:'cmd-overlap-3',now:T0+12})
+  assert.equal(bClaim.claimed,true)
+  assert.throws(()=>hostA.claimOutbound({commandId:'cmd-overlap-3',now:T0+13}))
+  assert.equal(hostA.getOutbox('cmd-overlap-3').attempts,1)
+  // Two workers calling one-shot dispatchOutbound on same pending command: one sent, one rejected.
+  const first=hostA.dispatchOutbound({commandId:'cmd-overlap-send',result:'sent',receipt:'ext-once',now:T0+20})
+  assert.equal(first.state,'sent')
+  let secondError=null
+  try{hostB.dispatchOutbound({commandId:'cmd-overlap-send',result:'sent',receipt:'ext-twice',now:T0+21})}
+  catch(error){secondError=error}
+  assert.ok(secondError)
+  assert.equal(hostA.getOutbox('cmd-overlap-send').externalReceipt,'ext-once')
+  assert.equal(hostA.getOutbox('cmd-overlap-send').attempts,1)
+})

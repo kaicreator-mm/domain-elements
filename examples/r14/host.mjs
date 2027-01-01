@@ -550,6 +550,11 @@ export function createHost({db,definitions=[],hooks={},authorizeRead,authorizeOu
         WHERE task_id=? AND revision=?`)
         .run(result.nextPhase,row.revision+1,canonical(nextRelations),nextResultRef,taskId,row.revision)
       if(updated.changes!==1)fail('STALE')
+      // Phase and revision moved: unclaimed pending commands must not start.
+      // Commands already claimed (dispatching) or awaiting reconciliation
+      // (unknown) represent in-flight external attempts and keep their states.
+      db.prepare(`UPDATE r14_outbox SET state='cancelled' WHERE task_id=? AND state='pending'`)
+        .run(taskId)
       return {...result,revision:row.revision+1,entry,values:state}
     })
   }
@@ -765,32 +770,103 @@ export function createHost({db,definitions=[],hooks={},authorizeRead,authorizeOu
     return outboxView(row)
   }
   function listOutbox(){return db.prepare('SELECT * FROM r14_outbox ORDER BY created_at,command_id').all().map(outboxView)}
-  function dispatchOutbound({commandId,result='sent',receipt,now}){
-    if(!id(commandId)||!['sent','unknown','failed'].includes(result)||
+  // Shared pre-dispatch validation. Runs inside the caller's transaction so
+  // the outbox claim CAS and task/binding/policy checks cannot interleave.
+  function validateOutboxStart(row){
+    const task=taskRow(row.task_id)
+    if(!task)fail('NOT_FOUND')
+    if(PHASE_TERMINAL.has(task.phase))fail('CLOSED')
+    if(task.revision!==row.task_revision)fail('STALE')
+    const submitter=row.submitted_by
+    if(!id(submitter))fail('DENIED')
+    const conf=rawConfirmation(row.confirmation_id)
+    if(!conf||conf.task_id!==task.task_id||conf.state!=='used'||
+      conf.approved_by!==submitter||conf.recipient!==row.recipient||
+      conf.channel_id!==row.channel_id||conf.body!==row.body||
+      conf.attachment_digest!==row.attachment_digest||
+      conf.task_revision!==row.task_revision)
+      fail('INVALID_CONFIRMATION')
+    if(!externalBinding(task.task_id,row.recipient,row.channel_id))
+      fail('PARTICIPANT_UNBOUND')
+    if(!checkOutboundPolicy({purpose:'dispatch',scope:task.scope,actor:submitter,
+      task,recipient:row.recipient,channelId:row.channel_id,confirmation:conf,outbox:row}))
+      fail('DENIED')
+    return {task,conf}
+  }
+  function requirePendingState(row){
+    if(!row)fail('NOT_FOUND')
+    if(row.state==='unknown')fail('UNKNOWN_RESULT')
+    if(row.state==='dispatching')fail('ALREADY_CLAIMED')
+    if(row.state==='cancelled')fail('OUTBOX_CANCELLED')
+    if(row.state!=='pending')fail('NOT_PENDING')
+  }
+  // Atomic claim/start of one pending outbox command. Safe for two workers:
+  // BEGIN IMMEDIATE + CAS on state='pending' ensures only one claimant wins.
+  function claimOutbound({commandId,now,workerId}={}){
+    if(!id(commandId)||!Number.isSafeInteger(now)||now<0||
+      (workerId!==undefined&&!id(workerId)))fail('SHAPE')
+    return transact('claimOutbound',()=>{
+      const row=rawOutbox(commandId)
+      requirePendingState(row)
+      validateOutboxStart(row)
+      const token=allocate('dispatch')
+      const updated=db.prepare(`UPDATE r14_outbox SET state='dispatching',attempts=attempts+1,
+        dispatch_token=?,claimed_at=? WHERE command_id=? AND state='pending'`)
+        .run(token,now,commandId)
+      if(updated.changes!==1)fail('ALREADY_CLAIMED')
+      return {claimed:true,dispatchToken:token,outbox:outboxView(rawOutbox(commandId))}
+    })
+  }
+  // Record the real outcome of an already-claimed command. Deliberately does NOT
+  // require the task to still be active: external facts that already happened
+  // must be recorded and reconciled, without reopening the task.
+  function recordOutboundResult({commandId,dispatchToken,result,receipt,now}={}){
+    if(!id(commandId)||!id(dispatchToken)||
+      !['sent','unknown','failed'].includes(result)||
       !Number.isSafeInteger(now)||now<0||(result==='sent'&&!id(receipt)))fail('SHAPE')
-    return transact('dispatchOutbound',()=>{
-      const row=db.prepare('SELECT * FROM r14_outbox WHERE command_id=?').get(commandId)
+    return transact('recordOutboundResult',()=>{
+      const row=rawOutbox(commandId)
       if(!row)fail('NOT_FOUND')
       if(row.state==='unknown')fail('UNKNOWN_RESULT')
-      if(row.state!=='pending')fail('NOT_PENDING')
-      const attempts=row.attempts+1
-      if(result==='unknown'){
-        db.prepare(`UPDATE r14_outbox SET state='unknown',attempts=?,external_receipt=NULL WHERE command_id=?`)
-          .run(attempts,commandId)
-      }else if(result==='sent'){
-        db.prepare(`UPDATE r14_outbox SET state='sent',attempts=?,external_receipt=? WHERE command_id=?`)
-          .run(attempts,receipt,commandId)
+      if(row.state!=='dispatching')fail('NOT_DISPATCHING')
+      if(row.dispatch_token!==dispatchToken)fail('BINDING')
+      if(result==='sent'){
+        db.prepare(`UPDATE r14_outbox SET state='sent',external_receipt=? WHERE command_id=?`)
+          .run(receipt,commandId)
+      }else if(result==='unknown'){
+        db.prepare(`UPDATE r14_outbox SET state='unknown',external_receipt=NULL WHERE command_id=?`)
+          .run(commandId)
       }else{
-        db.prepare(`UPDATE r14_outbox SET state='failed',attempts=?,external_receipt=NULL WHERE command_id=?`)
-          .run(attempts,commandId)
+        db.prepare(`UPDATE r14_outbox SET state='failed',external_receipt=NULL WHERE command_id=?`)
+          .run(commandId)
       }
-      return outboxView(db.prepare('SELECT * FROM r14_outbox WHERE command_id=?').get(commandId))
+      return outboxView(rawOutbox(commandId))
+    })
+  }
+  // Reference one-shot helper: when dispatchToken is supplied, records the
+  // outcome of a prior claim. Without a token, atomically claims and records a
+  // single in-process attempt after validateOutboxStart. Never performs network IO.
+  function dispatchOutbound({commandId,result='sent',receipt,now,dispatchToken}={}){
+    if(!id(commandId)||!['sent','unknown','failed'].includes(result)||
+      !Number.isSafeInteger(now)||now<0||(result==='sent'&&!id(receipt))||
+      (dispatchToken!==undefined&&!id(dispatchToken)))fail('SHAPE')
+    if(dispatchToken!==undefined)
+      return recordOutboundResult({commandId,dispatchToken,result,receipt,now})
+    return transact('dispatchOutbound',()=>{
+      const row=rawOutbox(commandId)
+      requirePendingState(row)
+      validateOutboxStart(row)
+      const updated=db.prepare(`UPDATE r14_outbox SET state=?,attempts=attempts+1,
+        external_receipt=?,claimed_at=? WHERE command_id=? AND state='pending'`)
+        .run(result,result==='sent'?receipt:null,now,commandId)
+      if(updated.changes!==1)fail('NOT_PENDING')
+      return outboxView(rawOutbox(commandId))
     })
   }
   function reconcileOutbound({commandId,found,receipt}){
     if(!id(commandId)||typeof found!=='boolean'||(found&&!id(receipt)))fail('SHAPE')
     return transact('reconcileOutbound',()=>{
-      const row=db.prepare('SELECT * FROM r14_outbox WHERE command_id=?').get(commandId)
+      const row=rawOutbox(commandId)
       if(!row)fail('NOT_FOUND')
       if(row.state!=='unknown')fail('NOT_UNKNOWN')
       if(found){
@@ -799,7 +875,7 @@ export function createHost({db,definitions=[],hooks={},authorizeRead,authorizeOu
       }else{
         db.prepare(`UPDATE r14_outbox SET state='failed' WHERE command_id=?`).run(commandId)
       }
-      return outboxView(db.prepare('SELECT * FROM r14_outbox WHERE command_id=?').get(commandId))
+      return outboxView(rawOutbox(commandId))
     })
   }
   function inboxRow(row){
@@ -876,6 +952,6 @@ export function createHost({db,definitions=[],hooks={},authorizeRead,authorizeOu
     addDagNode,addScheduleEvent,addRun,
     registerActor,getActor,bindParticipant,unbindParticipant,getParticipants,
     createConfirmation,getConfirmation,requestSend,getOutbox,listOutbox,
-    dispatchOutbound,reconcileOutbound,receiveReply,listInbox,count
+    claimOutbound,recordOutboundResult,dispatchOutbound,reconcileOutbound,receiveReply,listInbox,count
   }
 }
