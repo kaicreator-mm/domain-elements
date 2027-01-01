@@ -1,0 +1,15 @@
+[
+ ["D01","P0",[],"tests/r14-contract.test.mjs + examples/r14/fixtures.mjs","冻结 v1 输入、错误与原文断言，三域及两种入口复用相同测试驱动，固定旧导出清单","N01 N02 N10"],
+ ["D02","P0",["D01"],"examples/r14/segment.mjs + tests/r14-segment.test.mjs","规则适配器由外部注入匹配词与正反例，测全文分段、覆盖、结构化绑定与模型降级，禁止按整句查表","N10 N11 N12"],
+ ["D03","P0",["D02"],"packages/core/router.mjs + tests/r14-router.test.mjs","planRoutes，验证顺序、歧义、终态、跨任务和图变更预览，三域全入口同表","N01 N02 N07 N10 N11 N12 N17 N18"],
+ ["D04","P0",["D01"],"packages/core/task-policy.mjs + tests/r14-policy.test.mjs","guardTransition，映射模板子状态和可信事件，区分字段确认与业务完成","N06 N09 N18"],
+ ["D05","P0",["D04"],"packages/core/proposal.mjs + tests/r14-proposal.test.mjs","reduceProposal，覆盖草稿、稍后、恢复、修订、取消、到期、预览与派生白名单","N05 N06 N18"],
+ ["D06","P0",["D03","D05"],"examples/r14/host.mjs + tests/r14-host.test.mjs","复用 SQLite 参考端口，验证日切、消息及提议唯一键、双连接竞争、故障注入、发送前确认与迟到事件","N03 N04 N05 N06 N07 N09 N20"],
+ ["D07","P1",["D04"],"packages/core/task-memory.mjs + tests/r14-memory.test.mjs","planMemory，组合 fitHistory 与来源闭包，验证增量水位、纠正、删除、跨日和预算","N07 N08 N15 N19"],
+ ["D08","P1",["D01"],"packages/data/task-view.mjs + tests/r14-data.test.mjs","assessData，共享来源、字段投影、核实、缺口及循环防护，内存和 SQLite 适配同断言","N14 N15"],
+ ["D09","P1",["D03","D05","D07","D08"],"packages/core/task-template.mjs + tests/r14-template.test.mjs","validateTemplate，引用采用外部声明，模拟发布与回滚，禁止 core 反向依赖 data","N13 N16 N17"],
+ ["D10","P1",["D06"],"examples/r14/inbox.mjs + examples/r14/index.html + tests/r14-inbox.test.mjs","组合现有列表和消息，验证两任务同参与方、多参与方、草稿、未读、历史、缺件及卸载","N06 N09 N13 N20"],
+ ["D11","P1",["D09","D10"],"packages/{core,data}/package.json、elements.json、SKILL.md，tools/ 与 tests/r14-discovery.test.mjs","汇总静态子路径、描述符、合同、示例与错误码，验证安装后实际导入，保留原 104 项及 18 项 CLI 行为","N12 N13"],
+ ["D12","P1",["D11"],"tests/r14-journey.test.mjs + docs/r14/acceptance.md","三域原文到回执、xLearn 组合、负例全量、独立包消费及旧版回归。核定 exact head/tree，单列外部实测缺口","ALL"],
+ ["D13","P2",["D12"],"docs/r14/adoption.md","收集两个宿主同版采用证据，复核 R13 合流和抽取独立列表的必要性。缺证据保留待验证，不阻断 D12","N09 N15"]
+]

@@ -1,0 +1,12 @@
+import cases from './docs/r14/cases.json' with {type:'json'}
+for(const [name,text,spans,current,other,definition] of cases.journeys)test(name,()=>{
+ assert.equal(spans.join(''),text)
+ const tasks={[current]:'active',[other]:'active',past:'closed'}
+ const rows=route([{key:1,ids:[current]},{key:2,ids:[other],op:'update'},{key:3,op:'new'}],current,tasks)
+ assert.deepEqual(rows.map(r=>r.decision),cases.expected)
+ assert.deepEqual(rows.map(r=>r.target),[current,other,undefined])
+ assert.equal(route([{key:4,ids:[other]}],null,tasks)[0].decision,'EXISTING_TASK')
+ assert.equal(route([{key:5,ids:['past'],op:'update'}],current,tasks)[0].decision,'READ_ONLY')
+ assert.equal(route([{key:6,ids:['past'],op:'follow'}],current,tasks)[0].decision,'FOLLOW_CARD')
+ assert.ok(definition)
+})
