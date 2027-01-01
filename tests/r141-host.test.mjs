@@ -510,14 +510,14 @@ test('R14.1 F03 explicit internal command contract validates run, attempt and in
   // Add a persisted run matching inputRevision 1, attempt 1.
   host.addRun({runId:'run-internal-1',taskId:task.taskId,attempt:1,inputRevision:1,outcome:'active'})
   // Forged internal contract with wrong attempt is rejected.
-  assert.throws(()=>host.transitionTask({scope:SCOPE,actor:ACTOR,taskId:task.taskId,entry:'internal',
+  assert.throws(()=>host.transitionInternalTask({scope:SCOPE,actor:ACTOR,taskId:task.taskId,
     event:{kind:'retry',internalCommand:{commandId:'ic-bad',runRef:'run-internal-1',attempt:2,
       inputRevision:1},runRef:'run-internal-2'},now:T0+2}))
-  // Missing internalCommand on entry='internal' is rejected.
-  assert.throws(()=>host.transitionTask({scope:SCOPE,actor:ACTOR,taskId:task.taskId,entry:'internal',
+  // The trusted port still requires its explicit Run-correlated command.
+  assert.throws(()=>host.transitionInternalTask({scope:SCOPE,actor:ACTOR,taskId:task.taskId,
     event:{kind:'retry',runRef:'run-internal-2'},now:T0+3}))
   assert.equal(host.getTask(task.taskId).phase,'failedRecoverable')
-  const ok=host.transitionTask({scope:SCOPE,actor:ACTOR,taskId:task.taskId,entry:'internal',
+  const ok=host.transitionInternalTask({scope:SCOPE,actor:ACTOR,taskId:task.taskId,
     event:{kind:'retry',runRef:'run-internal-2',
       internalCommand:{commandId:'ic-1',runRef:'run-internal-1',attempt:1,inputRevision:1}},now:T0+4})
   assert.equal(ok.nextPhase,'active')

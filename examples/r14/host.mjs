@@ -512,7 +512,7 @@ export function createHost({db,definitions=[],hooks={},authorizeRead,authorizeOu
       return response
     })
   }
-  function transitionTask({scope,actor,taskId,entry='api',event,evidence,now}){
+  function transitionTaskCommand({scope,actor,taskId,entry='api',event,evidence,now},internal){
     if(!id(scope)||!id(actor)||!id(taskId)||!id(entry)||!record(event)||
       !Number.isSafeInteger(now)||now<0)fail('SHAPE')
     return transact('transitionTask',()=>{
@@ -526,9 +526,9 @@ export function createHost({db,definitions=[],hooks={},authorizeRead,authorizeOu
       const state=JSON.parse(row.values_json)
       const storedState=JSON.parse(row.relations_json)
       let expectedRevision
-      if(entry==='internal'||event.internalCommand!==undefined){
-        // Explicit internal command contract: correlated to a persisted run,
-        // attempt and input revision. Never inferred from entry label alone.
+      if(internal){
+        // Only the trusted function port reaches Run-correlated validation.
+        // External JSON can never select this branch through entry or fields.
         const command=event.internalCommand
         const valid=record(command)&&id(command.commandId)&&id(command.runRef)&&
           Number.isSafeInteger(command.attempt)&&command.attempt>=1&&
@@ -580,6 +580,17 @@ export function createHost({db,definitions=[],hooks={},authorizeRead,authorizeOu
         .run(taskId)
       return {...result,revision:row.revision+1,entry,values:state}
     })
+  }
+  function transitionTask(input){
+    // The client-facing port explicitly rejects attempts to select or smuggle
+    // the trusted command contract, even when all referenced Run data is real.
+    if(record(input)&&(input.entry==='internal'||
+      record(input.event)&&input.event.internalCommand!==undefined))fail('DENIED')
+    return transitionTaskCommand(input,false)
+  }
+  function transitionInternalTask(input){
+    // Trusted composition-root capability: not present in any JSON dispatch map.
+    return transitionTaskCommand({...input,entry:'internal'},true)
   }
   function seedLegacyDraft(taskId,state){
     submissionPort(db,{advance(){throw Object.assign(new Error('UNUSED'),{code:'UNUSED'})}},()=>null)
@@ -975,7 +986,7 @@ export function createHost({db,definitions=[],hooks={},authorizeRead,authorizeOu
     history,
     createProposal,applyProposalEvent,confirmProposal,getProposal,
     openRouter,handleMessage,getConversation,listConversations,listMessages,
-    transitionTask,getTask,seedLegacyDraft,legacyCardPort,
+    transitionTask,transitionInternalTask,getTask,seedLegacyDraft,legacyCardPort,
     addDagNode,addScheduleEvent,addRun,
     registerActor,getActor,bindParticipant,unbindParticipant,getParticipants,
     createConfirmation,getConfirmation,requestSend,getOutbox,listOutbox,
