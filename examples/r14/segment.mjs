@@ -94,23 +94,33 @@ function taskKindMatches(task,kind){
   return false
 }
 
+export const TARGET_RESOLUTIONS=new Set([
+  'EXPLICIT_CURRENT','EXPLICIT_TARGET','MATCHED_TARGET','NO_MATCH',
+  'AMBIGUOUS','UNKNOWN','INCOMPATIBLE','NONE'
+])
+
 function resolveTarget(rule,context){
   const {visible,definitions,currentId}=context
   const target=rule.target
-  let ids=[]
+  let ids=[],targetResolution='NONE'
   if(target.mode==='current'){
-    if(currentId&&visible.some(task=>task.id===currentId))ids=[currentId]
+    if(currentId&&visible.some(task=>task.id===currentId)){
+      ids=[currentId];targetResolution='EXPLICIT_CURRENT'
+    }else{ids=[];targetResolution='NO_MATCH'}
   }else if(target.mode==='taskKind'){
     ids=visible.filter(task=>taskKindMatches(task,target.kind)).map(task=>task.id)
+    targetResolution=ids.length===0?'NO_MATCH':ids.length>1?'AMBIGUOUS':'MATCHED_TARGET'
   }else if(target.mode==='taskId'){
-    ids=visible.some(task=>task.id===target.taskId)?[target.taskId]:[]
+    if(visible.some(task=>task.id===target.taskId)){
+      ids=[target.taskId];targetResolution='EXPLICIT_TARGET'
+    }else{ids=[];targetResolution='NO_MATCH'}
   }else if(target.mode==='definition'){
-    ids=[]
+    ids=[];targetResolution=rule.op==='new'?'NONE':'NO_MATCH'
   }
   ids=[...new Set(ids)].sort()
   const definitionRef=rule.definitionRef??(target.mode==='definition'?target.definitionRef:undefined)
   const definitionAvailable=definitionRef===undefined||definitions.includes(definitionRef)
-  return {ids,definitionRef,definitionAvailable}
+  return {ids,definitionRef,definitionAvailable,targetResolution}
 }
 
 function sentenceSpans(text){
@@ -208,7 +218,7 @@ function partForRule(text,span,ruleMatch,context){
   const rule=match.rule
   const target=resolveTarget(rule,context)
   return {
-    span:[start,end],op:rule.op,ids:target.ids,
+    span:[start,end],op:rule.op,ids:target.ids,targetResolution:target.targetResolution,
     ...(target.definitionRef===undefined?{}:{definitionRef:target.definitionRef}),
     ...(rule.patchRef===undefined?{}:{patchRef:rule.patchRef}),
     evidenceRefs:[`rule:${rule.id}`,...match.terms.map(term=>`term:${term}`)]
@@ -257,8 +267,22 @@ function validateAction(action,context){
   }
   if(action.definitionRef!==undefined&&!id(action.definitionRef))fail('ACTION')
   if(action.patchRef!==undefined&&!id(action.patchRef))fail('ACTION')
+  const wantsCurrent=action.target==='current'||action.targetMode==='current'||
+    action.targetResolution==='EXPLICIT_CURRENT'
+  if(wantsCurrent){
+    const currentId=context.currentId
+    const currentVisible=currentId&&visible.has(currentId)
+    return {
+      actionRef:action.actionRef,op:action.op,ids:currentVisible?[currentId]:[],
+      targetResolution:currentVisible?'EXPLICIT_CURRENT':'NO_MATCH',
+      ...(action.definitionRef===undefined?{}:{definitionRef:action.definitionRef}),
+      ...(action.patchRef===undefined?{}:{patchRef:action.patchRef}),
+      evidenceRefs:[`action:${action.actionRef}`]
+    }
+  }
   return {
     actionRef:action.actionRef,op:action.op,ids:[...rawIds].sort(),
+    targetResolution:rawIds.length>0?'EXPLICIT_TARGET':action.op==='new'?'NONE':'NO_MATCH',
     ...(action.definitionRef===undefined?{}:{definitionRef:action.definitionRef}),
     ...(action.patchRef===undefined?{}:{patchRef:action.patchRef}),
     evidenceRefs:[`action:${action.actionRef}`]
@@ -290,7 +314,7 @@ function modelCandidate(input,model,context){
     if(part.evidenceRefs!==undefined&&(!Array.isArray(part.evidenceRefs)||
       part.evidenceRefs.some(value=>typeof value!=='string')))return null
     const slice=input.text.slice(start,end)
-    let op=part.op,ids=[],definitionRef,patchRef
+    let op=part.op,ids=[],definitionRef,patchRef,targetResolution
     const evidenceRefs=[]
     if(op!=='unknown'){
       const matchingRules=context.rules.filter(rule=>rule.op===op)
@@ -303,12 +327,16 @@ function modelCandidate(input,model,context){
         if(part.definitionRef!==undefined&&part.definitionRef!==target.definitionRef){
           op='unknown'
         }else{
+          // Model IDs never create a binding by themselves: only adapter
+          // resolved target.ids are emitted, and only when claimed IDs are a
+          // subset of that adapter-matched set.
           const claimed=part.ids??[]
           const claimedValid=claimed.every(value=>
             context.visible.some(task=>task.id===value)&&target.ids.includes(value))
           if(!claimedValid){op='unknown'}
           else{
             ids=target.ids
+            targetResolution=target.targetResolution
             definitionRef=target.definitionRef
             patchRef=rule.patchRef
             evidenceRefs.push(`rule:${rule.id}`,`model:verified`)
@@ -317,7 +345,7 @@ function modelCandidate(input,model,context){
       }
     }
     parts.push({
-      span:[start,end],op,ids,
+      span:[start,end],op,ids,...(targetResolution===undefined?{}:{targetResolution}),
       ...(definitionRef===undefined?{}:{definitionRef}),
       ...(patchRef===undefined?{}:{patchRef}),
       evidenceRefs
@@ -338,6 +366,7 @@ function validatePartsShape(parts){
         part.evidenceRefs.some(value=>typeof value!=='string')))||
       (part.definitionRef!==undefined&&!id(part.definitionRef))||
       (part.patchRef!==undefined&&!id(part.patchRef))||
+      (part.targetResolution!==undefined&&!TARGET_RESOLUTIONS.has(part.targetResolution))||
       (part.actionRef!==undefined&&(part.span!==undefined||part.op==='unknown'||!id(part.actionRef))))fail('SEGMENT')
     keys.add(part.key)
     if(part.actionRef!==undefined){
@@ -443,7 +472,7 @@ export function segmentMessage(input){
   const context={messageId:input.messageId,visible,definitions,currentId:input.currentId,rules:input.rules}
   const actionsInput=input.actions??[]
   if(!Array.isArray(actionsInput)||actionsInput.length>MAX_PARTS)fail('SHAPE')
-  const actionContext={...(record(input.context)?input.context:{}),visible,definitions,rules:input.rules}
+  const actionContext={...(record(input.context)?input.context:{}),visible,definitions,rules:input.rules,currentId:input.currentId}
   const actionParts=actionsInput.map(action=>validateAction(action,actionContext))
   if(new Set(actionParts.map(part=>part.actionRef)).size!==actionParts.length)fail('ACTION')
 

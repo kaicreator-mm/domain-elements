@@ -11,6 +11,10 @@ const OPS=new Set(['answer','continue','resume','update','new','follow','read','
 const PHASES=new Set(['active','waitingUser','waitingExternal','waitingPrerequisite','failedRecoverable','completed','cancelled'])
 const TERMINAL=new Set(['completed','cancelled'])
 const TERMINAL_WRITE_OPS=new Set(['continue','resume','update','relation','replan'])
+const TARGET_RESOLUTIONS=new Set([
+  'EXPLICIT_CURRENT','EXPLICIT_TARGET','MATCHED_TARGET','NO_MATCH',
+  'AMBIGUOUS','UNKNOWN','INCOMPATIBLE','NONE'
+])
 
 function fail(code){throw Object.assign(new TypeError(code),{code})}
 const id=value=>typeof value==='string'&&value.trim().length>0&&value.length<=256&&
@@ -69,7 +73,8 @@ function validatePartShape(part,text){
     new Set(part.ids).size!==part.ids.length||
     !Array.isArray(part.evidenceRefs)||part.evidenceRefs.some(value=>typeof value!=='string')||
     (part.definitionRef!==undefined&&!id(part.definitionRef))||
-    (part.patchRef!==undefined&&!id(part.patchRef)))fail('SHAPE')
+    (part.patchRef!==undefined&&!id(part.patchRef))||
+    (part.targetResolution!==undefined&&!TARGET_RESOLUTIONS.has(part.targetResolution)))fail('SHAPE')
   if(part.actionRef!==undefined){
     if(!id(part.actionRef)||part.span!==undefined||part.op==='unknown')fail('SEGMENT')
   }else{
@@ -99,8 +104,27 @@ function validateCoverage(text,parts){
   if(text.length>0&&!textParts)fail('SEGMENT')
 }
 
+// Target resolution semantics (optional targetResolution on Part):
+// EXPLICIT_CURRENT: domain/structured evidence explicitly targets currentId.
+// EXPLICIT_TARGET / MATCHED_TARGET: part.ids is a resolved target set.
+// NO_MATCH / INCOMPATIBLE / UNKNOWN: explicit reference without a usable target.
+// AMBIGUOUS: more than one candidate (or explicit ambiguity).
+// NONE: operation needs no target (new/answer). Legacy parts omitting the
+// field are treated conservatively: only continue or actionRef bindings
+// fall back to a compatible current task; mutating ops never do.
 function targetFor(part,visible,currentId){
-  if(!part.ids.length){
+  const resolution=part.targetResolution
+  if(resolution==='NO_MATCH'||resolution==='INCOMPATIBLE'||resolution==='UNKNOWN')
+    return {reason:'target_unmatched'}
+  if(part.ids.length>0){
+    if(part.ids.length>1||resolution==='AMBIGUOUS')return {reason:'ambiguous_target'}
+    const task=visible.get(part.ids[0])
+    if(!task)return {reason:'hidden_target'}
+    return {task}
+  }
+  if(resolution==='AMBIGUOUS')return {reason:'ambiguous_target'}
+  if(resolution==='EXPLICIT_CURRENT'||
+    (!resolution&&(part.actionRef!==undefined||part.op==='continue'))){
     if(currentId!==undefined&&visible.has(currentId)){
       const task=visible.get(currentId)
       if(task.allowedOps.includes(part.op)||
@@ -108,10 +132,13 @@ function targetFor(part,visible,currentId){
     }
     return {reason:'no_target'}
   }
-  if(part.ids.length>1)return {reason:'ambiguous_target'}
-  const task=visible.get(part.ids[0])
-  if(!task)return {reason:'hidden_target'}
-  return {task}
+  // Legacy read-only terminal context: allowed only as READ_ONLY downstream,
+  // never produces UPDATE_EXISTING/RELATION/REPLAN on an inferred target.
+  if(!resolution&&currentId!==undefined&&visible.has(currentId)){
+    const task=visible.get(currentId)
+    if(TERMINAL.has(task.phase)&&task.allowedOps.includes('read'))return {task}
+  }
+  return {reason:'no_target'}
 }
 
 function routePart(part,{visible,definitions},currentId){

@@ -500,3 +500,26 @@ test('R14.1 F06 late reply after task completion stays in inbox and full legal l
   assert.ok(host.listInbox().some(row=>row.reason==='CLOSED'))
   assert.ok(HOUR>0)
 })
+
+test('R14.1 F03 explicit internal command contract validates run, attempt and input revision',t=>{
+  const {host}=hostFixture(t)
+  const task=makeTask(host)
+  // Put task into failedRecoverable so retry is valid; revision becomes 1.
+  host.transitionTask({scope:SCOPE,actor:ACTOR,taskId:task.taskId,entry:'api',
+    event:{kind:'recoverableError',expectedRevision:0},now:T0+1})
+  // Add a persisted run matching inputRevision 1, attempt 1.
+  host.addRun({runId:'run-internal-1',taskId:task.taskId,attempt:1,inputRevision:1,outcome:'active'})
+  // Forged internal contract with wrong attempt is rejected.
+  assert.throws(()=>host.transitionTask({scope:SCOPE,actor:ACTOR,taskId:task.taskId,entry:'internal',
+    event:{kind:'retry',internalCommand:{commandId:'ic-bad',runRef:'run-internal-1',attempt:2,
+      inputRevision:1},runRef:'run-internal-2'},now:T0+2}))
+  // Missing internalCommand on entry='internal' is rejected.
+  assert.throws(()=>host.transitionTask({scope:SCOPE,actor:ACTOR,taskId:task.taskId,entry:'internal',
+    event:{kind:'retry',runRef:'run-internal-2'},now:T0+3}))
+  assert.equal(host.getTask(task.taskId).phase,'failedRecoverable')
+  const ok=host.transitionTask({scope:SCOPE,actor:ACTOR,taskId:task.taskId,entry:'internal',
+    event:{kind:'retry',runRef:'run-internal-2',
+      internalCommand:{commandId:'ic-1',runRef:'run-internal-1',attempt:1,inputRevision:1}},now:T0+4})
+  assert.equal(ok.nextPhase,'active')
+  assert.equal(ok.revision,2)
+})

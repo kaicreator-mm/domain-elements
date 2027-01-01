@@ -123,12 +123,18 @@ function initSchema(db){
       command_id TEXT PRIMARY KEY, task_id TEXT NOT NULL, recipient TEXT NOT NULL,
       channel_id TEXT NOT NULL, body TEXT NOT NULL, attachment_digest TEXT NOT NULL,
       task_revision INTEGER NOT NULL, confirmation_id TEXT NOT NULL, state TEXT NOT NULL,
-      attempts INTEGER NOT NULL, external_receipt TEXT, created_at INTEGER NOT NULL);
+      attempts INTEGER NOT NULL, external_receipt TEXT, created_at INTEGER NOT NULL,
+      submitted_by TEXT NOT NULL DEFAULT '', dispatch_token TEXT, claimed_at INTEGER);
     CREATE TABLE IF NOT EXISTS r14_inbox(
       external_event_id TEXT PRIMARY KEY, task_id TEXT, participant_id TEXT,
       channel_id TEXT, in_reply_to TEXT, attempt INTEGER, reason TEXT NOT NULL,
       payload_json TEXT NOT NULL, created_at INTEGER NOT NULL);
   `)
+  const outboxColumns=new Set(db.prepare('PRAGMA table_info(r14_outbox)').all().map(row=>row.name))
+  for(const [name,ddl] of [['submitted_by',"submitted_by TEXT NOT NULL DEFAULT ''"],
+    ['dispatch_token','dispatch_token TEXT'],['claimed_at','claimed_at INTEGER']]){
+    if(!outboxColumns.has(name))db.exec(`ALTER TABLE r14_outbox ADD COLUMN ${ddl}`)
+  }
 }
 
 function normalizeDefinitions(definitions){
@@ -155,8 +161,10 @@ function normalizeDefinitions(definitions){
   return list
 }
 
-export function createHost({db,definitions=[],hooks={},authorizeRead}={}){
-  if(!record(hooks))fail('SHAPE')
+export function createHost({db,definitions=[],hooks={},authorizeRead,authorizeOutbound}={}){
+  if(!record(hooks)||
+    (authorizeRead!==undefined&&typeof authorizeRead!=='function')||
+    (authorizeOutbound!==undefined&&typeof authorizeOutbound!=='function'))fail('SHAPE')
   initSchema(db)
   const history=sqliteHistory(db)
   const definitionList=normalizeDefinitions(definitions)
@@ -219,6 +227,45 @@ export function createHost({db,definitions=[],hooks={},authorizeRead}={}){
       relations:JSON.parse(row.relations_json),actorId:row.actor_id,
       proposalId:row.proposal_id,createdAt:row.created_at
     }
+  }
+  function canAccessTask(scope,actor,task){
+    if(!task||task.scope!==scope||!id(actor))return false
+    if(typeof authorizeRead==='function'&&
+      authorizeRead({scope,actor,task:taskView(task)})!==true)return false
+    const owner=db.prepare(`SELECT actor_id FROM r14_conversation WHERE kind='task' AND task_id=?`).get(task.task_id)
+    if(owner?.actor_id===actor)return true
+    const bound=db.prepare('SELECT 1 FROM r14_participant WHERE task_id=? AND participant_id=? LIMIT 1')
+      .get(task.task_id,actor)
+    return !!bound
+  }
+  function externalBinding(taskId,participantId,channelId){
+    const binding=db.prepare(`SELECT * FROM r14_participant WHERE task_id=? AND participant_id=? AND channel_id=?`)
+      .get(taskId,participantId,channelId)
+    if(!binding||!['contact','shared'].includes(binding.visibility))return null
+    return binding
+  }
+  function checkOutboundPolicy({purpose,scope,actor,task,recipient,channelId,confirmation,outbox}){
+    if(!canAccessTask(scope,actor,task))return false
+    if(typeof authorizeOutbound==='function'&&authorizeOutbound({
+      purpose,scope,actor,task:taskView(task),
+      ...(recipient===undefined?{}:{recipient}),
+      ...(channelId===undefined?{}:{channelId}),
+      ...(confirmation===undefined?{}:{confirmation:{...confirmation}}),
+      ...(outbox===undefined?{}:{outbox:outboxView(outbox)})
+    })!==true)return false
+    return true
+  }
+  function rawConfirmation(confirmationId){
+    return db.prepare('SELECT * FROM r14_confirmation WHERE confirmation_id=?').get(confirmationId)
+  }
+  function rawOutbox(commandId){
+    return db.prepare('SELECT * FROM r14_outbox WHERE command_id=?').get(commandId)
+  }
+  function confirmationView(row){
+    if(!row)return null
+    return {confirmationId:row.confirmation_id,taskId:row.task_id,recipient:row.recipient,
+      channelId:row.channel_id,body:row.body,attachmentDigest:row.attachment_digest,
+      taskRevision:row.task_revision,approvedBy:row.approved_by,state:row.state,createdAt:row.created_at}
   }
   function conversationView(row){
     if(!row)return null
@@ -450,10 +497,33 @@ export function createHost({db,definitions=[],hooks={},authorizeRead}={}){
       const row=taskRow(taskId)
       if(!row)fail('NOT_FOUND')
       if(row.scope!==scope)fail('DENIED')
+      if(!canAccessTask(scope,actor,row))fail('DENIED')
       const definition=findDefinition({definitionId:row.definition_id,version:row.definition_version})
       if(!definition||!definition.template)fail('INVALID_DEFINITION')
       const state=JSON.parse(row.values_json)
       const storedState=JSON.parse(row.relations_json)
+      let expectedRevision
+      if(entry==='internal'||event.internalCommand!==undefined){
+        // Explicit internal command contract: correlated to a persisted run,
+        // attempt and input revision. Never inferred from entry label alone.
+        const command=event.internalCommand
+        const valid=record(command)&&id(command.commandId)&&id(command.runRef)&&
+          Number.isSafeInteger(command.attempt)&&command.attempt>=1&&
+          Number.isSafeInteger(command.inputRevision)&&command.inputRevision>=0&&
+          (event.expectedRevision===undefined||event.expectedRevision===command.inputRevision)
+        if(!valid)fail('INTERNAL_COMMAND')
+        const run=db.prepare('SELECT * FROM r14_run WHERE run_id=?').get(command.runRef)
+        if(!run||run.task_id!==taskId||run.attempt!==command.attempt||
+          run.input_revision!==row.revision||command.inputRevision!==row.revision)
+          fail('INTERNAL_COMMAND')
+        expectedRevision=row.revision
+      }else{
+        // External writes (message/API/oldCard/quickReply/tool/callback/deepLink)
+        // must supply their own expectedRevision; never substitute row.revision.
+        if(!Number.isSafeInteger(event.expectedRevision)||event.expectedRevision<0)
+          fail('REVISION_REQUIRED')
+        expectedRevision=event.expectedRevision
+      }
       const instance={
         taskId:row.task_id,revision:row.revision,phase:row.phase,
         ...(storedState.state===undefined?{}:{state:storedState.state}),
@@ -461,7 +531,7 @@ export function createHost({db,definitions=[],hooks={},authorizeRead}={}){
         ...(storedState.runRef===undefined?{}:{runRef:storedState.runRef}),
         ...(storedState.deadlineAt===undefined?{}:{deadlineAt:storedState.deadlineAt})
       }
-      const fullEvent={...event,taskId,expectedRevision:event.expectedRevision??row.revision}
+      const fullEvent={...event,taskId,expectedRevision}
       const result=guardTransition({instance,event:fullEvent,template:definition.template,
         evidence,now})
       if(!result.allowed)throw Object.assign(new Error(result.reason),{code:result.reason})
@@ -474,10 +544,12 @@ export function createHost({db,definitions=[],hooks={},authorizeRead}={}){
             VALUES(?,?,?,?,?)`).run(event.runRef,taskId,nextRelations.attempts,row.revision,'active')
         }
       }
-      if(event.resultRef!==undefined&&event.resultRef!==null)
-        db.prepare('UPDATE r14_task SET result_ref=? WHERE task_id=?').run(event.resultRef,taskId)
-      db.prepare('UPDATE r14_task SET phase=?,revision=?,relations_json=? WHERE task_id=?')
-        .run(result.nextPhase,row.revision+1,canonical(nextRelations),taskId)
+      const nextResultRef=event.resultRef!==undefined&&event.resultRef!==null
+        ?event.resultRef:row.result_ref
+      const updated=db.prepare(`UPDATE r14_task SET phase=?,revision=?,relations_json=?,result_ref=?
+        WHERE task_id=? AND revision=?`)
+        .run(result.nextPhase,row.revision+1,canonical(nextRelations),nextResultRef,taskId,row.revision)
+      if(updated.changes!==1)fail('STALE')
       return {...result,revision:row.revision+1,entry,values:state}
     })
   }
@@ -543,12 +615,21 @@ export function createHost({db,definitions=[],hooks={},authorizeRead}={}){
     if(!id(taskId)||!id(participantId)||!id(channelId)||
       !['private','shared','contact'].includes(visibility))fail('SHAPE')
     transact('bindParticipant',()=>{
-      if(!taskRow(taskId))fail('NOT_FOUND')
+      const task=taskRow(taskId)
+      if(!task)fail('NOT_FOUND')
+      if(PHASE_TERMINAL.has(task.phase))fail('CLOSED')
       if(!db.prepare('SELECT actor_id FROM r14_actor WHERE actor_id=?').get(participantId))
         fail('ACTOR_NOT_FOUND')
       db.prepare(`INSERT INTO r14_participant(task_id,participant_id,channel_id,visibility)
         VALUES(?,?,?,?) ON CONFLICT(task_id,participant_id,channel_id) DO UPDATE SET visibility=excluded.visibility`)
         .run(taskId,participantId,channelId,visibility)
+    })
+  }
+  function unbindParticipant({taskId,participantId,channelId}){
+    if(!id(taskId)||!id(participantId)||!id(channelId))fail('SHAPE')
+    transact('unbindParticipant',()=>{
+      db.prepare('DELETE FROM r14_participant WHERE task_id=? AND participant_id=? AND channel_id=?')
+        .run(taskId,participantId,channelId)
     })
   }
   function getParticipants(taskId){
@@ -559,40 +640,67 @@ export function createHost({db,definitions=[],hooks={},authorizeRead}={}){
     taskRevision,confirmationId,now}){
     if(!id(scope)||!id(actor)||!id(taskId)||!id(recipient)||!id(channelId)||
       typeof body!=='string'||!body.trim()||!id(attachmentDigest)||
-      !Number.isSafeInteger(taskRevision)||!Number.isSafeInteger(now)||now<0)fail('SHAPE')
+      !Number.isSafeInteger(taskRevision)||taskRevision<0||
+      !Number.isSafeInteger(now)||now<0||
+      (confirmationId!==undefined&&!id(confirmationId)))fail('SHAPE')
     return transact('createConfirmation',()=>{
       const task=taskRow(taskId)
       if(!task||task.scope!==scope)fail('DENIED')
-      const row=taskRow(taskId)
-      if(PHASE_TERMINAL.has(row.phase))fail('CLOSED')
-      if(row.revision!==taskRevision)fail('STALE')
+      if(PHASE_TERMINAL.has(task.phase))fail('CLOSED')
+      if(task.revision!==taskRevision)fail('STALE')
+      if(!checkOutboundPolicy({purpose:'confirm',scope,actor,task,recipient,channelId}))fail('DENIED')
+      if(!externalBinding(taskId,recipient,channelId))fail('PARTICIPANT_UNBOUND')
+      if(confirmationId){
+        const existing=rawConfirmation(confirmationId)
+        if(existing){
+          if(existing.approved_by!==actor)fail('DENIED')
+          const same=existing.task_id===taskId&&existing.recipient===recipient&&
+            existing.channel_id===channelId&&existing.body===body&&
+            existing.attachment_digest===attachmentDigest&&existing.task_revision===taskRevision
+          if(!same)fail('REQUEST_CONFLICT')
+          return confirmationView(existing)
+        }
+      }
       const confirmation=confirmationId??allocate('confirmation')
-      if(!id(confirmation))fail('SHAPE')
       db.prepare(`INSERT INTO r14_confirmation(confirmation_id,task_id,recipient,channel_id,body,
         attachment_digest,task_revision,approved_by,state,created_at)
         VALUES(?,?,?,?,?,?,?,?,?,?)`).run(confirmation,taskId,recipient,channelId,body,
         attachmentDigest,taskRevision,actor,'valid',now)
-      return {confirmationId:confirmation,taskId,recipient,channelId,body,
-        attachmentDigest,taskRevision,approvedBy:actor,state:'valid'}
+      return confirmationView(rawConfirmation(confirmation))
     })
   }
-  function getConfirmation(confirmationId){
-    const row=db.prepare('SELECT * FROM r14_confirmation WHERE confirmation_id=?').get(confirmationId)
-    return row??null
+  function getConfirmation(confirmationId,auth){
+    const row=rawConfirmation(confirmationId)
+    if(!row)return null
+    if(auth!==undefined){
+      if(!record(auth)||!id(auth.actor)||!id(auth.scope))fail('DENIED')
+      const task=taskRow(row.task_id)
+      const allowed=row.approved_by===auth.actor&&canAccessTask(auth.scope,auth.actor,task)&&
+        checkOutboundPolicy({purpose:'readConfirmation',scope:auth.scope,actor:auth.actor,
+          task,confirmation:row,recipient:row.recipient,channelId:row.channel_id})
+      if(!allowed)fail('DENIED')
+    }
+    return {...row}
   }
   function requestSend({scope,actor,taskId,recipient,channelId,body,attachmentDigest,
     taskRevision,confirmationId,commandId,now}){
     if(!id(scope)||!id(actor)||!id(taskId)||!id(recipient)||!id(channelId)||
       typeof body!=='string'||!body.trim()||!id(attachmentDigest)||
-      !Number.isSafeInteger(taskRevision)||!id(confirmationId)||
-      !Number.isSafeInteger(now)||now<0)fail('SHAPE')
+      !Number.isSafeInteger(taskRevision)||taskRevision<0||!id(confirmationId)||
+      !Number.isSafeInteger(now)||now<0||
+      (commandId!==undefined&&!id(commandId)))fail('SHAPE')
     const result=transact('requestSend',()=>{
       const task=taskRow(taskId)
       if(!task||task.scope!==scope)fail('DENIED')
-      if(commandId!==undefined&&!id(commandId))fail('SHAPE')
       if(commandId){
-        const existing=db.prepare('SELECT * FROM r14_outbox WHERE command_id=?').get(commandId)
+        const existing=rawOutbox(commandId)
         if(existing){
+          const conf=rawConfirmation(existing.confirmation_id)
+          const submitter=existing.submitted_by||conf?.approved_by
+          const authorized=submitter===actor&&conf?.approved_by===actor&&
+            checkOutboundPolicy({purpose:'replay',scope,actor,task,
+              recipient,channelId,confirmation:conf,outbox:existing})
+          if(!authorized)fail('DENIED')
           const same=existing.task_id===taskId&&existing.recipient===recipient&&
             existing.channel_id===channelId&&existing.body===body&&
             existing.attachment_digest===attachmentDigest&&existing.task_revision===taskRevision&&
@@ -602,8 +710,16 @@ export function createHost({db,definitions=[],hooks={},authorizeRead}={}){
         }
       }
       if(PHASE_TERMINAL.has(task.phase))fail('CLOSED')
-      const confirmation=getConfirmation(confirmationId)
-      if(!confirmation||confirmation.task_id!==taskId||confirmation.state!=='valid')
+      const confirmation=rawConfirmation(confirmationId)
+      if(!confirmation||confirmation.task_id!==taskId)
+        return {error:'INVALID_CONFIRMATION'}
+      // Identity and authorization checks run before any confirmation state
+      // inspection/mutation so an unauthorized caller cannot probe or pollute it.
+      if(confirmation.approved_by!==actor||
+        !checkOutboundPolicy({purpose:'submit',scope,actor,task,confirmation,
+          recipient,channelId}))
+        fail('DENIED')
+      if(confirmation.state!=='valid')
         return {error:'INVALID_CONFIRMATION'}
       const matches=confirmation.recipient===recipient&&confirmation.channel_id===channelId&&
         confirmation.body===body&&confirmation.attachment_digest===attachmentDigest&&
@@ -612,16 +728,18 @@ export function createHost({db,definitions=[],hooks={},authorizeRead}={}){
         db.prepare(`UPDATE r14_confirmation SET state='invalidated' WHERE confirmation_id=?`).run(confirmationId)
         return {error:'CONFIRMATION_STALE'}
       }
+      if(!externalBinding(taskId,recipient,channelId))fail('PARTICIPANT_UNBOUND')
       const command=commandId??allocate('command')
       const attemptRevision=task.revision
       db.prepare(`INSERT INTO r14_outbox(command_id,task_id,recipient,channel_id,body,
-        attachment_digest,task_revision,confirmation_id,state,attempts,external_receipt,created_at)
-        VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`).run(command,taskId,recipient,channelId,body,
-        attachmentDigest,attemptRevision,confirmationId,'pending',0,null,now)
+        attachment_digest,task_revision,confirmation_id,state,attempts,external_receipt,created_at,
+        submitted_by,dispatch_token,claimed_at) VALUES(?,?,?,?,?,?,?,?,'pending',0,NULL,?,?,NULL,NULL)`)
+        .run(command,taskId,recipient,channelId,body,attachmentDigest,attemptRevision,
+          confirmationId,now,actor)
       db.prepare(`UPDATE r14_confirmation SET state='used' WHERE confirmation_id=?`).run(confirmationId)
-      return {outbox:outboxView(db.prepare('SELECT * FROM r14_outbox WHERE command_id=?').get(command)),replay:false}
+      return {outbox:outboxView(rawOutbox(command)),replay:false}
     })
-    if(result.error)fail(result.error)
+    if(result?.error)fail(result.error)
     return result
   }
   function outboxView(row){
@@ -631,7 +749,21 @@ export function createHost({db,definitions=[],hooks={},authorizeRead}={}){
       taskRevision:row.task_revision,confirmationId:row.confirmation_id,state:row.state,
       attempts:row.attempts,externalReceipt:row.external_receipt,createdAt:row.created_at}
   }
-  function getOutbox(commandId){return outboxView(db.prepare('SELECT * FROM r14_outbox WHERE command_id=?').get(commandId))}
+  function getOutbox(commandId,auth){
+    const row=rawOutbox(commandId)
+    if(!row)return null
+    if(auth!==undefined){
+      if(!record(auth)||!id(auth.actor)||!id(auth.scope))fail('DENIED')
+      const task=taskRow(row.task_id)
+      const conf=rawConfirmation(row.confirmation_id)
+      const submitter=row.submitted_by||conf?.approved_by
+      const allowed=(submitter===auth.actor||conf?.approved_by===auth.actor)&&
+        checkOutboundPolicy({purpose:'readOutbox',scope:auth.scope,actor:auth.actor,
+          task,confirmation:conf,outbox:row})
+      if(!allowed)fail('DENIED')
+    }
+    return outboxView(row)
+  }
   function listOutbox(){return db.prepare('SELECT * FROM r14_outbox ORDER BY created_at,command_id').all().map(outboxView)}
   function dispatchOutbound({commandId,result='sent',receipt,now}){
     if(!id(commandId)||!['sent','unknown','failed'].includes(result)||
@@ -742,7 +874,7 @@ export function createHost({db,definitions=[],hooks={},authorizeRead}={}){
     openRouter,handleMessage,getConversation,listConversations,listMessages,
     transitionTask,getTask,seedLegacyDraft,legacyCardPort,
     addDagNode,addScheduleEvent,addRun,
-    registerActor,getActor,bindParticipant,getParticipants,
+    registerActor,getActor,bindParticipant,unbindParticipant,getParticipants,
     createConfirmation,getConfirmation,requestSend,getOutbox,listOutbox,
     dispatchOutbound,reconcileOutbound,receiveReply,listInbox,count
   }
