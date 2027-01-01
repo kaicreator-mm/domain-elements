@@ -289,6 +289,23 @@ function validateAction(action,context){
   }
 }
 
+function unknownPart(span){
+  return {span:[span[0],span[1]],op:'unknown',ids:[],evidenceRefs:[]}
+}
+
+function actionSignature(part){
+  return JSON.stringify([part.op,part.ids,part.definitionRef??null,part.patchRef??null])
+}
+
+function sameSemantics(candidate,rulePart){
+  return candidate.op===rulePart.op&&
+    candidate.targetResolution===rulePart.targetResolution&&
+    candidate.definitionRef===rulePart.definitionRef&&
+    candidate.patchRef===rulePart.patchRef&&
+    candidate.ids.length===rulePart.ids.length&&
+    candidate.ids.every((value,index)=>value===rulePart.ids[index])
+}
+
 function modelCandidate(input,model,context){
   if(!model)return null
   let proposal=null
@@ -301,7 +318,7 @@ function modelCandidate(input,model,context){
   if(proposal.truncated===true)return null
   const raw=Array.isArray(proposal)?proposal:proposal.parts
   if(!Array.isArray(raw)||raw.length>MAX_PARTS||!raw.length)return null
-  const parts=[]
+  const entries=[]
   for(const part of raw){
     if(!record(part)||part.actionRef!==undefined)return null
     if(!Array.isArray(part.span)||part.span.length!==2)return null
@@ -314,46 +331,109 @@ function modelCandidate(input,model,context){
     if(part.evidenceRefs!==undefined&&(!Array.isArray(part.evidenceRefs)||
       part.evidenceRefs.some(value=>typeof value!=='string')))return null
     const slice=input.text.slice(start,end)
-    let op=part.op,ids=[],definitionRef,patchRef,targetResolution
-    const evidenceRefs=[]
-    if(op!=='unknown'){
-      const matchingRules=context.rules.filter(rule=>rule.op===op)
-      const result=matchRules(slice,matchingRules)
-      if(!result.match){
-        op='unknown'
-      }else{
-        const rule=result.match.rule
-        const target=resolveTarget(rule,context)
-        if(part.definitionRef!==undefined&&part.definitionRef!==target.definitionRef){
-          op='unknown'
-        }else{
-          // Model IDs never create a binding by themselves: only adapter
-          // resolved target.ids are emitted, and only when claimed IDs are a
-          // subset of that adapter-matched set.
-          const claimed=part.ids??[]
-          const claimedValid=claimed.every(value=>
-            context.visible.some(task=>task.id===value)&&target.ids.includes(value))
-          if(!claimedValid){op='unknown'}
-          else{
-            ids=target.ids
-            targetResolution=target.targetResolution
-            definitionRef=target.definitionRef
-            patchRef=rule.patchRef
-            evidenceRefs.push(`rule:${rule.id}`,`model:verified`)
-          }
-        }
-      }
+    const span=[start,end]
+    if(part.op==='unknown'){
+      entries.push({status:'claimed_unknown',ruleId:undefined,part:unknownPart(span)})
+      continue
     }
-    parts.push({
-      span:[start,end],op,ids,...(targetResolution===undefined?{}:{targetResolution}),
-      ...(definitionRef===undefined?{}:{definitionRef}),
-      ...(patchRef===undefined?{}:{patchRef}),
-      evidenceRefs
+    const matchingRules=context.rules.filter(rule=>rule.op===part.op)
+    const result=matchRules(slice,matchingRules)
+    if(!result.match){
+      entries.push({status:'conflict',ruleId:undefined,part:unknownPart(span)})
+      continue
+    }
+    const rule=result.match.rule
+    const target=resolveTarget(rule,context)
+    if(part.definitionRef!==undefined&&part.definitionRef!==target.definitionRef){
+      entries.push({status:'conflict',ruleId:rule.id,part:unknownPart(span)})
+      continue
+    }
+    // Model IDs never create a binding by themselves: only adapter resolved
+    // target.ids are emitted, and only when claimed IDs are a subset of that
+    // adapter-matched set.
+    const claimed=part.ids??[]
+    const claimedValid=claimed.every(value=>
+      context.visible.some(task=>task.id===value)&&target.ids.includes(value))
+    if(!claimedValid){
+      entries.push({status:'conflict',ruleId:rule.id,part:unknownPart(span)})
+      continue
+    }
+    entries.push({
+      status:'verified',ruleId:rule.id,
+      part:{
+        span,op:part.op,ids:target.ids,
+        ...(target.targetResolution===undefined?{}:{targetResolution:target.targetResolution}),
+        ...(target.definitionRef===undefined?{}:{definitionRef:target.definitionRef}),
+        ...(rule.patchRef===undefined?{}:{patchRef:rule.patchRef}),
+        evidenceRefs:[`rule:${rule.id}`,'model:verified']
+      }
     })
   }
+  const parts=entries.map(entry=>entry.part)
   // Candidate must itself be complete, ordered and exact.
   try{assertCoverage(input.text,parts.map((part,index)=>({...part,key:`m:${index}`})))}catch{return null}
-  return parts
+  return {parts,entries}
+}
+
+// Review a verified model candidate against the independent rule baseline by
+// UTF-16 interval. Same-interval conflicts isolate only that interval; a
+// candidate that crosses rule boundaries, merges independent intents or drops
+// known evidence is rejected as a whole, falling back to rule segmentation.
+// A refinement is accepted only when every sub-interval has its own verified
+// rule evidence and does not duplicate an existing action.
+function reviewCandidate(candidate,ruleParts){
+  const {entries}=candidate
+  const result=[]
+  let index=0
+  for(let ruleIndex=0;ruleIndex<ruleParts.length;ruleIndex++){
+    const rulePart=ruleParts[ruleIndex]
+    const [ruleStart,ruleEnd]=rulePart.span
+    const group=[]
+    let cursor=ruleStart
+    while(index<entries.length&&entries[index].part.span[0]<ruleEnd){
+      const entry=entries[index]
+      const [start,end]=entry.part.span
+      if(start!==cursor||end>ruleEnd)return null
+      group.push(entry)
+      cursor=end
+      index++
+    }
+    if(!group.length||cursor!==ruleEnd)return null
+    if(group.length===1){
+      const reviewed=reviewSingleInterval(rulePart,group[0])
+      if(!reviewed)return null
+      result.push(reviewed)
+      continue
+    }
+    const otherSignatures=new Set()
+    for(let other=0;other<ruleParts.length;other++){
+      if(other!==ruleIndex&&ruleParts[other].op!=='unknown')
+        otherSignatures.add(actionSignature(ruleParts[other]))
+    }
+    const ruleIds=new Set(),signatures=new Set()
+    for(const entry of group){
+      if(entry.status!=='verified')return null
+      if(ruleIds.has(entry.ruleId))return null
+      ruleIds.add(entry.ruleId)
+      const signature=actionSignature(entry.part)
+      if(signatures.has(signature)||otherSignatures.has(signature))return null
+      signatures.add(signature)
+      result.push(entry.part)
+    }
+  }
+  if(index!==entries.length)return null
+  return result
+}
+
+function reviewSingleInterval(rulePart,entry){
+  if(rulePart.op==='unknown'){
+    if(entry.status==='verified')return unknownPart(rulePart.span)
+    return clonePart(rulePart)
+  }
+  if(entry.status==='claimed_unknown')return null
+  if(entry.status==='conflict')return unknownPart(rulePart.span)
+  if(!sameSemantics(entry.part,rulePart))return unknownPart(rulePart.span)
+  return entry.part
 }
 
 function validatePartsShape(parts){
@@ -476,13 +556,15 @@ export function segmentMessage(input){
   const actionParts=actionsInput.map(action=>validateAction(action,actionContext))
   if(new Set(actionParts.map(part=>part.actionRef)).size!==actionParts.length)fail('ACTION')
 
-  let textParts
+  const ruleParts=input.text.length>0?collectTextParts(input.text,input.rules,context):[]
   const candidate=modelCandidate({
     v:1,messageId:input.messageId,text:input.text,visible,definitions
   },input.model,context)
-  if(candidate)textParts=candidate
-  else if(input.text.length>0)textParts=collectTextParts(input.text,input.rules,context)
-  else textParts=[]
+  let textParts=ruleParts
+  if(candidate&&input.text.length>0){
+    const reviewed=reviewCandidate(candidate,ruleParts)
+    if(reviewed)textParts=reviewed
+  }
 
   const parts=numberKeys([...actionParts,...textParts],input.messageId)
   if(!parts.length)fail('SEGMENT')
