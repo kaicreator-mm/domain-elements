@@ -1,0 +1,226 @@
+"""R14 IM composition browser gate. Run against a local static server from repo root.
+Usage: python examples/r14/smoke.py /path/to/chromium [base-url]
+"""
+import sys
+import time
+from playwright.sync_api import sync_playwright, expect
+
+exe = sys.argv[1]
+base = sys.argv[2] if len(sys.argv) > 2 else "http://127.0.0.1:8276"
+
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(executable_path=exe, args=["--no-sandbox"])
+    for width in (1280, 390):
+        ctx = browser.new_context(viewport={"width": width, "height": 900})
+        page = ctx.new_page()
+        page.set_default_timeout(8000)
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.goto(base + "/examples/r14/", wait_until="networkidle")
+        expect(page.locator("#checklist li")).to_have_count(11)
+
+        # Historical read-only task, old card lock, dynamic field draft and degrade fallback.
+        page.locator("#conversations tr", has_text="历史打印任务").locator("button").click()
+        expect(page.locator("#detail-title")).to_have_text("历史打印任务")
+        expect(page.locator("#detail-notice")).to_contain_text("历史只读")
+        expect(page.locator("#task-chat input[name=copies]")).to_be_disabled()
+        expect(page.locator("#task-chat select[name=paper]")).to_be_disabled()
+        expect(page.locator("#task-chat button")).to_be_disabled()
+        field = page.locator("#fields input[data-field-id=preferredTime]")
+        expect(field).to_have_value("09:00")
+        field.fill("11:30")
+        page.wait_for_timeout(250)
+        assert "11:30" in page.evaluate(
+            "localStorage.getItem('de-r14:draft:fields:history') || ''")
+        page.locator("#degrade").click()
+        page.wait_for_timeout(200)
+        chat_text = page.locator("#task-chat").evaluate(
+            "e=>e.shadowRoot?e.shadowRoot.textContent:''")
+        assert "历史打印卡（旧卡已锁定）" in chat_text
+        page.locator("#degrade").click()
+        page.wait_for_timeout(200)
+
+        # Derived candidate from historical task leaves old result unchanged.
+        page.locator("#derive").click()
+        page.wait_for_timeout(200)
+        expect(page.locator("#pending .pending-item[data-kind=candidate]")).to_have_count(1)
+        state = page.evaluate("window.__r14.getState()")
+        derived = [item for item in state["pending"] if item.get("proposal")][0]
+        assert derived["proposal"]["values"] == {"copies": 2}
+        history = [task for task in state["tasks"] if task["taskId"] == "history"][0]
+        assert history["phase"] == "completed" and history["revision"] == 3
+        assert history["values"] == {"copies": 2, "paper": "a4"}
+        page.locator("#pending .pending-item[data-kind=candidate] button[data-action=cancel]").click()
+
+        # Waiting progress can be cancelled and updates only the demo task state.
+        page.locator("#conversations tr", has_text="等待外部回执").locator("button").click()
+        page.wait_for_timeout(200)
+        expect(page.locator("#progress button")).to_have_count(1)
+        page.locator("#progress button").click()
+        page.wait_for_timeout(250)
+        waiting = [task for task in page.evaluate("window.__r14.getState().tasks")
+                   if task["taskId"] == "waiting"][0]
+        assert waiting["phase"] == "cancelled"
+
+        # Router Chat multi-intent scenario A with the current page on plan.
+        page.locator("#tab-task").click()
+        page.wait_for_timeout(150)
+        page.locator("#conversations tr", has_text="电话卡套餐").locator("button").click()
+        page.wait_for_timeout(150)
+        page.locator("#tab-router").click()
+        page.wait_for_timeout(200)
+        textarea = page.locator("#router-chat textarea")
+        textarea.fill("这个套餐多少流量？另外帮我把昨天的机场接送改到十点，再帮我打印两份材料。")
+        textarea.press("Control+Enter")
+        page.wait_for_timeout(500)
+        router_text = page.locator("#router-chat").evaluate(
+            "e=>e.shadowRoot?e.shadowRoot.textContent:''")
+        assert "PASS_THROUGH" in router_text and "UPDATE_EXISTING" in router_text
+        assert "NEW_TASK" in router_text
+        expect(page.locator("#pending .pending-item[data-kind=preview]")).to_have_count(1)
+        expect(page.locator("#pending .pending-item[data-kind=candidate]")).to_have_count(1)
+        state = page.evaluate("window.__r14.getState()")
+        preview = [item for item in state["pending"] if item["kind"] == "preview"][0]["preview"]
+        assert preview["before"]["time"] == "08:00"
+        assert preview["after"]["time"] == "10:00"
+        ride = [task for task in state["tasks"] if task["taskId"] == "ride"][0]
+        assert ride["values"]["time"] == "08:00"  # not modified before confirm
+        candidate = [item for item in state["pending"] if item["kind"] == "candidate"][0]
+        assert candidate["proposal"]["values"]["copies"] == 2
+
+        # Candidate card edit via mounted ui.form, then defer and cancel preview.
+        candidate_input = page.locator("#router-chat input[name=copies]:not([disabled])")
+        expect(candidate_input).to_have_count(1)
+        candidate_input.fill("5")
+        card = page.locator("#router-chat article[data-card=true]").filter(
+            has=page.locator("input[name=copies]:not([disabled])"))
+        card.locator("button").click()
+        page.wait_for_timeout(300)
+        state = page.evaluate("window.__r14.getState()")
+        candidate = [item for item in state["pending"] if item["kind"] == "candidate"][0]
+        assert candidate["proposal"]["values"]["copies"] == 5
+        page.locator("#pending .pending-item[data-kind=candidate] button[data-action=defer]").click()
+        page.wait_for_timeout(150)
+        assert len(page.evaluate("window.__r14.getState().deferred")) == 1
+        page.locator("#pending .pending-item[data-kind=preview] button[data-action=cancel-preview]").click()
+        page.wait_for_timeout(200)
+        state = page.evaluate("window.__r14.getState()")
+        assert [task for task in state["tasks"] if task["taskId"] == "ride"][0]["values"]["time"] == "08:00"
+        assert [item["kind"] for item in state["pending"]] == ["candidate"]
+        assert state["pending"][0]["proposal"]["status"] == "deferred"
+
+        # Unmount/remount preserves deferred candidate; day 2 + reload restores draft/candidate.
+        page.locator("#remount").click()
+        page.wait_for_timeout(200)
+        expect(page.locator("#pending .pending-item[data-kind=candidate]")).to_have_count(1)
+        page.locator("#day2").click()
+        page.wait_for_timeout(150)
+        page.reload(wait_until="networkidle")
+        expect(page.locator("#day-label")).to_contain_text("第 2 天")
+        page.locator("#conversations tr", has_text="历史打印任务").locator("button").click()
+        expect(page.locator("#fields input[data-field-id=preferredTime]")).to_have_value("11:30")
+        expect(page.locator("#pending .pending-item[data-kind=candidate]")).to_have_count(1)
+        pending_text = page.locator("#pending").inner_text()
+        assert "跨日恢复" in pending_text
+
+        # Confirm deferred candidate and verify idempotent duplicate submission.
+        page.locator("#pending .pending-item[data-kind=candidate] button[data-action=confirm]").click()
+        page.wait_for_timeout(300)
+        state = page.evaluate("window.__r14.getState()")
+        assert len(state["tasks"]) == 10
+        new_task = [task for task in state["tasks"] if task["taskId"] == "task-1"][0]
+        assert new_task["values"]["copies"] == 5
+        consumed = [proposal for proposal in state["proposals"]
+                    if proposal["status"] == "consumed"][0]
+        request_id = consumed["receipt"]["requestId"]
+        proposal_id = consumed["proposalId"]
+        first_replay = page.evaluate(
+            "([id, request]) => window.__r14.actions.confirmCandidate(id, request)",
+            [proposal_id, request_id])
+        second_replay = page.evaluate(
+            "([id, request]) => window.__r14.actions.confirmCandidate(id, request)",
+            [proposal_id, request_id])
+        assert first_replay.get("replay") is True and second_replay.get("replay") is True
+        assert len(page.evaluate("window.__r14.getState().tasks")) == 10
+        history = [task for task in state["tasks"] if task["taskId"] == "history"][0]
+        assert history["phase"] == "completed" and history["values"]["copies"] == 2
+
+        # Scenario B: current review continues, build config preview needs input,
+        # regression candidate is not confirmed and no executor is started.
+        page.locator("#tab-task").click()
+        page.wait_for_timeout(150)
+        page.locator("#conversations tr", has_text="代码审核").locator("button").click()
+        page.wait_for_timeout(150)
+        page.locator("#tab-router").click()
+        page.wait_for_timeout(150)
+        textarea = page.locator("#router-chat textarea")
+        textarea.fill("继续当前审核，同时修改昨天的构建配置，再创建一个浏览器回归测试任务。")
+        textarea.press("Control+Enter")
+        page.wait_for_timeout(500)
+        state = page.evaluate("window.__r14.getState()")
+        previews = [item for item in state["pending"] if item["kind"] == "preview"]
+        candidates = [item for item in state["pending"] if item["kind"] == "candidate"]
+        assert len(previews) == 1 and previews[0]["preview"]["missing"] == ["config"]
+        assert len(candidates) == 1 and candidates[0]["proposal"]["definitionId"] == "regression"
+        expect(page.locator(
+            "#pending .pending-item[data-kind=preview] button[data-action=apply]")).to_be_disabled()
+        page.locator("#router-chat input[name=config]").fill("node22 --esm")
+        config_card = page.locator("#router-chat article[data-card=true]").filter(
+            has=page.locator("input[name=config]"))
+        config_card.locator("button").click()
+        page.wait_for_timeout(300)
+        expect(page.locator(
+            "#pending .pending-item[data-kind=preview] button[data-action=apply]")).to_be_enabled()
+        page.locator("#pending .pending-item[data-kind=preview] button[data-action=apply]").click()
+        page.wait_for_timeout(300)
+        state = page.evaluate("window.__r14.getState()")
+        build = [task for task in state["tasks"] if task["taskId"] == "build"][0]
+        assert build["values"]["config"] == "node22 --esm" and build["revision"] == 3
+        assert len(state["tasks"]) == 10  # regression candidate unconfirmed, no executor
+        page.locator("#pending .pending-item[data-kind=candidate] button[data-action=cancel]").click()
+
+        # Contact tasks: same contact two tasks, multi-participant task, private
+        # input never auto-sends, changed recipient invalidates confirmation.
+        page.locator("#tab-contact").click()
+        page.wait_for_timeout(300)
+        contact_group = page.locator("#contact-tasks [data-participant=contact-1] li")
+        expect(contact_group).to_have_count(2)
+        tasks_text = page.locator("#contact-tasks").inner_text()
+        assert "虚拟主体" in tasks_text and "真人" in tasks_text
+        assert "参与方 3" in tasks_text  # print-contact has three participants
+        page.locator("#private-editor textarea").fill("私下提醒")
+        page.locator("#save-private").click()
+        page.wait_for_timeout(150)
+        assert len(page.evaluate("window.__r14.getState().outbox")) == 0
+        page.locator("#make-confirm").click()
+        page.wait_for_timeout(100)
+        assert "已创建外发确认" in page.locator("#outbox-status").inner_text()
+        page.locator("#confirm-form input[name=recipient]").fill("contact-2")
+        page.locator("#send-outbox").click()
+        page.wait_for_timeout(150)
+        assert "CONFIRM_STALE" in page.locator("#outbox-status").inner_text()
+        state = page.evaluate("window.__r14.getState()")
+        assert len(state["outbox"]) == 0
+        assert state["confirmations"][-1]["state"] == "invalidated"
+        page.locator("#make-confirm").click()
+        page.wait_for_timeout(100)
+        page.locator("#send-outbox").click()
+        page.wait_for_timeout(200)
+        state = page.evaluate("window.__r14.getState()")
+        assert len(state["outbox"]) == 1 and state["outbox"][0]["state"] == "pending"
+        assert state["outbox"][0]["recipient"] == "contact-2"
+        print_contact = [task for task in state["tasks"] if task["taskId"] == "print-contact"][0]
+        assert print_contact["phase"] == "active"
+        page.locator("#unknown-outbox").click()
+        page.wait_for_timeout(100)
+        assert page.evaluate("window.__r14.getState().outbox[0].state") == "unknown"
+        page.locator("#reconcile-outbox").click()
+        page.wait_for_timeout(150)
+        state = page.evaluate("window.__r14.getState()")
+        assert state["outbox"][0]["state"] == "sent"
+        print_contact = [task for task in state["tasks"] if task["taskId"] == "print-contact"][0]
+        assert print_contact["phase"] == "active"  # sent != completed
+        assert not errors, errors
+        print(width, "R14 IM PASS")
+        ctx.close()
+    browser.close()
