@@ -40,13 +40,6 @@ export function parseReply({raw,fields}){
   return result
 }
 
-// Use caller-supplied measured costs, never infer a tokenizer from string length.
-export function fitHistory({turns,budget,reserved}){
-  if(!Array.isArray(turns)||turns.length>2048||![budget,reserved].every(n=>Number.isSafeInteger(n)&&n>=0)||
-    turns.some(t=>!t||typeof t.user!=='string'||typeof t.assistant!=='string'||!Number.isSafeInteger(t.cost)||t.cost<=0))
-    reject('BAD_BUDGET')
-  if(reserved>budget)reject('CONTEXT_INSUFFICIENT')
-  let start=turns.length,used=reserved
-  while(start>0&&turns[start-1].cost<=budget-used) used+=turns[--start].cost
-  return {turns:turns.slice(start).map(({user,assistant,cost})=>({user,assistant,cost})),used,dropped:start}
-}
+// Reuse the single history-budget implementation from core so memory planning
+// and agent context share the exact contract without a package dependency cycle.
+export {fitHistory} from '@kaicreator/de-core/task-memory'

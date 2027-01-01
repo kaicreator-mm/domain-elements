@@ -24,7 +24,8 @@
     "./document": "./document.mjs",
     "./dataset": "./dataset.mjs",
     "./media": "./media.mjs",
-    "./storage": "./storage.mjs"
+    "./storage": "./storage.mjs",
+    "./task-memory": "./task-memory.mjs"
   },
   "files": [
     "*.mjs",
