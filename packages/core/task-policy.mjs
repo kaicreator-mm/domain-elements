@@ -290,3 +290,5 @@ export function guardTransition(args){
 }
 
 export {PHASES,TERMINAL,KNOWN_PHASE_TRANSITIONS}
+export function templateStates(template){return normalizeStates(template)}
+export function templateTransitions(template){return normalizeTransitions(template)}
