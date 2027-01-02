@@ -527,3 +527,20 @@ test('M06 duplicate keys, surrogate cuts and out-of-range candidates follow reje
     parts:[{key:'k',span:[0,6],op:'unknown',ids:[],evidenceRefs:[]}]
   }),{code:'SEGMENT'})
 })
+
+test('M07-01 refinement must preserve the known ride adjustment',()=>{
+  const text='查套餐流量 把机场接送改到十点 打印两份材料'
+  const model=()=>[
+    {op:'continue',ids:['plan'],span:[0,6]},
+    {op:'new',definitionRef:'print',span:[6,text.length]}
+  ]
+  const opts={currentId:'plan',messageId:'m-extra'}
+  const baseline=rawRoute('city',text,opts)
+  assert.equal(baseline.plan.rows[0].target,'ride')
+
+  const got=rawRoute('city',text,{...opts,model})
+  assert.ok(got.plan.rows.some(
+    row=>row.decision==='UPDATE_EXISTING'&&row.target==='ride'
+  ))
+  assert.deepEqual(got.parts,baseline.parts)
+})
