@@ -380,7 +380,8 @@ function modelCandidate(input,model,context){
 // candidate that crosses rule boundaries, merges independent intents or drops
 // known evidence is rejected as a whole, falling back to rule segmentation.
 // A refinement is accepted only when every sub-interval has its own verified
-// rule evidence and does not duplicate an existing action.
+// rule evidence, a refinement of a known rule interval still contains a verified
+// candidate equivalent to that rule's semantics, and no action is duplicated.
 function reviewCandidate(candidate,ruleParts){
   const {entries}=candidate
   const result=[]
@@ -405,6 +406,8 @@ function reviewCandidate(candidate,ruleParts){
       result.push(reviewed)
       continue
     }
+    if(rulePart.op!=='unknown'&&
+      !group.some(entry=>entry.status==='verified'&&sameSemantics(entry.part,rulePart)))return null
     const otherSignatures=new Set()
     for(let other=0;other<ruleParts.length;other++){
       if(other!==ruleIndex&&ruleParts[other].op!=='unknown')
